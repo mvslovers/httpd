@@ -87,8 +87,8 @@ These rules hold for a HEAD.
 - On a route with #cmd("AUTH=BASIC") or #cmd("AUTH=TOKEN"), a HEAD without a
   valid credential gets the 401 that a GET gets, and a HEAD that the resource
   check refuses gets the 403. A HEAD for a file that UFSD refuses the user gets
-  the 403 as well (@ref-http-ufsid). All have the headers of the GET and no body. A
-  route with #cmd("AUTH=FORM") answers a HEAD in another way
+  the 403 as well (@ref-http-ufsid). All have the headers of the GET and no
+  body. A route with #cmd("AUTH=FORM") answers a HEAD in another way
   (@ref-http-form-methods).
 - The server sends #cmd("Content-Length") only where a GET sends it
   (@ref-http-hdr). For a file with a server-side include type, which
@@ -612,7 +612,8 @@ acts for one user at a time, and UFSD holds each call to the owner, the group an
 the mode of the file and of the directories on its path.
 
 - #cmd("http_get_ufs") makes the session act for the user and the group of the
-  ACEE of the request, the user ID as it is in the ACEE, at most 8 characters. A request with no credential acts for nobody, the
+  ACEE of the request, the user ID as it is in the ACEE, at most 8
+  characters. A request with no credential acts for nobody, the
   user and group number 65534, which has no user ID. A session that is new is
   made nobody first, with the numbers, so that a user ID #cmd("NOBODY") does not
   take the line of nobody in #cmd("/etc/passwd"). A session that already acts for
@@ -632,7 +633,9 @@ the mode of the file and of the directories on its path.
   also when another name is not there. Every other failure of the open is the
   404.
 - A directory on the path that the user may not search gives the 403 also for a
-  name that is not in it.
+  name that is not in it. In a directory that the user may search, a file that
+  the user may not read gives the 403 and a name that is not there gives the
+  404, so a client can tell that the name exists.
 - A server-side include reads its file as the user of the request. A part that
   UFSD refuses is not a 403, because the status line is sent. The page has the
   comment of a part that is not found (@ref-http-ssi).

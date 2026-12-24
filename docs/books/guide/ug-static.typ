@@ -417,6 +417,11 @@ cannot tell the two apart. The rules for the choice between 403 and 404:
 A 403 is also the answer for a name that is not in a directory, if the user may
 not search the directory. The client learns nothing about the names in it.
 
+In a directory that the user may search, the answers differ: a file that the
+user may not read gets 403, and a name that is not there gets 404. A client can
+therefore tell that a name exists. A 404 does not hide a name from a user who
+may search its directory (@ug-security).
+
 HTTPD does not read a file under an identity that UFSD has not confirmed. If
 UFSD does not set the identity, HTTPD discards the session and writes
 #cmd("HTTPD046E UFS SESSION IDENTITY NOT SET, RC=rc, FILE ACCESS REFUSED") once
@@ -438,9 +443,8 @@ HTTPD asks UFSD for a session when it opens a file, for each request. In each
 of these cases HTTPD gets no file, and the answer is the 404 of
 @ug-first-404:
 
-- HTTPD cannot get a session from UFSD. UFSD is not running, or it is of
-  another release than the one HTTPD was built for. HTTPD cannot tell the two
-  apart, and it writes no message.
+- HTTPD cannot get a session from UFSD, for example because UFSD is not
+  running. HTTPD writes no message.
 - UFSD gets the session but does not set its identity
   (@ug-static-identity). HTTPD writes #cmd("HTTPD046E") once. The return code
   in it is 84 when HTTPD is not authorized to set an identity, and -1 when the

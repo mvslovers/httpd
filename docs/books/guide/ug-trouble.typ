@@ -602,6 +602,7 @@ as a user who may read it. HTTPD writes no message for it.
 A request for a path that no route claims is served from the document root. A
 file that is not there, and a file that HTTPD cannot open for another reason than
 a refusal of the user (the 403 above), get the same answer:
+
 #screen(raw(read("../ex/ug-static/not-found.txt")))
 
 The body names the decoded path. If only one file is missing, check the name
