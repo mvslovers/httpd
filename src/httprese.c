@@ -3,6 +3,7 @@
 ** Transitions to next client state.
 */
 #include "httpd.h"
+#include "httpuid.h"
 
 extern int
 httprese(HTTPC *httpc)
@@ -45,9 +46,13 @@ httprese(HTTPC *httpc)
     httpc->rdw = 0;
     memset(httpc->buf, 0, CBUFSIZE);
 
-    /* clear ACEE on UFS session between requests */
+    /* The session serves the next request of this connection too, and what
+       UFSD was last told about its identity stays: set it to nobody, so no
+       request starts as the user of the one before (#507).  When that fails
+       the identity is not known and the session goes; the next request opens
+       a new one. */
     if (httpc->ufs) {
-        ufs_set_acee(httpc->ufs, NULL);
+        if (httpuid_nobody(httpc->ufs) != 0) http_drop_ufs(httpc);
     }
 
     if (httpc->keepalive) {

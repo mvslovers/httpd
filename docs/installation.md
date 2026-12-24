@@ -1385,7 +1385,7 @@ directory.
 | What you see | What it means |
 |---|---|
 | `UFSD062E SUPERBLOCK VALIDATION FAILED FOR …` | the dataset's `BLKSIZE` is not the image's 4096 — or the transfer was not binary |
-| `404` on `/` | UFSD is not running (no message at the start says so — step 2), or the image is mounted somewhere other than `DOCROOT` — also `/WWW` against `DOCROOT=/www`: `MOUNT LIST` shows the mount point as UFSD holds it |
+| `404` on `/` | UFSD is not reachable, or is of another release than the server (no message at the start says so — step 2), or the image is mounted somewhere other than `DOCROOT` — also `/WWW` against `DOCROOT=/www`: `MOUNT LIST` shows the mount point as UFSD holds it |
 | a page of mojibake | the transfer translated the bytes; upload again in binary |
 
 ### Replacing the content later

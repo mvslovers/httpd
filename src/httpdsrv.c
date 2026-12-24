@@ -376,16 +376,15 @@ display_httpd(HTTPD *httpd, HTTPC *httpc)
     if (httpd->flag & HTTPD_FLAG_SHUTDOWN)  http_printf(httpc, " SHUTDOWN");
     http_printf(httpc, "</td></tr>\n");
 
-    /* +2D held the global LOGIN bitmask until #105.  Shown as the reserved
-       byte it now is rather than dropped: this table is a map of the block,
-       and a reader comparing it against a dump wants the gap accounted for.
-       What gates a request is the route -- ?target=MOD. */
+    /* +2D held the global LOGIN bitmask until #105; since #507 it says
+       whether HTTPD046E was written.  What gates a request is the route --
+       ?target=MOD. */
     http_printf(httpc,
         "<tr><td>+%04X</td>"
-        "<td>httpd->unused_2d</td>"
-        "<td>Reserved (was: global LOGIN policy, retired)</td>"
+        "<td>httpd->ufsid_msg</td>"
+        "<td>HTTPD046E written (UFS session identity)</td>"
         "<td>%02X</td></tr>\n",
-        O(unused_2d), httpd->unused_2d);
+        O(ufsid_msg), httpd->ufsid_msg);
 
     http_printf(httpc,
         "<tr><td>+%04X</td>"

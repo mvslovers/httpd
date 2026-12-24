@@ -12,7 +12,7 @@ Offset  Data Name  Description  Contents
 +0024  httpd->tzoffset  Time Zone Offset (seconds)  -18000
 +0028  httpd->busy  HTTP Busy Client Array (1)  001B8D54
 +002C  httpd->flag  Processing Flag  07 INIT LISTENER READY
-+002D  httpd->unused_2d  Reserved (was: global LOGIN policy, retired)  00
++002D  httpd->ufsid_msg  HTTPD046E written (UFS session identity)       00
 +002E  httpd->client  Client Options  E0 TIMEOUT DUMP STATS
 +002F  httpd->sockstate  socket thread: 0 starting, 1 running, 2 gone  01
 +0030  httpd->socket_thread  Socket Thread Handle  001A6FC8

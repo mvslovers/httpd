@@ -11,7 +11,11 @@
 ** connection dropped).
 **
 ** The reset must therefore leave no response state of the previous request
-** behind, for the keep-alive path and for the close path alike.
+** behind, for the keep-alive path and for the close path alike.  That holds
+** for the identity of the UFS session too (#507): UFSD keeps what a request
+** had the session set to, and the session serves the next request of the
+** connection, so the reset puts it back to nobody -- and gives the session up
+** when that fails.  The libufs calls the reset makes are stood in for below.
 **
 ** httprese() traces through http_enter()/http_exit(), and dbgenter() reads
 ** the HTTPD block from grtapp1 -- a zeroed block (dbg NULL: no trace) stands
@@ -24,6 +28,61 @@
 #define HTTP_PRIVATE
 #include "httpd.h"
 #include <mbtcheck.h>
+
+/* what UFSD would hold for the session of the client handle, and how often
+   the session was given back */
+typedef struct fakeufs FAKEUFS;
+struct fakeufs {
+    void        *acee;
+    unsigned    uid;
+    char        owner[9];
+    int         rc;         /* answer of the next SETUSER/SETIDS */
+    int         freed;
+};
+static FAKEUFS  fake;
+
+int
+ufs_setids(UFS *ufs, const char *userid, const char *group,
+           unsigned uid, unsigned gid, const unsigned *groups,
+           unsigned ngroups)
+{
+    FAKEUFS *f = (FAKEUFS *)ufs;
+
+    (void)group; (void)gid; (void)groups; (void)ngroups;
+    if (f->rc) return f->rc;
+    f->uid = uid;
+    strcpy(f->owner, userid);
+    return 0;
+}
+
+int
+ufs_setuser(UFS *ufs, const char *userid, const char *group)
+{
+    return ufs_setids(ufs, userid, group, 0, 0, NULL, 0);
+}
+
+void *
+ufs_get_acee(UFS *ufs)
+{
+    return ((FAKEUFS *)ufs)->acee;
+}
+
+void *
+ufs_set_acee(UFS *ufs, void *acee)
+{
+    FAKEUFS *f   = (FAKEUFS *)ufs;
+    void    *old = f->acee;
+
+    f->acee = acee;
+    return old;
+}
+
+void
+ufsfree(UFS **ufs)
+{
+    ((FAKEUFS *)*ufs)->freed++;
+    *ufs = NULL;
+}
 
 /* the state a finished request leaves in the client handle */
 static void
@@ -73,6 +132,29 @@ int main(void)
     http_reset(httpc);
     CHECK_EQ(httpc->resp, 0, "close reset clears the response status");
     CHECK_EQ(httpc->state, CSTATE_CLOSE, "close reset closes the connection");
+
+    /* the session of the connection: request 1 ran as USERA */
+    memset(&fake, 0, sizeof fake);
+    fake.uid  = 1000;
+    fake.acee = &fake;
+    strcpy(fake.owner, "USERA");
+    httpc->ufs = (UFS *)&fake;
+    served(httpc, 1);
+    http_reset(httpc);
+    CHECK_EQ(httpc->ufs == (UFS *)&fake, 1, "the reset keeps the session");
+    CHECK_EQ(strcmp(fake.owner, ""), 0, "the reset: request 2 is not USERA");
+    CHECK_EQ((int)fake.uid, 65534, "the reset sets the uid of nobody");
+    CHECK_EQ(fake.acee == NULL, 1, "the reset notes no ACEE");
+    CHECK_EQ(fake.freed, 0, "the session is not given up");
+
+    /* UFSD refuses the reset: the identity is not known, the session goes */
+    strcpy(fake.owner, "USERA");
+    fake.rc = 84;                           /* UFSD_RC_PERM */
+    served(httpc, 1);
+    http_reset(httpc);
+    CHECK_EQ(httpc->ufs == NULL, 1, "a failed reset drops the session");
+    CHECK_EQ(fake.freed, 1, "and gives it back to UFSD");
+    CHECK_EQ(httpc->state, CSTATE_IN, "the connection goes on");
 
     free(httpc);
     return mbt_test_summary("TSTRESE");

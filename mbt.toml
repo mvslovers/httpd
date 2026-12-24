@@ -135,7 +135,12 @@ include = ["credentials/include"]
 # none of them say anything about the MVS build. -Werror exists here to keep the
 # shipped target build clean; gating the fast host loop on another compiler's
 # opinions would only make that loop unusable. Warnings still print.
-cflags = ["-Wno-error"]
+#
+# TSTUID reads libufs.h, which wants two libc370 headers the host compiler does
+# not have: test/host/include holds type-only stand-ins for them, and -Dasm(x)=
+# drops the asm("UFS#...") member names libufs.h puts on its prototypes, which
+# the host assembler cannot take (the same arrangement as ufsd's TSTLIBUF).
+cflags = ["-Wno-error", "-Dasm(x)=", "-I", "test/host/include"]
 
 [dependencies]
 # 1.5.2 is the first level with the free-block fix (ufsd#169); libufs.h
@@ -349,6 +354,20 @@ sources = ["test/tstlkrc.c", "src/httplkrc.c"]
 [test.TSTMTTL]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstmttl.c", "src/mttline.c", "src/httpesc.c"]
+
+# The identity of the UFS session of a request (#507).  Free of httpd.h ->
+# DUAL (host + MVS); the libufs calls are stood in for by the test.
+[test.TSTUID]
+rent = false          # mbtcheck.h keeps file-static counters
+sources = ["test/tstuid.c", "src/httpuid.c"]
+
+# The same against a running UFSD 2.0 (#507): what the server holds for the
+# session and what it lets it read.  Authorized, MVS-only; a system whose UFSD
+# is not 2.0 skips it.
+[test.TSTUIDLV]
+rent = false          # mbtcheck.h keeps file-static counters
+host = false          # needs a UFSD 2.0 to talk to
+sources = ["test/mvs/tstuidlv.c", "src/httpuid.c"]
 
 # httpgive() is the flood guard in front of the console message written when
 # send_raw_all() abandons a stalled client (issue #347).  Free of httpd.h ->
