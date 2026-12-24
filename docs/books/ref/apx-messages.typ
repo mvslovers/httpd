@@ -438,14 +438,15 @@ rest of this range reports the start of the listener.
       only counted, and the count stays unreported until the next error. The
       server goes on.]),
     ..r("HTTPD046E UFS SESSION IDENTITY NOT SET, RC={rc}, FILE ACCESS REFUSED",
-      [UFSD would not say who a file session acts for, or could not be reached
-      for it. #var("rc") is the return code of UFSD: 84 if the server is not
-      authorized to set an identity, -1 if UFSD is not reachable, or is of
-      another release than the server. The server does not read or write a
-      file under an identity it does not know.],
-      a: [The request goes on without a file session, and so does every
-      request after it until the cause is gone. The message is written once
-      after the start. The server goes on.],
+      [UFSD would not set the identity that a file session acts for, or the call
+      to UFSD could not be made. #var("rc") is the return code: 84 if the
+      server is not authorized to set an identity, -1 if the call to UFSD
+      cannot be made, or another return code of UFSD. The server does not read
+      a file under an identity it does not know.],
+      a: [The server discards the session. The request gets no file, and a
+      request for a static file is answered with 404. Every later request tries
+      again with a new session. The message is written once after the start.
+      The server goes on.],
       o: [Check that UFSD of the release the server was built against is
       running, and that the server runs authorized (#cmd("HTTPD002I")).]),
     ..r("HTTPD047E UNABLE TO INITIALIZE SERVER CREDENTIAL KEY, RC={rc}",

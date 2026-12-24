@@ -86,7 +86,8 @@ These rules hold for a HEAD.
   #screen(raw(read("../ex/ug-static/head-not-found.txt")))
 - On a route with #cmd("AUTH=BASIC") or #cmd("AUTH=TOKEN"), a HEAD without a
   valid credential gets the 401 that a GET gets, and a HEAD that the resource
-  check refuses gets the 403. Both have the headers of the GET and no body. A
+  check refuses gets the 403. A HEAD for a file that UFSD refuses the user gets
+  the 403 as well (@ref-http-ufsid). All have the headers of the GET and no body. A
   route with #cmd("AUTH=FORM") answers a HEAD in another way
   (@ref-http-form-methods).
 - The server sends #cmd("Content-Length") only where a GET sends it
@@ -317,9 +318,11 @@ one line of #cmd("text/plain").
       @ref-http-params).],
     [401], [Unauthorized], [The route needs a credential, and the request has
       none or a wrong one. The body is #cmd("401 Unauthorized").],
-    [403], [Forbidden], [The user is known, but the resource check of the route
-      denies access. The body is #cmd("403 Forbidden").],
-    [404], [Not Found], [No file for the path. The body is
+    [403], [Forbidden], [The resource check of the route denies the user
+      access, or UFSD refuses the user a static file (@ref-http-ufsid). The body
+      is #cmd("403 Forbidden").],
+    [404], [Not Found], [No file for the path, or a file that the server cannot
+      open for a reason other than a refusal of the user. The body is
       #cmd("404 document \"path\" not found"), with the decoded path.],
     [405], [Method Not Allowed], [A method that the server does not know
       (@ref-http-methods).],
@@ -586,7 +589,9 @@ rules.
 - An empty path gets a 404.
 - If the path ends in a slash, the server tries #cmd("index.html") and then
   #cmd("default.html") in that directory. If neither exists, or the name does not
-  fit into the buffer of 300 bytes, the answer is a 404.
+  fit into the buffer of 300 bytes, the answer is a 404. If UFSD refuses the
+  user the directory path or one of the two names, it is a 403
+  (@ref-http-ufsid).
 - If the path names a directory and does not end in a slash, the answer is a
   404.
 
@@ -595,6 +600,42 @@ rules.
 #screen(raw(read("../ex/ug-static/dir-noslash.txt")))
 
 #screen(raw(read("../ex/ug-static/dir-noindex.txt")))
+
+=== The user of the read <ref-http-ufsid>
+
+#idx("identity", "UFS session")
+#idx("nobody")
+#idx("403", "static file")
+#idx("HTTPD046E")
+The server reads a file through the UFS session of the connection. The session
+acts for one user at a time, and UFSD holds each call to the owner, the group and
+the mode of the file and of the directories on its path.
+
+- #cmd("http_get_ufs") makes the session act for the user and the group of the
+  ACEE of the request, the user ID as it is in the ACEE, at most 8 characters. A request with no credential acts for nobody, the
+  user and group number 65534, which has no user ID. A session that is new is
+  made nobody first, with the numbers, so that a user ID #cmd("NOBODY") does not
+  take the line of nobody in #cmd("/etc/passwd"). A session that already acts for
+  the ACEE of the request is not set again.
+- When the request is done, the server sets the session to nobody. A user that a
+  module set does not stay on a connection that is kept alive.
+- If UFSD refuses to set the identity, the server discards the session and
+  #cmd("http_get_ufs") returns NULL. The server writes #cmd("HTTPD046E") once
+  after the start. The file is not read, and a static request gets a 404.
+  If the reset at the end of a request fails, the server discards the session
+  too, and writes no message. The next request opens a new session.
+- #cmd("UFSD_RC_EACCES") (72) and #cmd("UFSD_RC_PERM") (84) from the open of a
+  file give the 403 with the body #cmd("403 Forbidden"), and the headers
+  #cmd("Cache-Control: no-store") and #cmd("Content-Type: text/plain"). The server
+  tests the path of the request, and for a directory request
+  #cmd("index.html") and #cmd("default.html"). One refusal is enough for the 403,
+  also when another name is not there. Every other failure of the open is the
+  404.
+- A directory on the path that the user may not search gives the 403 also for a
+  name that is not in it.
+- A server-side include reads its file as the user of the request. A part that
+  UFSD refuses is not a 403, because the status line is sent. The page has the
+  comment of a part that is not found (@ref-http-ssi).
 
 === MIME types <ref-http-mime>
 
