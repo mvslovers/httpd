@@ -659,8 +659,8 @@ target = "HTTPD.DEV.LINKLIB"
 # and refuses to merge into an existing one -- a first-install-only transport
 # for something an operator updates.  So it travels as a plain file in the
 # archive (`extra` below) and goes up over IND$FILE, which needs nothing on the
-# target beyond a 3270 session.  The mbt-ufs plugin builds it (mbt/init.lua,
-# which carries the why); docs/installation.md has the operator's side.
+# target beyond a 3270 session.  mbt/init.lua builds it (the
+# task carries the why); docs/installation.md has the operator's side.
 #
 # SMP *copies* the host-bound modules rather than re-binding them (a COPY-style
 # ++JCLIN is what says so), which is what keeps HTTPD's ac = 1 and every custom
