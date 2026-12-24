@@ -151,9 +151,9 @@ cflags = ["-Wno-error"]
 "mvslovers/crypto370" = ">=1.0.1"
 
 # -- The webroot disk (issue #252) --------------------------------
-# mbt/init.lua turns static/ into build/webroot/httpd-webroot.img through the
-# mbt-ufs plugin, before `mbt package` and `mbt dist`; docs/installation.md
-# carries the operator's side.  The image is built under build/ and NOT under
+# mbt/init.lua turns static/ into build/webroot/httpd-webroot.img with its own
+# task, before `mbt package` and `mbt dist`; docs/installation.md carries the
+# operator's side.  The image is built under build/ and NOT under
 # dist/: the release workflow publishes dist/* as Release assets, so an image
 # there would appear beside the versioned artifacts under a name carrying no
 # version at all.  It ships inside the archive instead ([distribution] extra).
@@ -161,6 +161,11 @@ cflags = ["-Wno-error"]
 # ufsd-utils is pinned rather than taken from PATH: `create` stamps an owner
 # and a timestamp into the image, so the version that builds a release
 # artifact is part of what is shipped.
+#
+# The image is disk format 2, which is all UFSD 2.0 mounts.  ufsd-utils writes
+# format 2 from 2.0.0 on; 1.x writes format 1, so mbt/init.lua passes
+# `--format 2` and a 1.x pin fails the build instead of shipping a disk UFSD
+# refuses.
 [tools]
 ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "1.0.1" }
 
@@ -170,7 +175,6 @@ ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "1.0.1" }
 # library free -- so it runs while the server is stopped. Without it nothing
 # compresses this library, and deploys fill it up.
 [plugins]
-"mvslovers/mbt-ufs" = "^0.1"
 "mvslovers/mbt-stc" = "^0.1"
 
 # -- Internal autocall archive ------------------------------------

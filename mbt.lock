@@ -11,10 +11,6 @@
     "sha256": "f2b6882fe28be89291c80e5d4631054fbad5f9487c8b4d9b906e18059ec6e412",
     "version": "0.1.4"
   },
-  "plugin:mvslovers/mbt-ufs": {
-    "sha256": "4e0a4cbf4dfcdfc54b8713ad3e45beade9b769bdd07e16996960256aafa51561",
-    "version": "0.1.0"
-  },
   "tool:ufsd-utils@darwin-amd64": {
     "sha256": "d6086b31ef64365e82715d7e6bbd68071de0d6e90e34ff168921271aba5864c2",
     "version": "1.0.1"

@@ -143,7 +143,7 @@ Linux.
 | `httpd-<version>-alloc.jcl` | job `HTTPDALC`: allocates the datasets SMP installs into — **run once**, for a first installation only |
 | `httpd-<version>-inst.jcl` | job `HTTPDINS`: receives everything and applies it. **It ends after the APPLY** — the function is applied and not accepted ([step 6](#6-install)) |
 | `httpd-<version>-accept.jcl` | job `HTTPDACC`: accepts the function and scratches the staging library. You submit it when you have tried the product ([step 10a](#10a-accept-the-sysmod)) |
-| `httpd-webroot.img` | the document root as a UFS370 disk image — outside SMP, see [step 9](#9-the-webroot-disk) |
+| `httpd-webroot.img` | the document root as a UFS disk image of format 2, which needs UFSD 2.0 — outside SMP, see [step 9](#9-the-webroot-disk) |
 
 The load library holds five modules:
 
@@ -1310,9 +1310,9 @@ mounts it at `/www`.
 
 `DOCROOT` names a path in the UFSD filesystem, so the pages HTTPD serves live on
 a UFS disk and not in a library. The archive carries one ready to use:
-`httpd-webroot.img`, a 1 MB UFS370 filesystem holding the welcome page. Three
-steps put it on the system — allocate, upload, mount — and none of them belongs
-to SMP.
+`httpd-webroot.img`, a 1 MB filesystem of disk format 2 (UFS1) holding the
+welcome page; UFSD 2.0 mounts it. Three steps put it on the system — allocate,
+upload, mount — and none of them belongs to SMP.
 
 **Why it travels on its own.** SMP has no element type for a `DSORG=PS`,
 `RECFM=U` image, and site content is precisely what an `APPLY` must never
@@ -1515,10 +1515,11 @@ for example the `/WWW` of the operator mount in step 9c:
 ```
 
 For pages of your own, build the image on your workstation with
-[ufsd-utils](https://github.com/mvslovers/ufsd-utils) and upload it the same way:
+[ufsd-utils](https://github.com/mvslovers/ufsd-utils) 2.0.0 or later, which writes
+disk format 2 by default, and upload it the same way:
 
 ```
-ufsd-utils create mysite.img --size 1M --blksize 4096 --owner IBMUSER
+ufsd-utils create mysite.img --size 1M --blksize 4096
 ufsd-utils cp -r ./mysite/ mysite.img:/
 ```
 
