@@ -22,7 +22,7 @@ httpuid_nobody(UFS *ufs)
 }
 
 int
-httpuid_begin(UFS *ufs, const void *acee, const char *user, const char *group)
+httpuid_begin(UFS *ufs, void *acee, const char *user, const char *group)
 {
     int rc;
 
@@ -37,6 +37,6 @@ httpuid_begin(UFS *ufs, const void *acee, const char *user, const char *group)
     if (ufs_get_acee(ufs) == acee) return 0;
 
     rc = ufs_setuser(ufs, user, group);
-    if (rc == 0) ufs_set_acee(ufs, (void *)acee);
+    if (rc == 0) ufs_set_acee(ufs, acee);
     return rc;
 }

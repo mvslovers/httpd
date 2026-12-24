@@ -368,6 +368,8 @@ sources = ["test/tstuid.c", "src/httpuid.c"]
 rent = false          # mbtcheck.h keeps file-static counters
 host = false          # needs a UFSD 2.0 to talk to
 sources = ["test/mvs/tstuidlv.c", "src/httpuid.c"]
+parm = { batch = "/tmp/h507" }   # the directory it makes its files in (the scratch
+                      # mount); the TSO leg gets none (CALL upper-cases it) and skips
 
 # httpgive() is the flood guard in front of the console message written when
 # send_raw_all() abandons a stalled client (issue #347).  Free of httpd.h ->

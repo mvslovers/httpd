@@ -30,7 +30,7 @@ int httpuid_nobody(UFS *ufs)                                 asm("HTTPUIDN");
 ** A NULL acee or an empty user id is nobody.  A session that is already set
 ** for this acee is not set again (no call to UFSD).  Returns the UFSD return
 ** code, 0 on success; on a failure the identity is not known. */
-int httpuid_begin(UFS *ufs, const void *acee, const char *user,
+int httpuid_begin(UFS *ufs, void *acee, const char *user,
                   const char *group)                            asm("HTTPUIDB");
 
 #endif /* HTTPUID_H */
