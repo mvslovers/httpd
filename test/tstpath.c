@@ -324,6 +324,8 @@ http_get_ufs(HTTPC *httpc)
     httpc->ufs = &fakeufs;
     return httpc->ufs;
 }
+/* a session is always to be had here; TSTUFSGN has the other case (#505) */
+static int http_ufs_gone(HTTPC *httpc) { (void)httpc; return 0; }
 static void http_xlate(UCHAR *buf, int len, const UCHAR *tbl) { (void)buf; (void)len; (void)tbl; }
 static void http_etoa(UCHAR *buf, int len) { (void)buf; (void)len; }
 static unsigned array_count(void *a) { (void)a; return 0; }

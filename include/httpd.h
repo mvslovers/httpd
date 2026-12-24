@@ -172,7 +172,10 @@ struct httpd {
     unsigned    giveup_held;        /* 8C give-ups counted since    */
                                     /* ... that message (#347); was */
                                     /* ... cgilua_cpath             */
-    UFS			*ufs;				/* 90 Unix "like" File System   */
+    unsigned    ufsgone_last;       /* 90 time() of the last HTTPD043W, */
+                                    /* ... 0 = none yet (#505); was */
+                                    /* ... UFS *ufs.  Locked as     */
+                                    /* ... lock(&ufsgone_last)      */
     USHRT       cfg_session_maxage; /* 94 credential hard max-age   */
                                     /* ... (min), 0=off (#118)      */
     USHRT       cfg_trace;          /* 96 TRACE= records, 0 = off   */
@@ -237,6 +240,7 @@ enum cstate {
    per interval (issue #347); the rest are counted in the next message */
 #define SEND_GIVEUP_INTERVAL 60     /* seconds between HTTPD065W    */
 #define READERR_INTERVAL     60     /* seconds between HTTPD045E    */
+#define UFSGONE_INTERVAL     60     /* seconds between HTTPD043W    */
 
 enum rdw {
     RDW_NONE=0,                     /* no RDW (default)             */
@@ -675,6 +679,9 @@ extern int http_process_route(HTTPC *httpc, HTTPROUTE *route)           asm("HTT
 extern unsigned char *http_xlate(unsigned char *, int, const unsigned char *) asm("HTTPXLAT");
 extern UFS *http_get_ufs(HTTPC *)                                          asm("HTTPGUFS");
 extern void http_drop_ufs(HTTPC *)                                         asm("HTTPDUFS");
+/* 1 when UFSD gives this connection no session at all (#505), as against one
+   that is withheld because its identity was refused.  Server only. */
+extern int http_ufs_gone(HTTPC *)                                          asm("HTTPUGON");
 extern void *http_cgictx_get(HTTPD *, const char *, unsigned)              asm("HTTPGCTX");
 extern UCHAR *http_get_userid(HTTPC *, UCHAR *out, unsigned outlen)         asm("HTTPGUID");
 extern ACEE *http_get_acee(HTTPC *)                                        asm("HTTPGACE");
