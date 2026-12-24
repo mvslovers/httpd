@@ -200,6 +200,12 @@ If you want static files, UFSD must run before HTTPD, as a started task of its
 own. HTTPD 4.5.1 is built against UFSD 1.5.2, as 4.5.0 was. A UFSD older than 1.5.0 is
 untested. The _UFSD User's Guide_ installs UFSD.
 
+HTTPD 4.6.0 needs UFSD 1.5.x, not UFSD 2.0. It is built against UFSD 1.5.2 or
+later, and the build refuses UFSD 2.0 and later. Install a UFSD of the 1.5 line
+if you want static files with HTTPD 4.6.0. The SYSMOD does not say so, because
+a prerequisite (#cmd("REQ")) of SMP4 means one exact level: the line is yours to
+check.
+
 === mvsMF Is Optional <ug-install-mvsmf>
 
 #idx("mvsMF")
