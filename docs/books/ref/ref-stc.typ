@@ -617,7 +617,8 @@ The server does these steps in this order.
 + The server sets up the codepage tables, initializes the file system and opens
   the debug DD when the member asks for it. A file system that does not start
   gives #cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM"). The server goes on
-  without static file serving.
+  without static file serving. This step does not contact UFSD. If UFSD gives
+  no session later, the first request for a file writes #cmd("HTTPD043W").
 + The server binds the listener (@ref-stc-bind).
 + The server tests the SMF recording. When a level is set and SMF is not
   active, it writes #cmd("HTTPD430W SMF TYPE n CONFIGURED BUT SMF INACTIVE")

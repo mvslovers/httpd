@@ -51,7 +51,7 @@
 #idx("messages", "format")
 This appendix lists every numbered message of HTTPD in the order of the
 numbers. The header file of the product has one text for each message, and this
-appendix has one entry for each of those texts: 178 texts, which carry 170
+appendix has one entry for each of those texts: 180 texts, which carry 172
 distinct combinations of number and severity letter. Where two texts share a
 number, both are listed.
 
@@ -426,11 +426,28 @@ rest of this range reports the start of the listener.
       'A Security System That Accepts Any User ID' in the _HTTPD User's
       Guide_. The server does not run the test if #cmd("HTTPD003W") skipped the
       logon of the task.]),
+    ..r("HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE",
+      [From HTTPD 4.7.0. A request for a file needs a session with UFSD, and
+      UFSD gave none. UFSD does not run, or it is of the other line (HTTPD
+      4.7.0 works with UFSD 2.0, and a UFSD 1.x gives no session), or the
+      session could not be opened for another reason, such as a lack of
+      storage. The text names none of them, because the server cannot tell them
+      apart.],
+      a: [The request is answered with the status 503 and the body
+      #cmd("503 file system not available: UFSD not reachable or a different level"). The server writes the message at most once in 60 seconds. It
+      keeps the time of the last message in the field #cmd("ufsgone_last") of
+      its block (target #cmd("HTTPD") of HTTPDSRV), and the message carries no count. The
+      server goes on and asks for a session again with the next request.],
+      o: [Start UFSD, or install the UFSD 2.0 that goes with this HTTPD. See
+      'UFSD Is Optional' in the _HTTPD User's Guide_.]),
     ..r("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM",
       [The file system is enabled and the server could not create its handle to
-      it. The server has no handle for UFSD.],
+      it, because the request for its storage failed. The message does not say
+      that UFSD is down: the step does not contact UFSD. The server has no
+      handle for UFSD.],
       a: [The server goes on. The sessions of the clients to the file system
-      are created only if the handle exists.]),
+      are created only if the handle exists, so every request for a file gets a
+      404.]),
     ..r("HTTPD045E UFS READ ERROR RC={rc}, RESPONSE ABORTED: {path}, {count} SUPPRESSED",
       [A read of a file failed while the server sent it. #var("path") is the
       path of the request, or the path as written in the directive if the

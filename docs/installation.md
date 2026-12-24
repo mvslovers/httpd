@@ -222,8 +222,8 @@ Nothing about the *install* needs it: the SYSMOD declares no prerequisite and
 UFSD when it starts and does not check that UFSD runs: it only creates the
 control block of its file system. It asks UFSD for a session when it first
 opens a file on a connection and keeps that session until the connection
-closes. When it gets none, the request is answered `404`, and the next request
-on the connection asks again.
+closes. When it gets none, HTTPD writes `HTTPD043W` (see below), the request
+is answered `503`, and the next request on the connection asks again.
 
 The server starts, listens, and every `MOD=` route is dispatched as usual. What
 fails is whatever needs the file system: static file requests, and the calls a
@@ -238,16 +238,32 @@ HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM
 ```
 
 appears only when HTTPD cannot create that control block, which is a failed
-storage request. A start without UFSD prints no message about it. If every
-request for a file gets `404`, check that UFSD runs and that the image is
-mounted at the `DOCROOT` (step 9).
+storage request. A server that wrote it has no file system handle, and every
+request for a file gets `404`. A start without UFSD prints no message about it.
 
-HTTPD 4.6.0 needs UFSD 1.5.x, not UFSD 2.0. It is built against `libufs` 1.5.2
-(UFSD 1.5.2) or later, and the build refuses UFSD 2.0 and later. Running it
-against a UFSD older than 1.5.0 has not been tested; from 1.5.0 on,
-`ufs_ferror()` reports a read error reliably, which the response to a failed
-file read relies on. This is a note, not a prerequisite: the SYSMOD declares
-none, because a `REQ` of SMP 4 means one exact level.
+**Without UFSD, the first file request writes `HTTPD043W`.** When HTTPD gets no
+session from UFSD, it writes
+
+```
+HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE
+```
+
+at most once in 60 seconds, and the request gets `503 Service Unavailable` with
+the body `503 file system not available: UFSD not reachable or a different
+level`, not `404`. The text names no cause, because UFSD that does not run and
+UFSD of the other line (see below) look alike from HTTPD. The next request asks
+for a session again, so files are served as soon as UFSD runs, without a restart
+of HTTPD. If every request for a file gets `503`, check that UFSD runs and that
+it is a UFSD 2.0. If every request gets `404`, check that the image is mounted
+at the `DOCROOT` (step 9). A server started with `UFS=0` has no file system
+handle and keeps the `404`.
+
+**HTTPD 4.7.0 needs the UFSD 2.0 line.** UFSD 1.x does not work with it, and the
+other way round: a UFSD 1.x gets no session from this HTTPD, and a UFSD 2.0 gets
+none from an HTTPD of 4.6.0 or earlier. The build for UFSD 1.5.x is HTTPD 4.6.0.
+The SYSMOD does not carry this as a prerequisite (SMP4 `REQ` means one exact
+level), so the line is yours to check. The range is the `[dependencies]` entry
+of `mbt.toml`.
 
 Note that `HTTPD001I` reads `READY - SERVING /www` with or without UFSD: it
 names the **configured** document root, not a working filesystem, so it is no
@@ -1031,7 +1047,7 @@ MOD=MVSMF /zosmf/*    AUTH=TOKEN
 
 - `PORT` is 8080 by default. Nothing on a stock MVS 3.8j contends for it.
 - `DOCROOT` is a **UFS path**, and it must exist in a mounted UFSD filesystem.
-  Without UFSD, leave it and expect `404` for every file (step 2).
+  Without UFSD, leave it and expect `503` for every file (step 2).
 - `REALM` defaults to the system's SMF ID — unambiguous, but meaningless to a
   user. It is what a browser shows in its Basic credential dialog.
 - The `MOD=MVSMF` lines are the ones to review first. Comment them out if you
@@ -1332,6 +1348,10 @@ fails for want of the one that was never uploaded. Use one name for all three.
 This step needs **UFSD** (step 2). Without it there is nothing to mount and
 nothing static to serve; every `MOD=` route works regardless.
 
+**The disk must be of format 2.** UFSD 2.0 mounts file systems of format 2 only
+and refuses a disk of format 1 with `UFSD041E` (see the UFSD guide, "A Disk of
+Format 1").
+
 **Already have a webroot? Skip this step entirely.** Since 4.1.0 the name
 carries no version, so `HTTPD.WEBROOT.UFS` is very likely the disk you are
 already serving — this is the one dataset an upgrade must leave alone, and
@@ -1481,7 +1501,8 @@ directory.
 | What you see | What it means |
 |---|---|
 | `UFSD062E SUPERBLOCK VALIDATION FAILED FOR …` | the dataset's `BLKSIZE` is not the image's 4096 — or the transfer was not binary |
-| `404` on `/` | HTTPD cannot get a session from UFSD, for example because UFSD is not running (no message at the start says so — step 2), or the image is mounted somewhere other than `DOCROOT` — also `/WWW` against `DOCROOT=/www`: `MOUNT LIST` shows the mount point as UFSD holds it |
+| `503` on `/`, and `HTTPD043W` on the console | UFSD is not running, or it is not a UFSD 2.0 (step 2) |
+| `404` on `/` | The image is mounted somewhere other than `DOCROOT` — also `/WWW` against `DOCROOT=/www`: `MOUNT LIST` shows the mount point as UFSD holds it — or UFSD refused the identity of the file session (`HTTPD046E`), or the server has no file system (`UFS=0`, or `HTTPD044W`) |
 | a page of mojibake | the transfer translated the bytes; upload again in binary |
 
 ### Replacing the content later
@@ -2722,7 +2743,8 @@ nothing above touches it.
 | `HTTPD004W RACINIT ENVIR=CREATE FAILED` | The `STCUSER`/`STCGRP` userid is not defined to RAKF — step 8. With `RC=8` on RAKF 1.2.x (TK5) the cause can also be a user table that is missing or invalid; the start then writes `HTTPD042W` too (next row). Correct the table, IPL, then restart HTTPD. Not fatal, and that is the danger: the identity switch runs before the listener opens, so the server still comes up (`HTTPD054I`, `HTTPD001I`) on the inherited `STC`/`STCGROUP` identity, which holds ALTER on data sets on the stock profiles. A module that sets no identity of its own runs with it. Keep clients away, or `/P HTTPD`, until a start prints `HTTPD004I` instead |
 | `HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED`, and every login gets `401` | RAKF 1.2.x has no valid user table, for example because the load of `SYS1.SECURE.CNTL(USERS)` was rejected at the IPL (`RAKFUIDS2`, `RAKFUIDSX`). The console shows `RAKF0001` and `RAKF0002` before the message, and from 4.6.0 `HTTPD004W … RC=8`. Correct the table, IPL, then restart HTTPD: a running server does not test again. Paths that need no login are still served meanwhile |
 | `S RAKFUSER` ends `RAKFUIDS2 INPUT DATA INVALID OR OUT OF SEQ.`, `ABEND U0200` (TK5) | A `USERS` line has no password in columns 19-26, or a field sits in the wrong column — step 8 |
-| `HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM` | HTTPD could not create the control block of its file system (a failed storage request). It does **not** mean that UFSD is down: without UFSD there is no message at the start, and every file request gets `404` — step 2. Static files fail; a module that does not use the file system is not affected |
+| `HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM` | HTTPD could not create the control block of its file system (a failed storage request). It does **not** mean that UFSD is down: without UFSD there is no message at the start — step 2. Static files fail with `404`; a module that does not use the file system is not affected |
+| `HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE` | A file request got no session from UFSD: it does not run, or it is of the other line (HTTPD 4.7.0 needs UFSD 2.0). The request got `503`. At most one line is written per 60 seconds, and nothing needs a restart of HTTPD once UFSD runs — step 2 |
 | `HTTPD045E UFS READ ERROR RC=n, RESPONSE ABORTED: path, s SUPPRESSED` | UFSD could not read a file it had opened; `RC=52` is an I/O error. `path` is the page, or the included file when the error was inside a server-side include. At most one line is written per 60 seconds; `s` counts the errors held back in between. Look at UFSD's own messages and at the volume behind the webroot. The client gets no error status, because `200` was already sent: the body stops short and the connection is closed. A client on HTTP/1.0 that was sent an HTML page cannot tell that from the end of the file, so this line is the only sign. See [messages.md](https://github.com/mvslovers/httpd/blob/main/docs/messages.md) |
 | `HTTPD065W CLIENT a.b.c.d ABANDONED, NO SEND PROGRESS FOR 10 SEC, n BYTES SENT, s SUPPRESSED` | A client took no data at all for 10 seconds while HTTPD was sending it a response (a chunked HTTP/1.1 response, or the body of a static file), so the response was cut off and the connection closed. Not a fault of the server: usually a client that stopped reading or a peer that went away. If many different addresses appear together, look at TCP/IP on the MVS side. At most one line is written per 60 seconds; `s` counts the clients abandoned in between and not reported. See *Abandoned clients and the flood guard* in [messages.md](https://github.com/mvslovers/httpd/blob/main/docs/messages.md) |
 | One request out of many takes 25 to 150 seconds under sustained load, the rest answer in about a second, and no console message appears | A known issue in this release, independent of `RESIDENT=`: single requests were seen to stall for 25 to 150 seconds in soak runs of 20,000 to 30,000 requests, with the median at 0.2 s and the 95th percentile near 1 s. The cause is not known and it has not been reproduced on demand. A request that a client abandoned at 60 s and sent again was answered the second time. Nothing to configure; use a client timeout and a retry. Tracked in [#350](https://github.com/mvslovers/httpd/issues/350) |

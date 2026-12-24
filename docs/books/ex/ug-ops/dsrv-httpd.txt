@@ -45,7 +45,7 @@ Offset  Data Name  Description  Contents
 +0084  httpd->giveup_last  Time of Last Send Give-up Message (#347)  0
 +0088  httpd->stc_prev_acee  STC ACEE Restored at Shutdown (#197)  009DCA30
 +008C  httpd->giveup_held  Send Give-ups Not Yet Reported (#347)  0
-+0090  httpd->ufs  Unix "like" File System Handle  00000000
++0090  httpd->ufsgone_last  Time of Last UFSD Not Reachable Message (#505)  0
 +0094  httpd->cfg_session_maxage  Credential Hard Max-Age (minutes, 0=off)  480
 +0098  httpd->self  HTTPD Main Thread Handle  000FFFC8
 +009C  httpd->cgictx  CGI Context Pointers Array  000FF988

@@ -304,6 +304,8 @@ common ones.
       trace. It runs without it (@ug-config-trace).],
     [#cmd("HTTPD044W")], [The server could not create its handle to the file
       system. It serves no static files (@ug-trouble-static).],
+    [#cmd("HTTPD043W")], [The server got no session from UFSD for a file
+      request (@ug-trouble-static).],
     [#cmd("HTTPD046E")], [From HTTPD 4.7.0. UFSD did not set the
       identity of the file session. The server serves no static file, and
       answers 404 (@ug-trouble-static).],
@@ -974,20 +976,29 @@ when you look.
 
 #idx("UFSD", "troubleshooting")
 #idx("HTTPD044W")
-*Symptom.* Every request for a file gets 404, also for files that are in the
-image.
+#idx("HTTPD043W")
+*Symptom.* Every request for a file gets 503, or 404, also for files that are
+in the image.
 
-HTTPD reads files through UFSD. The message
-#cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM") says that the server could
-not create its handle for the file system. It does not say that UFSD is down.
-A request for a file that HTTPD cannot open gets the 404, unless UFSD refuses
-the user, which is a 403 (@ug-trouble-403). Check in this order:
+HTTPD reads files through UFSD. A 503 with the body
+#cmd("503 file system not available: UFSD not reachable or a different level")
+and the message
+#cmd("HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE")
+on the console say that UFSD gave HTTPD no session. HTTPD writes the message at
+most once in 60 seconds. The cause is a UFSD that does not run, or one of the
+other line: HTTPD 4.7.0 works with UFSD 2.0 only.
+
+A 404 says that HTTPD found no file that it could open, or that it has no handle
+for the file system at all (#cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM")
+at the start, or #cmd("UFS=0")). A refusal of the user is a 403
+(@ug-trouble-403). For a 404, check in this order:
 
 + The console has no #cmd("HTTPD046E"). The message says that UFSD did not set
   the identity of the file session. Its return code 84 means that the server is
   not authorized (@ug-install-auth).
-+ UFSD runs.
-+ The image is mounted. The operator command #cmd("F UFSD,MOUNT LIST") shows
++ UFSD runs, and it is a UFSD 2.0.
++ The image is mounted, and it is a disk of format 2. The operator command
+  #cmd("F UFSD,MOUNT LIST") shows
   the mounts.
 + The mount point is the value of #cmd("DOCROOT"). The default is #cmd("/www").
 + The file is in the image, with the path of the request.

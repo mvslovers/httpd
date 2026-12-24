@@ -213,7 +213,8 @@ offset. The fields are these.
     [#cmd("stc_prev_acee")], [The address of the ACEE that the server restores
       at shutdown.],
     [#cmd("giveup_held")], [The number of such cases not yet reported.],
-    [#cmd("ufs")], [The UFS session handle of the server.],
+    [#cmd("ufsgone_last")], [The time of the last #cmd("HTTPD043W"), 0 if the
+      server has not written it.],
     [#cmd("cfg_session_maxage")], [The hard maximum age of a credential in
       minutes, 0 for off.],
     [#cmd("self")], [The main thread handle, with a link to the target

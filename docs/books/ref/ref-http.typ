@@ -353,7 +353,9 @@ one line of #cmd("text/plain").
     [503], [Service Unavailable], [A module does not run. The body is
       #cmd("External program") followed by the module name and the reason. If
       the module has already sent a status line, the text is appended to its
-      output. See "When a Module Does Not Run" in @ref-route.],
+      output. See "When a Module Does Not Run" in @ref-route. The same code
+      answers a request for a file when UFSD gives no session. The body is
+      #cmd("503 file system not available: UFSD not reachable or a different level") and the server writes #cmd("HTTPD043W").],
     [505], [HTTP Version Not Supported], [A version other than HTTP/1.0 and
       HTTP/1.1.],
   )
@@ -586,8 +588,10 @@ the server to errors, such as the 404 in the next screen, are sent chunked.
 #idx("document root")
 #idx("DOCROOT")
 The server reads static files from the UFS only. It does not read them from a
-data set. If the server has no UFS, it finds no file, and every request for a
-static path gets a 404. A static file is served for a GET, and a HEAD gets the
+data set. If the server has no UFS (#cmd("UFS=0"), or #cmd("HTTPD044W") at the
+start), it finds no file, and every request for a static path gets a 404. If it
+has a UFS and UFSD gives no session, every request for a static path gets a
+503. A static file is served for a GET, and a HEAD gets the
 headers of the GET (@ref-http-methods). POST, PUT and DELETE get a 501.
 
 === The path <ref-http-path>
