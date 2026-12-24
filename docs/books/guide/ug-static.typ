@@ -54,12 +54,15 @@ is in it:
 
 #screen(raw(read("../ex/ug-static/image-build.txt")))
 
-Read the output of the first command as follows. The image is 1 MB. It has
-256 blocks of 4096 bytes, and 2 of them hold the inode table with room for 64
-inodes. #cmd("--owner") and #cmd("--group") set the owner and the group of the
-root directory. The size and the number of inodes limit how many files and how
-much data the image holds. Use #cmd("--size") to make it larger, and see the
-_UFSD User's Guide_ for the other options.
+The tool must be #cmd("ufsd-utils") 2.0.0 or later. It writes disk format 2 by
+default, and UFSD 2.0 mounts no other format. Read the output of the first
+command as follows. The image is 1 MB. It has 256 blocks of 4096 bytes in one
+cylinder group, and the group has 128 inodes. The size of the image limits how
+many files and how much data it holds, and a larger image has more inodes. Use
+#cmd("--size") to make it larger, and see the _UFSD User's Guide_ for the other
+options. Format 2 stores the owner of a file as a number. The root directory
+gets the user number 0 and the group number 0, and the command refuses
+#cmd("--owner") and #cmd("--group"), which belong to format 1.
 
 The output of #cmd("cp -r") has one line for each file and each directory. At
 the end of each file line the tool says #cmd("txt") or #cmd("bin"). It stores

@@ -138,8 +138,8 @@ the release. The webroot image has no version in its name.
       scratches the staging library. You submit it when you have tried the
       product (@ug-install-accept).],
     [#cmd("httpd-webroot.img")], [The webroot disk: a 1 MB file system image
-      with the welcome page. It is not part of the SMP installation
-      (@ug-install-webroot).],
+      of disk format 2 with the welcome page. It is not part of the SMP
+      installation (@ug-install-webroot).],
   )
 ]
 
@@ -1204,7 +1204,8 @@ files, and if you already have a webroot disk that you serve. The data set
 TK5 Update 6 has it, mounted at #cmd("/www").
 
 The package carries the disk as a file, #cmd("httpd-webroot.img"). It is a
-1 MB file system image with 256 blocks of 4096 bytes, and it holds one page,
+1 MB file system image of disk format 2 with 256 blocks of 4096 bytes, and it
+holds one page,
 #cmd("index.html"): the welcome page. The image travels outside SMP, because
 SMP has no element type for a data set with undefined records, and because
 site content is the one thing an install must never replace.

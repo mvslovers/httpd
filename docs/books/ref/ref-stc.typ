@@ -836,8 +836,8 @@ release, for example #cmd("4.4.0-dev") for a development build.
       ends after the APPLY.],
     [#cmd("httpd-version-accept.jcl")], [The job that accepts the SYSMOD. You
       submit it when you have tried the product, and it runs once per release.],
-    [#cmd("httpd-webroot.img")], [The document root as a UFS370 image. SMP does
-      not know it.],
+    [#cmd("httpd-webroot.img")], [The document root as a file system image of disk
+      format 2. SMP does not know it.],
   )
 ]
 
@@ -993,8 +993,8 @@ The sample library #cmd("HTTPD.SAMPLIB") has three members.
 
 #idx("webroot image")
 #idx("httpd-webroot.img")
-#idx("UFS370", "webroot")
-The file #cmd("httpd-webroot.img") is a formatted UFS370 file system with the
+#idx("disk format 2", "webroot")
+The file #cmd("httpd-webroot.img") is a file system of disk format 2 with the
 pages that HTTPD serves from its document root. The operator uploads it with
 IND\$FILE into the data set that the job #cmd("HTTPWEBR") allocated, and mounts
 it with UFSD.
