@@ -132,16 +132,56 @@ int main(void)
     f.setuser_rc = UFSD_RC_PERM;
     CHECK_EQ(httpuid_begin(ufs, &acee_a, "USERA", NULL), UFSD_RC_PERM,
              "a refused SETUSER is reported");
-    CHECK_EQ(f.acee == &acee_b, 1, "a refused SETUSER leaves the note");
+    CHECK_EQ(f.acee != NULL && f.acee != &acee_a && f.acee != &acee_b, 1,
+             "a refused SETUSER leaves a note that is no identity");
     CHECK_EQ(httpuid_nobody(ufs), UFSD_RC_PERM, "a refused reset is reported");
     f.setuser_rc = -1;
     CHECK_EQ(httpuid_begin(ufs, &acee_a, "USERA", NULL), -1,
              "UFSD not reachable is reported");
+
+    /* after a failure the identity is not known, and nobody is asked for
+       again: a session that failed to become A is not nobody by default */
     f.setuser_rc = 0;
+    f.setuser_calls = 0;
+    CHECK_EQ(httpuid_begin(ufs, NULL, NULL, NULL), 0,
+             "nobody after a failure");
+    CHECK_EQ(f.setuser_calls, 1, "UFSD is told nobody again");
+    CHECK_EQ(f.acee == NULL, 1, "and the note is nobody's");
+    f.setuser_rc = UFSD_RC_PERM;
+    CHECK_EQ(httpuid_begin(ufs, &acee_a, "USERA", NULL), UFSD_RC_PERM,
+             "refused again");
+    f.setuser_rc = 0;
+    f.setuser_calls = 0;
+    CHECK_EQ(httpuid_begin(ufs, &acee_a, "USERA", NULL), 0,
+             "A after a failure");
+    CHECK_EQ(f.setuser_calls, 1, "UFSD is told A again, not skipped");
 
     CHECK_EQ(httpuid_begin(NULL, &acee_a, "USERA", NULL), UFSD_RC_INVALID,
              "no session");
     CHECK_EQ(httpuid_nobody(NULL), UFSD_RC_INVALID, "no session, nobody");
+
+    /* a credential counts for the request only at the address it was issued
+       to (the binding auth_gate() holds): a token shown from another address
+       is nobody's request here */
+    CHECK_EQ(httpuid_acee(&acee_a, 0x7F000001U, 0x7F000001U) == &acee_a, 1,
+             "a credential of the address of the request counts");
+    CHECK_EQ(httpuid_acee(&acee_a, 0x7F000001U, 0x0A000005U) == NULL, 1,
+             "a credential of another address is nobody");
+    CHECK_EQ(httpuid_acee(NULL, 0x7F000001U, 0x7F000001U) == NULL, 1,
+             "no credential is nobody");
+    CHECK_EQ(httpuid_acee(NULL, 0, 0) == NULL, 1,
+             "no credential and no address is nobody");
+
+    /* what http_get_ufs() does with it: the session of a request whose
+       token comes from another address runs as nobody, not as the owner */
+    memset(&f, 0, sizeof f);
+    CHECK_EQ(httpuid_nobody(ufs), 0, "new session");
+    {
+        void *acee = httpuid_acee(&acee_a, 0x7F000001U, 0x0A000005U);
+        CHECK_EQ(httpuid_begin(ufs, acee, "USERA", "GRPA"), 0, "begin");
+    }
+    CHECK(strcmp(f.owner, "") == 0, "from another address: nobody");
+    CHECK_EQ((int)f.uid, 65534, "from another address: uid 65534");
 
     return mbt_test_summary("TSTUID");
 }

@@ -16,11 +16,13 @@ enum ctype {
    to the file (EACCES) or the session may not do it at all (EPERM).  That is
    a 403, not a missing file (#507). */
 static int
-open_denied(HTTPC *httpc)
+open_denied(HTTPC *httpc, const UCHAR *path)
 {
     int urc;
 
-    if (!httpc->ufs) return 0;
+    /* http_open() turns a path with ".." away before it asks UFSD, so the
+       last code of the session is not this open's */
+    if (!httpc->ufs || strstr(path, "..")) return 0;
     urc = ufs_last_rc(httpc->ufs);
     return urc == UFSD_RC_EACCES || urc == UFSD_RC_PERM;
 }
@@ -78,7 +80,7 @@ httpget(HTTPC *httpc)
     open_path = path;
     fp = http_open(httpc, path, mime);
     if (fp || httpc->ufp) goto okay;
-    if (open_denied(httpc)) denied = 1;
+    if (open_denied(httpc, open_path)) denied = 1;
 
     /* If the path is for a directory, try index.html / default.html */
     len = strlen(path);
@@ -97,14 +99,14 @@ httpget(HTTPC *httpc)
         open_path = buf;
         fp = http_open(httpc, buf, mime);
         if (fp || httpc->ufp) goto okay;
-        if (open_denied(httpc)) denied = 1;
+        if (open_denied(httpc, open_path)) denied = 1;
 
         strcpy(&buf[len], "default.html");
         mime = http_mime(buf);
         open_path = buf;
         fp = http_open(httpc, buf, mime);
         if (fp || httpc->ufp) goto okay;
-        if (open_denied(httpc)) denied = 1;
+        if (open_denied(httpc, open_path)) denied = 1;
     }
 
     /* a file the user may not read: 403, whatever the other candidates said */

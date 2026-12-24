@@ -168,6 +168,20 @@ int main(int argc, char **argv)
     CHECK_EQ(can_read(ufs, at("priv.txt")), 0,
              "begin without a user takes IBMUSER's rights away");
 
+    /* a token of IBMUSER shown from another address (1.2.3.4 is the request,
+       the credential was issued to 5.6.7.8): the request is nobody's */
+    CHECK_EQ(httpuid_nobody(ufs), 0, "the reset before the foreign token");
+    {
+        void *acee = httpuid_acee(&acee_a, 0x05060708U, 0x01020304U);
+
+        CHECK_EQ(httpuid_begin(ufs, acee, "IBMUSER", NULL), 0,
+                 "begin with the foreign token");
+    }
+    CHECK_EQ(uid_of(ufs, NULL), 65534U, "the foreign token: uid 65534");
+    CHECK_EQ(can_read(ufs, at("priv.txt")), 0,
+             "the foreign token does not read IBMUSER's file");
+    CHECK_EQ(ufs_last_rc(ufs), UFSD_RC_EACCES, "... it is refused with 72");
+
     if (!keep) {
         (void)ufs_setids(ufs, "ROOT", "ROOT", 0U, 0U, NULL, 0U);
         remove_all(ufs);
