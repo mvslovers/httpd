@@ -425,6 +425,11 @@ sources = ["test/tstrealm.c", "src/httprlm.c"]
 # stored CRED (issue #109: http_get_userid() garbage on a cache-hit read).
 # blowfish_encrypt/decrypt are crent370 (MVS) -> MVS-only test (test-mvs); the
 # credid_*/cred_* bodies resolve from the [internal] autocall archive.
+[test.TSTPATH]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h and UFS -> host only
+sources = ["test/tstpath.c", "src/httpgive.c", "src/httpshft.c", "src/httpssi.c", "src/httpesc.c"]
+
 [test.TSTCRED]
 rent = false          # mbtcheck.h keeps file-static counters
 host = false                     # blowfish_* are MVS-only (crent370) -> test-mvs
