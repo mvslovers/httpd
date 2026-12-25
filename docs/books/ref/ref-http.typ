@@ -589,7 +589,8 @@ The server takes a decoded path only in plain form. A path in plain form
 - has no component #cmd(".") or #cmd("..").
 
 One slash at the end is plain. The check is on the decoded path, so an escape
-such as #cmd("%2e") or #cmd("%2f") counts as the character. Any other path gets
+such as #cmd("%2e") or #cmd("%2f") counts as the character. An empty path, as
+in the request target #cmd("?x"), is not plain. Any path that is not plain gets
 status 400 with #cmd("Cache-Control: no-store"),
 #cmd("Content-Type: text/plain") and the body #cmd("400 Bad Request"), and the server closes the
 connection. The check comes before the authentication check. It holds for every
@@ -605,7 +606,6 @@ The server joins the document root and the path. It applies these rules.
 - The document root and the path together can be at most 251 characters. A
   longer name gets a 404. This is the limit of the UFS library that HTTPD is
   built with.
-- An empty path gets a 404.
 - If the path ends in a slash, it names a directory. The server tries
   #cmd("index.html") and then #cmd("default.html") in it (@ref-http-index), and
   never the name without the slash. So the path of a file with a slash behind
