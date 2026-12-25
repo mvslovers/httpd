@@ -28,7 +28,8 @@
     The sessions in the chapters on installing and upgrading HTTPD were
     captured on a TK5 system: the install on a system without HTTPD and the
     upgrade from 4.5.0 to 4.5.1. A first install on an MVS/CE system showed
-    the same start.
+    the same start. The sessions of the section on TK5 Update 6 come from a
+    TK5 Update 6 system and a build of the later development source.
     The sessions in the chapter on removing HTTPD were captured on
     release 4.4.0 on a TK5 system, except the section on a development build,
     which comes from builds of 4.5.0. The removal job for 4.5.0

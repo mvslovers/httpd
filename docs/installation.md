@@ -52,6 +52,10 @@ which release a name belongs to. Up to and including 4.0.2 they were versioned
 — `HTTPD.V4R0M2.LINKLIB` — and two releases could sit side by side; 4.1.0 ends
 that.
 
+**On TK5 Update 6 this is a first installation, not an upgrade.** Update 6
+comes with HTTPD 4.5.1, but SMP did not install it and does not know it, so the
+upgrade rules below do not apply. Follow [TK5 Update 6](#tk5-update-6).
+
 **Upgrading from 4.5.0 needs nothing uninstalled first.** This release's
 SYSMOD (FMID `THTP451`) carries `DELETE(THTP450)`, so SMP deletes the 4.5.0
 modules from
@@ -81,8 +85,9 @@ ours. See step 9.
 **Does `HTTPD.LINKLIB` already exist on a system that has no HTTPD from SMP?**
 Then the allocation job in step 4 does not do what you want, and it can even end
 with RC 0. The library has to be moved out of the way first. That is the case
-on TK5, which ships HTTPD 3.3 in its own `HTTPD.LINKLIB`, and on a system where
-somebody filled one by hand. Read
+on TK5, which ships an HTTPD in `HTTPD.LINKLIB` (4.5.1 with
+[Update 6](#tk5-update-6), 3.3 with earlier levels such as Update 5), and on a
+system where somebody filled one by hand. Read
 [step 4](#a-library-that-smp-does-not-own) before you submit anything.
 
 > **SECURITY — before you start the new server, check every route in your
@@ -601,10 +606,9 @@ The job allocates `HTTPD.LINKLIB` and `HTTPD.AHTTPLOD` new, and it does not do
 that over a name that is already catalogued. A system can have such a library
 without an SMP installation behind it:
 
-- TK5 ships HTTPD 3.3 in `HTTPD.LINKLIB`. (The TK5 container image of the
-  project is not such a system: it has HTTPD installed by SMP, 4.3.0 in the
-  current image, and has already moved TK5's library to
-  `HTTPD.V3R3M0.LINKLIB`. There the upgrade rules above apply.)
+- TK5 Update 6 comes with HTTPD 4.5.1 in `HTTPD.LINKLIB`. It has more that you
+  keep; [TK5 Update 6](#tk5-update-6) below says what.
+- Earlier levels of TK5, such as Update 5, ship HTTPD 3.3 in `HTTPD.LINKLIB`.
 - On MVS/CE somebody may have filled `HTTPD.LINKLIB` by hand, with the `HTTPD`
   module and whatever was copied in beside it (an mvsMF module, for one).
 
@@ -672,11 +676,81 @@ a delete through the catalog would remove the old library, not the stray one.)
    need is the server running. Scratch `HTTPD.OLD.LINKLIB` only when everything
    runs from the new library.
 
+### TK5 Update 6
+
+TK5 Update 6 comes with HTTPD 4.5.1 installed, **outside SMP**: a `LIST CDS`
+finds neither the SYSMOD `THTP451` nor a load module `HTTPD`. Installing a
+package on it is a **first installation, not an upgrade**. You install the
+release you want directly, without the releases in between. The steps below
+were run on a throwaway TK5 Update 6 system with a package built from the
+development source.
+
+| On the system | What you do |
+|---|---|
+| `HTTPD.LINKLIB`, the five load modules | rename it to `HTTPD.OLD.LINKLIB` |
+| `HTTPD.SAMPLIB` | nothing: the install job replaces it |
+| `SYS2.PROCLIB(HTTPD)` | **keep it**, see point 6 |
+| `SYS2.SYSINLIB(HTTPPRM0)`, the configuration | keep it |
+| RAKF: the user `HTTPD` and the profile `MVSMF.CONSOLE` | keep them, skip step 8 |
+| `HTTPD.WEBROOT.UFS`, mounted by UFSD at `/www` | keep it, skip step 9 |
+| `MVSMF.LINKLIB` | leave it: it is mvsMF's library |
+
+1. Upload the two XMIT files ([step 3](#3-upload-the-two-xmit-files)). FTPD
+   stays up while HTTPD is stopped; mvsMF runs inside HTTPD and does not.
+2. Stop HTTPD with `/P HTTPD` and wait for `$HASP395 HTTPD ENDED`. A running
+   HTTPD holds `HTTPD.LINKLIB`, and the allocation job waits with `IEF099I`.
+3. Rename the library with the job of point 3 above.
+4. Submit the allocation job with `TGTVOL=TK5RES` and `DLBVOL=TK5DLB`
+   ([step 4](#4-allocate-the-product-datasets)). `CHECK` and `ALLOC` end RC 0.
+   Without the rename, `CHECK` ends RC 8 and nothing is allocated.
+5. Submit the install job ([step 6](#6-install)); change only the two dataset
+   names on the `RECEIVE` commands. Every step ends `COND CODE 0000`, the APPLY
+   included, with five `HMA2380` lines and no `HMA2240`. The step `DELOLD`
+   deletes the `HTTPD.SAMPLIB` of Update 6 and the job receives a new one; if
+   you changed a member in it, rename `HTTPD.SAMPLIB` first.
+6. **Do not copy the sample procedure over `SYS2.PROCLIB(HTTPD)`.** The
+   procedure of Update 6 has mvsMF's library in its `STEPLIB` and takes the
+   configuration from `SYS2.SYSINLIB` (the comment lines are left out here):
+
+   ```
+   //HTTPD    PROC M=HTTPPRM0,
+   //            D='SYS2.SYSINLIB',
+   //            STCUSER=HTTPD,
+   //            STCGRP=USER
+   //HTTPD    EXEC PGM=HTTPD,REGION=8M,TIME=1440,
+   //            PARM='STCUSER=&STCUSER STCGROUP=&STCGRP'
+   //STEPLIB  DD  DISP=SHR,DSN=HTTPD.LINKLIB
+   //         DD  DISP=SHR,DSN=MVSMF.LINKLIB
+   ```
+
+   The sample has neither. Started as it is, it ends with
+   `IEF453I ... JOB FAILED - JCL ERROR`, because TK5 has no `SYS2.PARMLIB`. With
+   `D='SYS2.SYSINLIB'` it starts, but without mvsMF: a request under `/zosmf/`
+   gets `503`, and the console shows
+   `HTTPD908E EXTERNAL PROGRAM MVSMF was not found`. The procedure that is on
+   the system works unchanged with the new library.
+7. Start HTTPD with `/S HTTPD`. `HTTPD000I` names the new release
+   ([step 10](#10-start-and-verify)).
+8. Accept the SYSMOD when you have tried the server
+   ([step 10a](#10a-accept-the-sysmod)).
+
+Update 6 has no APF entry for HTTPD, so point 4 above does not apply and
+`HTTPD002I` says `AUTHORIZED BY SVC`. Its RAKF is 2.1.1: what this guide says
+about RAKF 1.2.x on TK5 is for TK5 before Update 6.
+
+**The way back.** As long as `HTTPD.OLD.LINKLIB` exists, you can run the old
+server again: stop HTTPD, rename `HTTPD.LINKLIB` to `HTTPD.NEW.LINKLIB` and
+`HTTPD.OLD.LINKLIB` to `HTTPD.LINKLIB`, and start it. SMP still records the new
+release then, so rename the libraries back before you run another SMP job for
+HTTPD.
+
 ---
 
 ## 5. Stop a running HTTPD
 
-Only relevant when you are upgrading, and since 4.1.0 it is **not optional**.
+Relevant when you are upgrading, and on a system that runs an HTTPD that SMP
+does not know ([TK5 Update 6](#tk5-update-6)). Since 4.1.0 it is **not
+optional**.
 The APPLY deletes the old modules from `HTTPD.LINKLIB` and writes the new ones
 there — the one library, the same one a running HTTPD has its modules loaded
 from, because the names no longer carry a version. Up to 4.0.2 each release had
@@ -854,6 +928,9 @@ straight from the sample library when you get to [step 9](#9-the-webroot-disk).
 
 ### Which PARMLIB
 
+**On TK5 Update 6 the procedure and the member are there already** (the member
+is in `SYS2.SYSINLIB`); keep both ([TK5 Update 6](#tk5-update-6)).
+
 The shipped procedure defaults to `D='SYS2.PARMLIB'`. **On TK5 that dataset
 does not exist** — put the member in `SYS1.PARMLIB` and either edit `D=` in
 your copy of the procedure, or override it when starting:
@@ -1003,6 +1080,9 @@ is [configuration.md](https://github.com/mvslovers/httpd/blob/main/docs/configur
 ---
 
 ## 8. Set up RAKF
+
+**On TK5 Update 6 skip this step:** the user `HTTPD` and the profile
+`MVSMF.CONSOLE` are there.
 
 Without this, HTTPD cannot authorise itself and does not start (step 2), and no
 client can log in.
@@ -1225,6 +1305,9 @@ client can log in.
 ---
 
 ## 9. The webroot disk
+
+**On TK5 Update 6 skip this step:** `HTTPD.WEBROOT.UFS` is there, and UFSD
+mounts it at `/www`.
 
 `DOCROOT` names a path in the UFSD filesystem, so the pages HTTPD serves live on
 a UFS disk and not in a library. The archive carries one ready to use:
