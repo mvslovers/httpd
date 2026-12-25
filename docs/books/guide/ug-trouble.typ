@@ -305,8 +305,9 @@ common ones.
       trace. It runs without it (@ug-config-trace).],
     [#cmd("HTTPD044W")], [The server could not create its handle to the file
       system. It serves no static files (@ug-trouble-static).],
-    [#cmd("HTTPD046E")], [UFSD did not set the identity of the file session. The
-      server serves no static file, and answers 404 (@ug-trouble-static).],
+    [#cmd("HTTPD046E")], [From HTTPD 4.7.0. UFSD did not set the
+      identity of the file session. The server serves no static file, and
+      answers 404 (@ug-trouble-static).],
     [#cmd("HTTPD047E")], [The server could not set up its credential key.
       Logins do not work.],
     [#cmd("HTTPD034W")], [The server could not create the worker threads. The
@@ -590,8 +591,8 @@ user until the profile exists. That is the answer with the default
 #cmd("RES_NOPROFILE=ALLOW"). With #cmd("RES_NOPROFILE=DENY") HTTPD answers 403
 with the body above before mvsMF is called. Define the profile.
 
-*A static file.* A file can give a 403 with the same body when no route refuses
-the user. Then UFSD refuses the user of the request the file, or a directory on
+*A static file.* From HTTPD 4.7.0 a file can give a 403 with the same body when
+no route refuses the user. Then UFSD refuses the user of the request the file, or a directory on
 its path (@ug-static-identity). A request without a login reads the file as
 nobody. To cure it, change the mode or the owner of the file, or ask for the file
 as a user who may read it. HTTPD writes no message for it.

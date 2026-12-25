@@ -609,22 +609,29 @@ rules.
 #idx("HTTPD046E")
 The server reads a file through the UFS session of the connection. The session
 acts for one user at a time, and UFSD holds each call to the owner, the group and
-the mode of the file and of the directories on its path.
+the mode of the file and of the directories on its path. The server sets the
+user of the session from HTTPD 4.7.0. An older server sets no user, and a file
+that it cannot open gets a 404.
 
 - #cmd("http_get_ufs") makes the session act for the user and the group of the
   ACEE of the request, the user ID as it is in the ACEE, at most 8
   characters. A request with no credential acts for nobody, the
-  user and group number 65534, which has no user ID. A session that is new is
+  user and group number 65534, which has no user ID. So does a request whose
+  credential was issued to another address than the one the request comes from:
+  a token from another address is no login, also on a route that asks for none
+  (@ref-route). A session that is new is
   made nobody first, with the numbers, so that a user ID #cmd("NOBODY") does not
   take the line of nobody in #cmd("/etc/passwd"). A session that already acts for
   the ACEE of the request is not set again.
 - When the request is done, the server sets the session to nobody. A user that a
   module set does not stay on a connection that is kept alive.
-- If UFSD refuses to set the identity, the server discards the session and
-  #cmd("http_get_ufs") returns NULL. The server writes #cmd("HTTPD046E") once
-  after the start. The file is not read, and a static request gets a 404.
-  If the reset at the end of a request fails, the server discards the session
-  too, and writes no message. The next request opens a new session.
+- If UFSD refuses to set the identity, #cmd("http_get_ufs") returns NULL. The
+  server writes #cmd("HTTPD046E") once after the start. The file is not read,
+  and a static request gets a 404. A new session that cannot be made nobody is
+  discarded at once. Any other session stays until the request is done, because
+  a module may hold its pointer. The server then sets it to nobody, and
+  discards it if that fails, without a message. A request that finds no session
+  opens a new one.
 - #cmd("UFSD_RC_EACCES") (72) and #cmd("UFSD_RC_PERM") (84) from the open of a
   file give the 403 with the body #cmd("403 Forbidden"), and the headers
   #cmd("Cache-Control: no-store") and #cmd("Content-Type: text/plain"). The server

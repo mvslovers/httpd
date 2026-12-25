@@ -373,7 +373,9 @@ The syntax of the routes and the order in which HTTPD tries them are in
 #idx("permission bits")
 #idx("HTTPD046E")
 HTTPD reads a file for a user, and UFSD decides whether that user may read it.
-The user is the one whose login the request carries: a valid
+From HTTPD 4.7.0 the server sets that user. An older HTTPD sets no user, and it
+answers 404, not 403, for a file that it cannot open. The user is the one whose
+login the request carries: a valid
 #cmd("Authorization: Basic") header, or the cookie or the token of a login
 (@ug-security-auth). The route does not matter: a path that no route claims is
 read as that user too. A request with no login, and a request whose login the
@@ -382,6 +384,11 @@ server does not accept, reads the file as _nobody_. That is the user number
 User's Guide_ explains it in "Who a Program Is". UFSD maps the user ID to the
 numbers of the user through its file #cmd("/etc/passwd"). A user ID that has no
 line there has the numbers of nobody.
+
+A login is bound to the address of the client that it was made from
+(@ug-security-flow). A token that comes from another address is no login, also
+on a path that asks for none. Such a request reads the file as nobody, unless it
+carries another login that HTTPD accepts.
 
 One session serves all requests of a connection. HTTPD sets the user for each
 request, before it reads the first file of the request, and sets it back to
@@ -423,10 +430,11 @@ therefore tell that a name exists. A 404 does not hide a name from a user who
 may search its directory (@ug-security).
 
 HTTPD does not read a file under an identity that UFSD has not confirmed. If
-UFSD does not set the identity, HTTPD discards the session and writes
+UFSD does not set the identity, HTTPD does not use the session for the file and
+writes
 #cmd("HTTPD046E UFS SESSION IDENTITY NOT SET, RC=rc, FILE ACCESS REFUSED") once
 after the start. The request gets no file, and the answer is a 404
-(@ug-static-noufsd). The next request tries again with a new session.
+(@ug-static-noufsd). The next request tries again.
 
 == When UFSD Is Not There <ug-static-noufsd>
 
