@@ -240,9 +240,9 @@ it.** The release work was never in the tracker — it is in
 [`smp-todo.md`](smp-todo.md) — and it was done: `THTP400` free in the CDS *and*
 the ACDS on both stands (O1), the full install rehearsed under the throwaway
 FMID `TTST400` and cleaned back off with UCLIN, every step CC 0000 (O2), the
-document root shipping as a UFS image (O3, #252). What is left there is a
-checksum for the release assets and O4, a convenience sample nobody is blocked
-on.
+document root shipping as a UFS image (O3, #252). What is left there is O4, a
+convenience sample nobody is blocked on; `SHA256SUMS` now covers every release
+asset (#462, #499).
 
 What none of that rehearsal caught is #256: it verified that the install
 *works*, never that the procedure it installs still allocates what the CGI it

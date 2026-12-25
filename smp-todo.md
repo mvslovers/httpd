@@ -151,9 +151,11 @@ Platte des Betreibers gar nicht treffen.
 
 Offen geblieben:
 
-- [ ] **U5-Rest** SHA256 der Release-Assets — mbt veröffentlicht heute keine
-      Prüfsummen. Das Image trägt einen Erstellungszeitstempel, ist also nicht
-      reproduzierbar; die Doku sagt das auch so, statt es zu versprechen.
+- [x] **U5-Rest** SHA256 der Release-Assets — erledigt mit #462/#499: der
+      Release-Workflow von httpd schreibt `SHA256SUMS` über alle Assets (mbt
+      selbst veröffentlicht keine). Das Image trägt einen Erstellungszeitstempel,
+      ist also nicht reproduzierbar; die Doku sagt das auch so, statt es zu
+      versprechen.
 
 ### O4 — Setup-Job: ausliefern oder Handarbeit lassen?
 

@@ -38,14 +38,26 @@ jobs:
       - name: Build the manuals
         run: SOURCE_DATE_EPOCH=0 make -C docs/books
 
+      # release3.yml uploads dist/* but writes no sums, so SHA256SUMS is
+      # written here over every asset of the release: the package files
+      # already attached plus the two manuals. It is rewritten from scratch,
+      # never appended to, so a re-run of this job does not duplicate lines.
+      # A file attached to the release by hand is listed after a re-run.
       - name: Attach the manuals and their sums
         run: |
-          cd docs/books
-          assets=$(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-          if printf '%s\n' "$assets" | grep -qx SHA256SUMS; then
-            gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p SHA256SUMS
-          else
-            : > SHA256SUMS
+          mkdir sums
+          for name in $(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'); do
+            case "$name" in
+              SHA256SUMS|ml07-0001-*.pdf|ml07-0002-*.pdf) ;;
+              *) gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D sums -p "$name" ;;
+            esac
+          done
+          if [ -z "$(ls sums)" ]; then
+            echo "no package assets on release $GITHUB_REF_NAME" >&2
+            exit 1
           fi
-          sha256sum ml07-0001-*.pdf ml07-0002-*.pdf >> SHA256SUMS
+          cp docs/books/ml07-0001-*.pdf docs/books/ml07-0002-*.pdf sums/
+          cd sums
+          LC_ALL=C sha256sum * > SHA256SUMS
+          sha256sum -c SHA256SUMS
           gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber ml07-0001-*.pdf ml07-0002-*.pdf SHA256SUMS
