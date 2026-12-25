@@ -79,16 +79,17 @@ login(HTTPC *httpc, unsigned addr, CREDTOK *tok)
 }
 
 /* the credential a request would get from this token (cookie or Bearer), no
-   max-age: what httppc.c's token path decides, #373 */
+   max-age: what the token path decides, #373.  The request comes from the
+   address the token was issued to */
 static CRED *
-by_token(CREDTOK *tok)
+by_token(CREDTOK *tok, unsigned addr)
 {
     size_t  len = 0;
     char   *b64 = base64_encode((void *)tok, sizeof(CREDTOK), &len);
     CRED   *cred;
 
     if (!b64) return NULL;
-    cred = httptkcr(b64, 0);
+    cred = httptkcr(b64, 0, addr);
     free(b64);
     return cred;
 }
@@ -287,7 +288,7 @@ int main(void)
     CHECK(cred_login(addr, ibmuser, oldpw, 0) == stale,
           "the cache answers with it, RACF is not asked");
 
-    CHECK(by_token(&tokstale) == stale,
+    CHECK(by_token(&tokstale, addr) == stale,
           "before it is marked, the entry resolves by its token");
 
     a->addr = addr;
@@ -303,7 +304,7 @@ int main(void)
 
     /* the token is refused too (#373), not only the password: a marked entry
        stays linked for the requests that hold it, but nothing new reaches it */
-    CHECK(by_token(&tokstale) == NULL,
+    CHECK(by_token(&tokstale, addr) == NULL,
           "a marked entry no longer resolves by its token");
 
     /* a marked entry is never served, and not freed within the grace period
@@ -350,13 +351,13 @@ int main(void)
     sess = cred_find_by_token(&tokn);
     CHECK(sess != NULL && (sess->flags & CRED_FLAG_SESSION) != 0,
           "and it is a private session");
-    CHECK(by_token(&shared->token) == shared,
+    CHECK(by_token(&shared->token, addr) == shared,
           "the unmarked cache entry resolves by its token");
     shared->flags |= CRED_FLAG_STALE;
     shared->stale  = time64(NULL);
-    CHECK(by_token(&shared->token) == NULL,
+    CHECK(by_token(&shared->token, addr) == NULL,
           "marked, it does not resolve by its token (#373)");
-    CHECK(sess != NULL && by_token(&tokn) == sess,
+    CHECK(sess != NULL && by_token(&tokn, addr) == sess,
           "a session minted from it earlier is not touched by the mark");
     n = array_count(array);
     again = cred_login(addr, ibmuser, sys1, 0);
@@ -364,7 +365,7 @@ int main(void)
     CHECK((shared->flags & CRED_FLAG_STALE) == 0 && difftime64(shared->stale, zero) == 0,
           "mark and time are cleared");
     CHECK(array_count(array) == n, "no second CRED for the same credentials");
-    CHECK(by_token(&shared->token) == shared,
+    CHECK(by_token(&shared->token, addr) == shared,
           "taken back, the entry resolves by its token again");
     credtok_logout_arr(array, &tokn);
     credtok_logout_arr(array, &shared->token);

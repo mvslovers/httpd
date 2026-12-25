@@ -40,13 +40,14 @@ cred_overage(CRED *cred, unsigned maxage)
 ** private session (CRED_FLAG_SESSION) is never marked, so it is not affected.
 */
 CRED *
-httptkcr(const char *b64, unsigned maxage)
+httptkcr(const char *b64, unsigned maxage, unsigned addr)
 {
 	CREDTOK	tok;
 	CRED	*cred;
 	size_t	len;
 	char	*buf;
 
+	(void) addr;    /* not checked yet, the next commit does */
 	if (!b64 || !*b64) return NULL;
 
 	buf = base64_decode(b64, strlen(b64), &len);
