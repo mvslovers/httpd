@@ -1,11 +1,14 @@
 /* TSTSSIF.C
-** Tests for the SSI output of httpfile.c -- issue #401.
+** Tests for the SSI output of httpfile.c -- issues #401 and #421.
 **
 ** A page is served through http_send_file() with SSI on, and what reaches
 ** http_send() is compared with what the page should become:
 **
 **   - <!--#printenv --> lists the variables of the request and nothing of
 **     the server's own environment (no "System Variables" table);
+**   - <!--#echo --> reads the variables of the request only: a name that
+**     only the server environment has gives the same output as an unknown
+**     name;
 **   - the values printenv and <!--#echo --> write are HTML text: markup in
 **     a header comes out as entities, not as markup;
 **   - a line of any length is written as one line, and a directive that
@@ -130,6 +133,7 @@ int main(void)
     HTTPC   *httpc;
     char    page[1400];
     char    want[1400];
+    char    *p;
     int     pad;
     int     bad;
     int     n;
@@ -179,6 +183,23 @@ int main(void)
 
     serve(httpc, "a<!--#echo var=\"HTTP_HOST\" -->b\n");
     CHECK(is("aexampleb\n"), "echo: a plain value is unchanged");
+
+    /* echo: a name that only the server environment has is an unknown
+     * name (#421). Both names have the same length, so the output for one
+     * becomes the output for the other by copying the name over it. */
+    CHECK(getenv("MVSSECRET") != NULL,
+          "the server environment variable is set");
+    serve(httpc, "a<!--#echo var=\"MVSABSENT\" -->b\n");
+    strcpy(want, out);
+    p = strstr(want, "MVSABSENT");
+    CHECK(p != NULL && strstr(want, "Oops") != NULL,
+          "echo: an unknown name is reported");
+    if (p) memcpy(p, "MVSSECRET", 9);
+    serve(httpc, "a<!--#echo var=\"MVSSECRET\" -->b\n");
+    CHECK(strstr(out, "hunter2") == NULL,
+          "echo does not show a server environment value");
+    CHECK(is(want),
+          "echo: a server environment name is like an unknown name");
 
     /* a line of any length is one line */
     memset(page, 'a', 600);
