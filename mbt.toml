@@ -428,8 +428,8 @@ sources = ["test/tstthrd.c", "src/httpthrd.c"]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstrealm.c", "src/httprlm.c"]
 
-# httppchk() which decoded request paths are in plain form.  Free of httpd.h ->
-# DUAL (host + MVS); helper source listed for the host link.
+# httppchk() / httpexem(): decisions about a decoded request path.  Free of
+# httpd.h -> DUAL (host + MVS); helper source listed for the host link.
 [test.TSTPCHK]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstpchk.c", "src/httppchk.c"]

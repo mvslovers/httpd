@@ -1,5 +1,5 @@
 /* HTTPPCHK.H
-** Is a decoded request path in plain form?
+** Decisions about a decoded request path.
 **
 ** Free of httpd.h so the decision table unit-tests on the host as well as on
 ** MVS (see test/tstpchk.c).
@@ -19,5 +19,10 @@
 ** since HTTPD builds the script's file name from the path.
 */
 int httppchk(const char *path, const char *pgmroute);
+
+/* 1 when path names one of the login page's own files: "/login.<ext>" or
+** "/favicon.<ext>", directly under "/".  The case counts.
+*/
+int httpexem(const char *path);
 
 #endif /* HTTPPCHK_H */

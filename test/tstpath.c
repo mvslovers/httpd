@@ -55,8 +55,9 @@ typedef struct httpm {
 #define HTTP_AUTH_BASIC     2
 
 typedef struct httproute {
-    const char      *pattern;           /* a name, or a prefix ending "*" */
+    const char      *pattern;           /* a name, "prefix*" or "*suffix" */
     unsigned char   auth;
+    const char      *pgm;               /* module name, NULL for LOC= */
 } HTTPROUTE;
 
 typedef struct httpv {
@@ -207,7 +208,15 @@ add_route(const char *pattern, unsigned char auth)
 {
     routes[nroutes].pattern = pattern;
     routes[nroutes].auth    = auth;
+    routes[nroutes].pgm     = NULL;
     nroutes++;
+}
+
+static void
+add_module_route(const char *pattern, unsigned char auth)
+{
+    add_route(pattern, auth);
+    routes[nroutes - 1].pgm = "XYZ";
 }
 
 static HTTPROUTE *
@@ -219,9 +228,14 @@ http_find_route(HTTPD *unused, const char *path)
     for (n = 0; n < nroutes; n++) {
         const char  *pat = routes[n].pattern;
         size_t      len  = strlen(pat);
+        size_t      plen = strlen(path);
 
-        if (pat[len - 1] == '*' ? strncmp(path, pat, len - 1) == 0
-                                : strcmp(path, pat) == 0) return &routes[n];
+        if (pat[0] == '*') {
+            if (plen >= len - 1 && strcmp(path + plen - (len - 1), pat + 1) == 0)
+                return &routes[n];
+        }
+        else if (pat[len - 1] == '*' ? strncmp(path, pat, len - 1) == 0
+                                     : strcmp(path, pat) == 0) return &routes[n];
     }
     return NULL;
 }
@@ -502,6 +516,16 @@ index_route(void)
     reset("/www");
     add_route("/g/index.html", HTTP_AUTH_NONE);
     get_index(1, 0, "index", "a public route of its own");
+
+    /* a module's file is not sent as a static one */
+    reset("/www");
+    add_module_route("*.html", HTTP_AUTH_NONE);
+    get_index(1, 1, NULL, "index files of a module route are not served");
+    CHECK_EQ(fopen_calls, 0, "index files of a module route are not opened");
+
+    reset("/www");
+    add_module_route("/g/index.html", HTTP_AUTH_NONE);
+    get_index(1, 1, "default", "a module's index file is passed over");
 }
 
 /* serve a page that includes path; the result is in out[] */

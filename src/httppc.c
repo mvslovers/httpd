@@ -11,7 +11,6 @@ static int  auth_required_response(HTTPC *httpc, UCHAR mode);
 static int  forbidden_response(HTTPC *httpc);
 static int  noprofile_response(HTTPC *httpc);
 static void bad_path_response(HTTPC *httpc);
-static int  is_asset_exempt(const char *path);
 
 /* http_process_client() */
 int
@@ -83,10 +82,11 @@ httppc(HTTPC *httpc)
 
         /* 2-stage gate (authenticate -> 401, authorize -> 403), applied
            uniformly to CGI and static routes before anything is served.
-           Login-page assets (/login.*, /favicon.*) stay reachable on a read
-           request so an AUTH=FORM challenge can load its own page. */
+           The login page's own files (httpexem()) stay reachable on a read
+           request so an AUTH=FORM challenge can load its page.  (/login and
+           /logout themselves are dispatched above.) */
         {
-            int exempt = is_asset_exempt(path) &&
+            int exempt = httpexem(path) &&
                          (httpc->state == CSTATE_GET ||
                           httpc->state == CSTATE_HEAD);
             if (!exempt) {
@@ -183,20 +183,6 @@ bad_path_response(HTTPC *httpc)
 	http_printf(httpc, "\r\n");
 	http_printf(httpc, "400 Bad Request\n");
 	httpc->state = CSTATE_DONE;
-}
-
-/*
-** is_asset_exempt() - login-page assets that must load even when a wildcard
-** route would otherwise gate them, so an AUTH=FORM challenge can render its
-** page.  (/login and /logout themselves are dispatched before the gate.)
-*/
-static int
-is_asset_exempt(const char *path)
-{
-	if (!path) return 0;
-	if (__patmat(path, "/login.*"))   return 1;
-	if (__patmat(path, "/favicon.*")) return 1;
-	return 0;
 }
 
 /*

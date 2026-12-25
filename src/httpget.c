@@ -12,14 +12,16 @@ enum ctype {
     CTYPE_TEXT
 };
 
-/* an index file under a route with a policy of its own is served only as a
-   request of that route */
+/* an index file of a module route is not sent as a static file, and one under
+   a route with a policy of its own is served only as a request of that route */
 static int
 index_served(HTTPC *httpc, const UCHAR *dir, const UCHAR *index)
 {
     const HTTPROUTE *own = http_find_route(httpc->httpd, (const char *)index);
 
-    return !own || own->auth == HTTP_AUTH_NONE ||
+    if (!own) return 1;
+    if (own->pgm) return 0;
+    return own->auth == HTTP_AUTH_NONE ||
            own == http_find_route(httpc->httpd, (const char *)dir);
 }
 
