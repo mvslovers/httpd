@@ -109,14 +109,10 @@ okay:
         UFS *ufs = http_get_ufs(httpc);
         if (ufs) {
             UFSDLIST st;
-            UCHAR ufspath[256];
-            const char *dr = httpc->httpd->docroot;
-            if (dr[0]) {
-                snprintf((char *)ufspath, sizeof(ufspath), "%s%s",
-                         dr, open_path);
-            } else {
-                snprintf((char *)ufspath, sizeof(ufspath), "%s", open_path);
-            }
+            UCHAR ufspath[UFS_PATH_MAX];
+            /* open_path is the name http_open() accepted, so it fits */
+            snprintf((char *)ufspath, sizeof(ufspath), "%s%s",
+                     httpc->httpd->docroot, open_path);
             if (ufs_stat(ufs, (const char *)ufspath, &st) == 0
                 && st.filesize > 0) {
                 rc = http_printf(httpc, "Content-Length: %u\r\n",

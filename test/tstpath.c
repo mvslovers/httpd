@@ -1,0 +1,447 @@
+/* TSTPATH.C
+** Tests for static paths that do not fit UFS_PATH_MAX -- issue #501.
+**
+** docroot + request path used to be cut at 255 characters, and whatever the
+** cut name named was served.  A path of 256 or more must be refused instead;
+** 255 still goes to UFS unchanged.  Driven through the three ways in:
+** http_open(), httpget() (with its index.html / default.html candidates and
+** the ufs_stat() for Content-Length) and <!--#include --> in httpfile.c.
+**
+** The real sources are included below with httpd.h replaced by the few
+** declarations they need, and UFS replaced by a list of file names that takes
+** paths of up to 255 characters.  Host only (mvs = false in mbt.toml).
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
+#include <ctype.h>
+#include <time.h>
+#include <mbtcheck.h>
+
+/* ---- what httpd.h would declare ---------------------------------------- */
+
+#define HTTPD_H                         /* the real header stays out */
+
+typedef unsigned char UCHAR;
+
+#define UFS_PATH_MAX        256
+#define CBUFSIZE            4000
+#define SSI_LEVEL_MAX       10
+#define READERR_INTERVAL    60
+#define LOCK_EXC            1
+
+enum cstate {
+    CSTATE_GET, CSTATE_HEAD, CSTATE_DONE, CSTATE_CLOSE
+};
+
+typedef struct ufs      { int unused; } UFS;
+typedef struct ufsfile {
+    const char  *name;                  /* the entry that was opened */
+    const char  *data;
+    unsigned    pos;
+} UFSFILE;
+typedef struct { unsigned filesize; } UFSDLIST;
+
+typedef struct httpm {
+    const char  *ext;
+    const char  *type;
+    int         binary;
+} HTTPM;
+
+typedef struct httpv {
+    char        *value;
+    char        name[64];
+} HTTPV;
+
+typedef struct httpd {
+    char        docroot[128];
+    unsigned    readerr_last;
+    unsigned    readerr_held;
+} HTTPD;
+
+typedef struct httpc {
+    enum cstate state;
+    UCHAR       subtype;
+    UCHAR       substate;
+    UCHAR       ssi;
+    int         ssilevel;
+    FILE        *fp;
+    UFSFILE     *ufp;
+    UCHAR       buf[CBUFSIZE];
+    int         len;
+    int         pos;
+    int         sent;
+    HTTPD       *httpd;
+    HTTPV       **env;
+    int         chunked;
+    int         keepalive;
+    int         content_length_set;
+} HTTPC;
+
+typedef struct { UCHAR *etoa; } FAKECP;
+typedef struct { FAKECP *xlate_1047; } HTTPX;
+
+static FAKECP   fakecp;
+static HTTPX    fakex = { &fakecp };
+HTTPX           *httpx = &fakex;
+
+FILE *http_open(HTTPC *, const UCHAR *, const HTTPM *);
+int   http_send_file(HTTPC *, int);
+
+/* ---- UFS: a list of names ---------------------------------------------- */
+
+#define MAXFILES    8
+
+static struct { char name[512]; const char *data; } files[MAXFILES];
+static int      nfiles;
+static int      fopen_calls;
+static UFS      fakeufs;
+
+static void
+add_file(const char *name, const char *data)
+{
+    strcpy(files[nfiles].name, name);
+    files[nfiles].data = data;
+    nfiles++;
+}
+
+static int
+find_file(const char *path)
+{
+    int n;
+
+    if (strlen(path) >= UFS_PATH_MAX) return -1;    /* as libufs does */
+    for (n = 0; n < nfiles; n++) {
+        if (strcmp(files[n].name, path) == 0) return n;
+    }
+    return -1;
+}
+
+static UFSFILE *
+ufs_fopen(UFS *ufs, const char *path, const char *mode)
+{
+    UFSFILE *fp;
+    int     n;
+
+    (void)ufs;
+    (void)mode;
+    fopen_calls++;
+    n = find_file(path);
+    if (n < 0) return NULL;
+    fp = calloc(1, sizeof(UFSFILE));
+    if (!fp) return NULL;
+    fp->name = files[n].name;
+    fp->data = files[n].data;
+    return fp;
+}
+
+static int
+ufs_stat(UFS *ufs, const char *path, UFSDLIST *out)
+{
+    int n;
+
+    (void)ufs;
+    n = find_file(path);
+    if (n < 0) return 8;
+    out->filesize = (unsigned)strlen(files[n].data);
+    return 0;
+}
+
+static int
+ufs_fread(void *buf, unsigned size, unsigned count, UFSFILE *fp)
+{
+    size_t  left = strlen(&fp->data[fp->pos]);
+    size_t  len  = (size_t)size * count;
+
+    if (len > left) len = left;
+    memcpy(buf, &fp->data[fp->pos], len);
+    fp->pos += (unsigned)len;
+    return (int)len;
+}
+
+static char *
+ufs_fgets(char *buf, int size, UFSFILE *fp)
+{
+    int n = 0;
+
+    if (!fp->data[fp->pos]) return NULL;
+    while (n < size - 1 && fp->data[fp->pos]) {
+        buf[n] = fp->data[fp->pos++];
+        if (buf[n++] == '\n') break;
+    }
+    buf[n] = 0;
+    return buf;
+}
+
+static int ufs_feof(UFSFILE *fp)   { return fp->data[fp->pos] == 0; }
+static int ufs_ferror(UFSFILE *fp) { (void)fp; return 0; }
+
+static void
+ufs_fclose(UFSFILE **fp)
+{
+    free(*fp);
+    *fp = NULL;
+}
+
+/* ---- the server functions the three sources call ----------------------- */
+
+static int      status;                 /* 200, 404, 0 = none */
+static char     out[8192];
+static int      outlen;
+static char     headers[1024];
+static const char *request_path;
+
+static const HTTPM mime_html = { "html", "text/html", 0 };
+static const HTTPM mime_text = { "txt", "text/plain", 0 };
+
+static const HTTPM *
+http_mime(const void *path)
+{
+    const char *ext = strrchr(path, '.');
+
+    return ext && strcmp(ext, ".html") == 0 ? &mime_html : &mime_text;
+}
+
+static int
+http_cmp(const void *a, const void *b)
+{
+    const UCHAR *x = a;
+    const UCHAR *y = b;
+
+    while (*x && tolower(*x) == tolower(*y)) {
+        x++;
+        y++;
+    }
+    return tolower(*x) - tolower(*y);
+}
+
+static int
+http_printf(HTTPC *httpc, const char *fmt, ...)
+{
+    size_t  used = strlen(headers);
+    va_list args;
+
+    (void)httpc;
+    va_start(args, fmt);
+    vsnprintf(&headers[used], sizeof(headers) - used, fmt, args);
+    va_end(args);
+    return 0;
+}
+
+static int
+http_send(HTTPC *httpc, const UCHAR *buf, int len)
+{
+    (void)httpc;
+    if (outlen + len < (int)sizeof(out)) {
+        memcpy(&out[outlen], buf, len);
+        outlen += len;
+        out[outlen] = 0;
+    }
+    return len;
+}
+
+static UCHAR *
+http_get_env(HTTPC *httpc, const void *name)
+{
+    (void)httpc;
+    return strcmp(name, "REQUEST_PATH") == 0 ? (UCHAR *)request_path : NULL;
+}
+
+static int http_resp(HTTPC *httpc, int code) { (void)httpc; status = code; return 0; }
+
+static int
+http_resp_not_found(HTTPC *httpc, const void *path)
+{
+    (void)path;
+    return http_resp(httpc, 404);
+}
+
+static int http_resp_internal_error(HTTPC *httpc) { return http_resp(httpc, 500); }
+static int http_send_binary(HTTPC *httpc) { (void)httpc; return 0; }
+static int http_send_text(HTTPC *httpc)   { (void)httpc; return 0; }
+static int http_send_pause(HTTPC *httpc, int *stall) { (void)httpc; (void)stall; return -1; }
+static UFS *http_get_ufs(HTTPC *httpc)    { (void)httpc; return &fakeufs; }
+static void http_xlate(UCHAR *buf, int len, const UCHAR *tbl) { (void)buf; (void)len; (void)tbl; }
+static void http_etoa(UCHAR *buf, int len) { (void)buf; (void)len; }
+static unsigned array_count(void *a) { (void)a; return 0; }
+static int __patmat(const void *s, const void *p) { (void)s; (void)p; return 0; }
+static int lock(void *what, int how)   { (void)what; (void)how; return 0; }
+static int unlock(void *what, int how) { (void)what; (void)how; return 0; }
+
+#define __setsp(sp)     ((UCHAR)(sp))
+#define wtof(...)       ((void)0)
+#define http_enter(...) ((void)0)
+#define http_exit(...)  ((void)0)
+#define http_dbgf(...)  ((void)0)
+
+/* ---- the code under test ----------------------------------------------- */
+
+#include "../src/httpopen.c"
+#include "../src/httpget.c"
+#include "../src/httpfile.c"       /* last: it redefines http_printf */
+
+/* ---- tests ------------------------------------------------------------- */
+
+static HTTPD    httpd;
+static HTTPC    httpc;
+
+static void
+reset(const char *docroot)
+{
+    if (httpc.ufp) ufs_fclose(&httpc.ufp);
+    memset(&httpc, 0, sizeof(httpc));
+    httpc.httpd = &httpd;
+    httpc.state = CSTATE_GET;
+    strcpy(httpd.docroot, docroot);
+    nfiles      = 0;
+    fopen_calls = 0;
+    status      = 0;
+    outlen      = 0;
+    out[0]      = 0;
+    headers[0]  = 0;
+}
+
+/* a path of len characters that begins with "/" and ends in tail */
+static const char *
+mkpath(char *buf, size_t len, const char *tail)
+{
+    size_t  tlen = strlen(tail);
+    size_t  n;
+
+    for (n = 0; n < len - tlen; n++) buf[n] = n % 40 ? 'a' : '/';
+    strcpy(&buf[len - tlen], tail);
+    return buf;
+}
+
+/* an entry under the first 255 characters of docroot + path: what a cut
+ * name would open */
+static void
+add_prefix(const char *docroot, const char *path, const char *data)
+{
+    char    full[4096];
+
+    snprintf(full, sizeof(full), "%s%s", docroot, path);
+    full[UFS_PATH_MAX - 1] = 0;
+    add_file(full, data);
+}
+
+static void
+get(const char *path)
+{
+    request_path = path;
+    httpget(&httpc);
+}
+
+/* docroot + path of 255 is opened and served, 256 is refused */
+static void
+boundary(const char *docroot)
+{
+    char    path[3001];
+    size_t  dlen = strlen(docroot);
+
+    printf("--- docroot \"%s\"\n", docroot);
+
+    reset(docroot);
+    mkpath(path, 255 - dlen, ".txt");
+    add_prefix(docroot, path, "short");
+    http_open(&httpc, (const UCHAR *)path, NULL);
+    CHECK(httpc.ufp != NULL, "http_open: 255 is opened");
+
+    reset(docroot);
+    mkpath(path, 255 - dlen, ".txt");
+    add_prefix(docroot, path, "short");
+    get(path);
+    CHECK_EQ(status, 200, "GET: 255 is served");
+    CHECK(strstr(headers, "Content-Length: 5\r\n") != NULL,
+          "GET: 255 carries its Content-Length");
+
+    reset(docroot);
+    mkpath(path, 256 - dlen, ".txt");
+    add_prefix(docroot, path, "short");
+    httpc.ssi = 7;
+    CHECK(http_open(&httpc, (const UCHAR *)path, &mime_html) == NULL
+          && httpc.ufp == NULL, "http_open: 256 is not opened");
+    CHECK_EQ(fopen_calls, 0, "http_open: 256 does not reach UFS");
+    CHECK_EQ(httpc.ssi, 7, "http_open: 256 leaves the SSI flag alone");
+
+    reset(docroot);
+    mkpath(path, 256 - dlen, ".txt");
+    add_prefix(docroot, path, "short");
+    get(path);
+    CHECK_EQ(status, 404, "GET: 256 is not found");
+
+    reset(docroot);
+    mkpath(path, 3000, ".txt");
+    add_prefix(docroot, path, "short");
+    get(path);
+    CHECK_EQ(status, 404, "GET: a 3000 character path is not found");
+}
+
+/* GET of a directory whose candidate name makes docroot + path full long */
+static void
+directory(const char *name, size_t full, int want)
+{
+    const char  *docroot = "/www";
+    char        dir[512];
+    char        cand[600];
+    char        msg[80];
+
+    reset(docroot);
+    mkpath(dir, full - strlen(docroot) - strlen(name), "/");
+    snprintf(cand, sizeof(cand), "%s%s", dir, name);
+    add_prefix(docroot, cand, "page");
+    get(dir);
+    snprintf(msg, sizeof(msg), "GET directory: %s at %u gives %d",
+             name, (unsigned)full, want);
+    CHECK_EQ(status, want, msg);
+}
+
+/* serve a page that includes path; the result is in out[] */
+static void
+include(const char *path)
+{
+    static char page[1024];
+    int         pass;
+
+    snprintf(page, sizeof(page),
+             "[<!--#include virtual=\"%s\" -->]\n", path);
+    add_file("/www/page.html", page);
+    http_open(&httpc, (const UCHAR *)"/page.html", &mime_html);
+    for (pass = 0; pass < 100 && httpc.ufp && httpc.state != CSTATE_DONE; pass++) {
+        http_send_file(&httpc, 0);
+    }
+}
+
+int
+main(void)
+{
+    char    path[512];
+
+    printf("=== HTTPD long static path tests ===\n");
+
+    boundary("/www");
+    boundary("");
+
+    directory("index.html", 255, 200);
+    directory("index.html", 256, 404);
+    directory("default.html", 255, 200);
+    directory("default.html", 256, 404);
+
+    reset("/www");
+    mkpath(path, 251, ".txt");
+    add_prefix("/www", path, "INCLUDED");
+    include(path);
+    CHECK(strstr(out, "INCLUDED") != NULL, "include: 255 is included");
+
+    reset("/www");
+    mkpath(path, 252, ".txt");
+    add_prefix("/www", path, "INCLUDED");
+    include(path);
+    CHECK(strstr(out, "INCLUDED") == NULL, "include: 256 is not included");
+    CHECK(strstr(out, "we didn't find") != NULL,
+          "include: 256 is reported as not found");
+
+    reset("/www");
+    return mbt_test_summary("TSTPATH");
+}
