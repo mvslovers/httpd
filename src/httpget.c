@@ -12,6 +12,19 @@ enum ctype {
     CTYPE_TEXT
 };
 
+/* an index file of a module route is not sent as a static file, and one under
+   a route with a policy of its own is served only as a request of that route */
+static int
+index_served(HTTPC *httpc, const UCHAR *dir, const UCHAR *index)
+{
+    const HTTPROUTE *own = http_find_route(httpc->httpd, (const char *)index);
+
+    if (!own) return 1;
+    if (own->pgm) return 0;
+    return own->auth == HTTP_AUTH_NONE ||
+           own == http_find_route(httpc->httpd, (const char *)dir);
+}
+
 extern int
 httpget(HTTPC *httpc)
 {
@@ -43,15 +56,17 @@ httpget(HTTPC *httpc)
         goto quit;
     }
 
-    /* try to open path from UFS */
-    mime = http_mime(path);
-    open_path = path;
-    fp = http_open(httpc, path, mime);
-    if (fp || httpc->ufp) goto okay;
-
-    /* If the path is for a directory, try index.html / default.html */
+    /* A path ending in "/" names a directory: try index.html / default.html,
+       never the name itself (UFS would take "file/" for the file) */
     len = strlen(path);
-    if (path[len-1]=='/') {
+    if (path[len-1]!='/') {
+        /* try to open path from UFS */
+        mime = http_mime(path);
+        open_path = path;
+        fp = http_open(httpc, path, mime);
+        if (fp || httpc->ufp) goto okay;
+    }
+    else {
         /* path is client-controlled and bounded only by CBUFSIZE (4000),
            not by sizeof(buf); reject candidates that would not fit the
            appended index filename rather than overflowing buf[] */
@@ -62,16 +77,20 @@ httpget(HTTPC *httpc)
         }
         memcpy(buf, path, len);
         strcpy(&buf[len], "index.html");
-        mime = http_mime(buf);
-        open_path = buf;
-        fp = http_open(httpc, buf, mime);
-        if (fp || httpc->ufp) goto okay;
+        if (index_served(httpc, path, buf)) {
+            mime = http_mime(buf);
+            open_path = buf;
+            fp = http_open(httpc, buf, mime);
+            if (fp || httpc->ufp) goto okay;
+        }
 
         strcpy(&buf[len], "default.html");
-        mime = http_mime(buf);
-        open_path = buf;
-        fp = http_open(httpc, buf, mime);
-        if (fp || httpc->ufp) goto okay;
+        if (index_served(httpc, path, buf)) {
+            mime = http_mime(buf);
+            open_path = buf;
+            fp = http_open(httpc, buf, mime);
+            if (fp || httpc->ufp) goto okay;
+        }
     }
 
     /* file not found */
