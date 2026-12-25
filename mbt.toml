@@ -435,6 +435,11 @@ rent = false          # mbtcheck.h keeps file-static counters
 mvs = false           # stands in for httpd.h and UFS -> host only
 sources = ["test/tstpath.c", "src/httpgive.c", "src/httpshft.c", "src/httpssi.c", "src/httpesc.c"]
 
+# No message in httpdmsg.h uses a conversion wtof() cannot do (issue #504).
+[test.TSTWTOF]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # reads include/httpdmsg.h -> host only
+
 # credid_enc()/credid_dec() round-trip + flag survival across a repeat read of a
 # stored CRED (issue #109: http_get_userid() garbage on a cache-hit read).
 # blowfish_encrypt/decrypt are crent370 (MVS) -> MVS-only test (test-mvs); the
