@@ -246,8 +246,10 @@ document root:
 - It refuses a path with two dots in a row. The check is on the decoded
   path, so #cmd("%2e%2e") does not help either. The answer is a 404. A file
   name that has two dots in a row, such as #cmd("a..b.txt"), cannot be served.
-- It cuts the path to 255 characters, and the joined name of the document root
-  and the path to 255 characters. The client is not told.
+- It refuses a name that is too long. The document root and the decoded path
+  together can be at most 251 characters. With the document root
+  #cmd("/www"), that leaves 247 characters for the path. A longer request
+  gets a 404.
 - It looks at the extension for the content type (@ug-static-mime).
 
 The answer for a path that does not name a file is the 404 that the first

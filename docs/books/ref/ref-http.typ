@@ -581,12 +581,14 @@ The server joins the document root and the decoded path. It applies these
 rules.
 
 - A path with two dots in a row, anywhere in it, is refused with a 404.
-- The server cuts the path to 255 characters, and the joined name to 255
-  characters. It does not tell the client.
+- The document root and the path together can be at most 251 characters. A
+  longer name gets a 404. This is the limit of the UFS library that HTTPD is
+  built with.
 - An empty path gets a 404.
 - If the path ends in a slash, the server tries #cmd("index.html") and then
-  #cmd("default.html") in that directory. If neither exists, or the name does not
-  fit into the buffer of 300 bytes, the answer is a 404.
+  #cmd("default.html") in that directory. The limit of 251 characters holds for
+  each of these two names. If the server can open neither file, the answer is
+  a 404.
 - If the path names a directory and does not end in a slash, the answer is a
   404.
 
@@ -757,7 +759,8 @@ is. The server writes a comment in its place:
 
 Includes can be nested up to 10 levels. Below that level the server writes
 #cmd("<!-- Oops: Maximum Server Side Include levels exceeded -->") in place of
-the include. An include of a file that does not exist gets
+the include. An include of a file that does not exist, or of a file whose name
+is too long (@ref-http-path), gets
 #cmd("<!-- Oops: we didn't find \"path\" -->"), and an include of a file with a
 binary MIME type gets a comment that starts with #cmd("<!-- Oops: we can't
 include a binary file"). The comment that the server writes in place of a
@@ -871,7 +874,8 @@ The texts of the messages are in @apx-messages.
     [Name and value of an environment variable], [8192 bytes together],
     [Output of one call of the printf function of the server], [5119
       characters. The server cuts the rest.],
-    [Path of a static file], [255 characters, and 255 for the joined name],
+    [Name of a static file], [251 characters for the document root and the path
+      together (@ref-http-path)],
     [Nesting of server-side includes], [10 levels],
     [Routes], [See @ref-route.],
     [Statistics counters], [The counters for requests, errors, bytes sent and
