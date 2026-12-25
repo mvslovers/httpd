@@ -28,7 +28,9 @@ APPLYCHK and APPLY, of the upload, of the stop, of the IEHLIST and of the start
 are older. They come from a first install with the one-job package of 4.5.1;
 a comparison with the new run found the same messages, and the differences
 that the text names (times, the names of the XMIT data sets, one line of
-DELOLD). The RAKF captures come from MVS/CE.
+DELOLD). The RAKF captures come from MVS/CE. The captures of
+@ug-install-tk5u6 come from a throwaway TK5 Update 6 container on 2026-12-25,
+with a test package built from the development source.
 
 The file names in your package carry the number of your release. The steps do
 not change from one release to the next.
@@ -56,6 +58,7 @@ what comes back and what can go wrong:
   (@ug-install-prereq).
 + Send the two XMIT files to MVS (@ug-install-upload).
 + Stop a running HTTPD, if there is one (@ug-install-stop).
++ On TK5 Update 6, set the shipped library aside (@ug-install-tk5u6).
 + Allocate the product data sets (@ug-install-alloc).
 + Edit and submit the install job (@ug-install-job), read the result
   (@ug-install-result) and verify the work (@ug-install-verify).
@@ -66,8 +69,9 @@ what comes back and what can go wrong:
 + When you have tried it, accept the SYSMOD with the accept job
   (@ug-install-accept).
 
-If this system already runs an older HTTPD, do not use this chapter. Use
-@ug-upgrade. The FMID of this release, #cmd("THTP451"), deletes #cmd("THTP450")
+If SMP installed an older HTTPD on this system, do not use this chapter. Use
+@ug-upgrade. TK5 Update 6 also has an HTTPD, but SMP did not install it: that is
+a first installation, and this chapter is the right one (@ug-install-tk5u6). The FMID of this release, #cmd("THTP451"), deletes #cmd("THTP450")
 and nothing else (@ug-upgrade-hops).
 
 == Downloading and Checking the Files <ug-install-download>
@@ -386,8 +390,9 @@ into a data set that does not yet exist.
 == Stopping a Running HTTPD <ug-install-stop>
 
 #idx("stop")
-Goal: nothing has HTTPD's libraries open. Skip this task on a first
-installation.
+Goal: nothing has HTTPD's libraries open. Skip this task on a system where no
+HTTPD runs. On TK5 Update 6 you need it, although the installation is a first
+one.
 
 A running HTTPD has #cmd("HTTPD.LINKLIB") open through its #cmd("STEPLIB"),
 and the install job writes into it. A job that cannot get the library waits.
@@ -414,12 +419,111 @@ the libraries. The two-job package was not run against a running HTTPD, so
 where exactly its jobs wait was not measured. Wait for #cmd("$HASP395 HTTPD
 ENDED") before you submit the install job in any case.
 
+== Setting the Shipped HTTPD Aside on TK5 Update 6 <ug-install-tk5u6>
+
+#idx("TK5 Update 6")
+#idx("first installation")
+Goal: the HTTPD that TK5 Update 6 comes with is out of the way, and the
+installation can run as a first installation. Skip this task on every other
+system.
+
+Update 6 has HTTPD 4.5.1 installed, but not by SMP. A list of the SYSMOD and of
+the load module finds nothing:
+
+#screen(raw(read("../ex/ug-install/tk5u6-smp-list.txt")))
+
+So this is not an upgrade, and @ug-upgrade does not apply. You install the
+release that you want directly, without the releases in between.
+
+#tab(caption: [What TK5 Update 6 has, and what you do with it])[
+  #table(columns: (2.4in, 1fr),
+    [On the system], [What you do],
+    [#cmd("HTTPD.LINKLIB"), the five load modules], [Rename it to
+      #cmd("HTTPD.OLD.LINKLIB"), here.],
+    [#cmd("HTTPD.SAMPLIB")], [Nothing. The install job replaces it
+      (#cmd("DELOLD"), @ug-install-job). Rename it first if you changed a
+      member.],
+    [#cmd("SYS2.PROCLIB(HTTPD)")], [Keep it, see below.],
+    [#cmd("SYS2.SYSINLIB(HTTPPRM0)")], [Keep it. It is the Parmlib member of
+      this system.],
+    [RAKF: user #cmd("HTTPD"), profile #cmd("MVSMF.CONSOLE")], [Keep them. Skip
+      @ug-install-rakfsetup.],
+    [#cmd("HTTPD.WEBROOT.UFS"), mounted at #cmd("/www")], [Keep it. Skip
+      @ug-install-webroot.],
+    [#cmd("MVSMF.LINKLIB")], [Leave it. It is the library of mvsMF.],
+  )
+]
+
+*What you type.* First stop the server (@ug-install-stop). Then submit a job
+that renames the library with IDCAMS:
+
+#screen(```
+//HTTPDREN JOB (SYS),'HTTPD RENAME',
+//             CLASS=A,MSGCLASS=H,MSGLEVEL=(1,1),
+//             REGION=4096K
+//RENAME   EXEC PGM=IDCAMS
+//SYSPRINT DD  SYSOUT=*
+//SYSIN    DD  *
+  ALTER HTTPD.LINKLIB NEWNAME(HTTPD.OLD.LINKLIB)
+/*
+```)
+
+*What comes back.*
+
+#screen(raw(read("../ex/ug-install/tk5u6-rename.txt")))
+
+Now go on with @ug-install-alloc, with #cmd("TGTVOL=TK5RES") and
+#cmd("DLBVOL=TK5DLB"), and with the install job (@ug-install-job). Every step of
+the install job ends with 0000, the #cmd("APPLY") included: there is no previous
+level for SMP to delete.
+
+*Keep the procedure.* Do not copy the sample procedure over the one of Update 6.
+That one has the library of mvsMF in its #cmd("STEPLIB") and takes the Parmlib
+member from #cmd("SYS2.SYSINLIB") (shown without the comment lines):
+
+#screen(```
+//HTTPD    PROC M=HTTPPRM0,
+//            D='SYS2.SYSINLIB',
+//            STCUSER=HTTPD,
+//            STCGRP=USER
+//HTTPD    EXEC PGM=HTTPD,REGION=8M,TIME=1440,
+//            PARM='STCUSER=&STCUSER STCGROUP=&STCGRP'
+//STEPLIB  DD  DISP=SHR,DSN=HTTPD.LINKLIB
+//         DD  DISP=SHR,DSN=MVSMF.LINKLIB
+```)
+
+The sample has neither. The capture shows the sample procedure, copied to the
+name #cmd("HTTPDNEW") and started twice, the second time with the Parmlib data
+set of the system:
+
+#screen(raw(read("../ex/ug-install/tk5u6-sample-proc.txt")))
+
+The first start fails in the JCL, because TK5 has no #cmd("SYS2.PARMLIB"). The
+second one runs, but without mvsMF: a request under #cmd("/zosmf/") gets 503.
+The procedure that is on the system works unchanged with the new library.
+
+Then start HTTPD (@ug-install-start), and accept the SYSMOD when you have tried
+it (@ug-install-accept). Update 6 has no APF entry for HTTPD, so
+#cmd("HTTPD002I") says #cmd("AUTHORIZED BY SVC").
+
+*What can go wrong: the server is still running.* The allocation job then waits
+with #cmd("IEF099I") until HTTPD has ended (@ug-install-stop).
+
+*What can go wrong: you want the old server back.* As long as
+#cmd("HTTPD.OLD.LINKLIB") exists, stop HTTPD, swap the two names and start it
+again:
+
+#screen(raw(read("../ex/ug-install/tk5u6-back.txt")))
+
+SMP still records the new release then. Rename the libraries back before you run
+another SMP job for HTTPD.
+
 == Allocating the Product Data Sets <ug-install-alloc>
 
 #idx("allocation")
 Goal: the two libraries that SMP installs into exist and are cataloged. Run
 the allocation job #cmd("httpd-4.5.1-alloc.jcl") once, on a system that has no
-HTTPD yet. It allocates a program library with undefined records
+HTTPD from SMP yet. It allocates a program library with undefined records
 (#cmd("RECFM=U"), #cmd("BLKSIZE=15040")) for each of #cmd("HTTPD.LINKLIB") and
 #cmd("HTTPD.AHTTPLOD"). Each has 5 cylinders as primary space, 2 as secondary
 and 20 directory blocks. These two libraries are the data sets of this chapter
@@ -498,10 +602,10 @@ job log and the system messages show it:
 
 The job ends with return code 8. That is the right answer on a system that has
 the libraries, and it is why an upgrade skips this task. If you never installed
-HTTPD by SMP and the names exist, somebody else owns them (TK5 ships HTTPD 3.3
-in #cmd("HTTPD.LINKLIB")). SMP cannot replace what it does not own. The
-installation guide in the package, the file #cmd("README.md"), has the steps
-for moving such a library out of the way.
+HTTPD by SMP and the names exist, somebody else owns them (TK5 ships an HTTPD in
+#cmd("HTTPD.LINKLIB")). SMP cannot replace what it does not own. On TK5
+Update 6 follow @ug-install-tk5u6. For other such systems the installation guide
+in the package, the file #cmd("README.md"), has the steps.
 
 The job has no #cmd("DELETE") step on purpose. After the accept job the
 distribution library holds the accepted copy of every module. A rerun that
@@ -746,7 +850,9 @@ zones have it. The mark is not a sign of an old release on the system.
 #idx("procedure")
 #idx("PARMLIB")
 Goal: the procedure #cmd("HTTPD") is in a procedure library of the started
-tasks, and a Parmlib member exists for it. The sample library has both. Copy
+tasks, and a Parmlib member exists for it. The sample library has both. TK5
+Update 6 has both already: keep them, and do not copy the samples over them
+(@ug-install-tk5u6). Copy
 the procedure with IEBGENER:
 
 #screen(```
@@ -870,12 +976,14 @@ does not start.
 Goal: RAKF knows the identity of the started task and the profiles that the
 shipped routes name. This task has two parts, and the first matters more.
 
-Which RAKF do you have? TK4- and TK5 have RAKF 1.2.x. MVS/CE has RAKF 2.0.0.
-The two differ in what you type:
+Which RAKF do you have? TK4- and TK5 before Update 6 have RAKF 1.2.x. MVS/CE
+has RAKF 2.0.0. TK5 Update 6 has RAKF 2.1.1, with the user and the profile of
+the shipped routes already defined: skip this task there (@ug-install-tk5u6).
+RAKF 1.2.x and 2.0.0 differ in what you type:
 
 #tab(caption: [RAKF 1.2.x and 2.0.0])[
   #table(columns: (1.6in, 1fr, 1fr),
-    [], [RAKF 1.2.x (TK4-, TK5)], [RAKF 2.0.0 (MVS/CE)],
+    [], [RAKF 1.2.x (TK4-, older TK5)], [RAKF 2.0.0 (MVS/CE)],
     [Password in the table USERS], [Required], [Blank],
     [Where the password is kept], [In clear text, in
       #cmd("SYS1.SECURE.CNTL(USERS)")], [Not in the table],
@@ -1010,7 +1118,7 @@ the group of the people who may issue operator commands with care. READ on the
 console profile means every operator command, and nothing narrows it per
 command.
 
-On TK5 these commands do not exist, and the member
+With RAKF 1.2.x these commands do not exist, and the member
 #cmd("SYS1.SECURE.CNTL(PROFILES)") is edited by hand. The columns are fixed:
 the class in 1 to 8, the resource in 9 to 52, the group in 53 to 60 and the
 permission in 61 to 66. The universal line of a profile has a blank group and
@@ -1053,6 +1161,7 @@ Goal: UFSD has a file system mounted at the path of #cmd("DOCROOT"), and the
 file system holds the welcome page. Skip the task if you do not use static
 files, and if you already have a webroot disk that you serve. The data set
 #cmd("HTTPD.WEBROOT.UFS") is very likely that disk, and no upgrade touches it.
+TK5 Update 6 has it, mounted at #cmd("/www").
 
 The package carries the disk as a file, #cmd("httpd-webroot.img"). It is a
 1 MB file system image with 256 blocks of 4096 bytes, and it holds one page,
@@ -1347,7 +1456,11 @@ The display modules are not reachable. Nothing names them until you add a
     [A job waits with #cmd("IEF099I")], [A running HTTPD has the library. Stop
       it with #cmd("P HTTPD") (@ug-install-stop).],
     [The allocation job ends with 8 and #cmd("ALLOC") did not run], [The
-      names exist. Nothing was allocated (@ug-install-alloc).],
+      names exist. Nothing was allocated (@ug-install-alloc). On TK5 Update 6
+      see @ug-install-tk5u6.],
+    [TK5 Update 6: #cmd("IEF453I ... JCL ERROR") at the start, or
+      #cmd("HTTPD908E") for mvsMF], [The sample procedure replaced the one of
+      the system (@ug-install-tk5u6).],
     [The allocation job holds with #cmd("IEF238D")], [A volume is not mounted.
       Reply #cmd("CANCEL"), correct #cmd("TGTVOL") or #cmd("DLBVOL") and submit
       again (@ug-install-alloc).],
