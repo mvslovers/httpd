@@ -115,6 +115,20 @@ somebody filled one by hand. Read
 
 ## 1. What is in the archive
 
+**Check the download before you unpack the archive.** From HTTPD 4.6.0 on, the
+file `SHA256SUMS` of a release holds the checksum of every other file of the
+release. Download it into the same directory as the other files and run there:
+
+```sh
+sha256sum -c SHA256SUMS                    # if you downloaded every file
+sha256sum -c --ignore-missing SHA256SUMS   # if you downloaded only some
+```
+
+Each checked file is answered with `OK`. Download a file that is answered with
+`FAILED` again. The files inside the archive have no lines of their own: the
+checksum of the archive covers them. `sha256sum` is part of GNU coreutils, as on
+Linux.
+
 | File | What it is |
 |------|------------|
 | `README.md` | this guide |
