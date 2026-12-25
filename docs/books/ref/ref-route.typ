@@ -178,6 +178,11 @@ The pattern is a wildcard pattern, so the match is case sensitive: #cmd("*.rexx"
 does not match #cmd("/a/b.REXX"). The position in the table counts as for any
 other route.
 
+#idx("HTTPLUA")#idx("HTTPREXX")
+The server modules HTTPLUA 1.0.0 and HTTPREXX 1.0.0 run only the file that
+#cmd("SCRIPT_FILENAME") names. On a route that is not an extension route they
+answer with the status 404.
+
 == The Login Mode of a Route <ref-route-auth>
 
 #idx("AUTH=", "modes")
