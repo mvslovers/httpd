@@ -725,19 +725,22 @@ ssi_text(HTTPC *httpc, const char *text)
 static int
 ssi_buffer(HTTPC *httpc, const char *buf, int len)
 {
-	int		avail;
-	
+	unsigned	used;
+
 	if ((int)httpc->len >= (CBUFSIZE - len)) {
 		/* try to send what we have in the buffer */
 		ssi_send_buffer(httpc);
 	}
 
 	if (len > 0) {
-		avail = CBUFSIZE - httpc->len;
-		if (len < avail) {
-			memcpy(&httpc->buf[httpc->len], buf, len);
+		/* httpc->len is volatile: read it once, so the value checked
+		   is the index written to.  Only after the send above, which
+		   shifts the buffer and changes the length. */
+		used = httpc->len;
+		if (used < CBUFSIZE && len < (int)(CBUFSIZE - used)) {
+			memcpy(&httpc->buf[used], buf, len);
 			/* SSI files are served from UFS (IBM-1047) */
-			http_xlate(&httpc->buf[httpc->len], len,
+			http_xlate(&httpc->buf[used], len,
 			           httpx->xlate_1047->etoa);
 			httpc->len += len;
 		}

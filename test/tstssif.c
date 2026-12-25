@@ -252,6 +252,46 @@ int main(void)
     }
     CHECK_EQ(n, 0, "a directive that ends a long line is found");
 
+    /* more than one buffer from one directive: ssi_buffer() has to send
+       in between and go on at the new end of the buffer */
+    {
+        static const char *const name[] = {
+            "HTTP_X_A", "HTTP_X_B", "HTTP_X_C",
+            "HTTP_X_D", "HTTP_X_E", "HTTP_X_F"
+        };
+        char    value[901];
+        char    row[960];
+        char    *at;
+        int     base;
+        int     rows = 0;
+        int     i;
+
+        serve(httpc, "<!--#printenv -->\n");
+        base = outlen;
+
+        for (i = 0; i < 6; i++) {
+            memset(value, 'a' + i, 900);
+            value[900] = 0;
+            setvar(httpc, name[i], value);
+        }
+        serve(httpc, "<!--#printenv -->\n");
+
+        bad = 0;
+        at = out;
+        for (i = 0; i < 6; i++) {
+            memset(value, 'a' + i, 900);
+            value[900] = 0;
+            rows += snprintf(row, sizeof(row),
+                             " <tr><td>%s</td><td>%s</td></tr>\n",
+                             name[i], value);
+            if (at) at = strstr(at, row);
+            if (!at) bad++;
+        }
+        CHECK(outlen > CBUFSIZE, "the output is larger than the buffer");
+        CHECK_EQ(bad, 0, "every row is there, whole and in order");
+        CHECK_EQ(outlen, base + rows, "nothing is lost or written twice");
+    }
+
     free(httpc);
     return mbt_test_summary("TSTSSIF");
 }
