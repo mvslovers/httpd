@@ -260,8 +260,9 @@ int main(void)
         for (i = 0; i < 6; i++) {
             memset(value, 'a' + i, 900);
             value[900] = 0;
-            rows += sprintf(row, " <tr><td>%s</td><td>%s</td></tr>\n",
-                            name[i], value);
+            rows += snprintf(row, sizeof(row),
+                             " <tr><td>%s</td><td>%s</td></tr>\n",
+                             name[i], value);
             if (at) at = strstr(at, row);
             if (!at) bad++;
         }
