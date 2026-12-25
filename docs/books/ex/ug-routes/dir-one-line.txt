@@ -1,0 +1,12 @@
+$ curl -i -u IBMUSER:****** http://localhost:8080/private/
+HTTP/1.1 200 OK
+Date: Fri, 25 Dec 2026 14:50:02 GMT
+Server: HTTPD Server
+X-Powered-By: MVSLOVERS
+Connection: keep-alive
+Cache-Control: no-store
+Content-Type: text/html
+X-Content-Type-Options: nosniff
+Transfer-Encoding: chunked
+
+<p>private index</p>

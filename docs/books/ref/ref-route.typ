@@ -153,11 +153,20 @@ of them goes to the login code of HTTPD whatever the routes say and whatever
 the method is, and no policy applies. The match ignores the case of the letters
 and needs the whole path. Do not give a route to these two paths.
 
-The paths that match #cmd("/login.*") and #cmd("/favicon.*") are exempt from
-the policy for the methods GET and HEAD, so that the login page can load its
-own parts. The case of the letters counts here. The route still applies: HTTPD
-only skips the check of the login. A #cmd("MOD") route that claims such a path
-runs its module without a login.
+The paths #cmd("/login.")#var("ext") and #cmd("/favicon.")#var("ext") directly
+under #cmd("/") are exempt from the policy for the methods GET and HEAD, so
+that the login page can load its own parts. #var("ext") holds no slash, so a
+path such as #cmd("/docs/login.css") is not exempt. The case of the letters
+counts here. The route still applies: HTTPD only skips the check of the login.
+A #cmd("MOD") route that claims such a path runs its module without a login.
+
+=== The Form of the Path
+
+#idx("plain form", "path")
+A #cmd("MOD") route whose pattern begins with #cmd("/") gets every path that
+the pattern matches, and its module decides what the path means. For every
+other request, with a #cmd("LOC") route, an extension route or no route, the
+path has to be in plain form. Otherwise HTTPD answers 400 (@ref-http-path).
 
 == Routes with an Extension <ref-route-ext>
 
@@ -435,11 +444,15 @@ Three rules help:
 - A route with the mode #cmd("NONE") and a general pattern, as in
   #cmd("LOC=/* AUTH=NONE"), claims every path that is not claimed above it. It
   is a good last line. As a first line it hides all that follows.
-- A pattern that ends in #cmd("/*") does not claim the directory itself. Add a
-  plain-path route for it.
-- The login page lives in the document tree. Its paths #cmd("/login.*") are
-  exempt (@ref-route-pat), so a #cmd("LOC=/* AUTH=FORM") route still lets the
-  page load.
+- A pattern that ends in #cmd("/*") covers the directory path with the slash,
+  #cmd("/pub/") for #cmd("/pub/*"), and with it the index file. It does not
+  cover #cmd("/pub"). HTTPD serves no directory for that path.
+- The index file of a directory follows its own route (@ref-http-index). A
+  plain-path route for #cmd("/pub/") with a login, above #cmd("LOC=/pub/*"),
+  makes #cmd("/pub/") answer 404.
+- The login page lives in the document tree. Its own files, such as
+  #cmd("/login.css"), are exempt (@ref-route-pat), so a
+  #cmd("LOC=/* AUTH=FORM") route still lets the page load.
 
 == Resident Modules <ref-route-res>
 
