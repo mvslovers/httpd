@@ -467,6 +467,12 @@ host = false                     # crent370 SVCs are MVS-only -> test-mvs
 rent = false          # mbtcheck.h keeps file-static counters
 host = false                     # blowfish_* + RACF SVCs are MVS-only -> test-mvs
 
+# A token presented from another address is no credential (issue #517).  MVS-only
+# (blowfish + RACF SVCs); the logon part needs APF like TSTGUID.
+[test.TSTFADR]
+rent = false          # mbtcheck.h keeps file-static counters
+host = false                     # blowfish_* + RACF SVCs are MVS-only -> test-mvs
+
 # A login leaves the address space's own ACEE (ASXBSENV) alone (issue #494,
 # libc370#778).  MVS-only (RACF SVCs, needs APF like TSTGUID).
 [test.TSTASXB]

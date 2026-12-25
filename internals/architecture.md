@@ -44,6 +44,7 @@ When `httpc->chunked == 1`, every `http_send()` call is automatically wrapped in
 - **httpin.c**: Read HTTP request line and headers from socket.
 - **httppars.c**: Parse method, URI, query parameters, POST body.
 - **httppc.c**: Request dispatch — CGI match → http_link, or static file → http_get.
+- **httprscr.c / httptkcr.c**: The credential of a request — the order of the sources, and which session tokens count.
 - **httpget.c**: Static file serving. MIME detection via httpmime.c.
 - **httpresp.c**: HTTP response line + standard headers.
 - **httpsend.c**: Low-level socket send.
