@@ -67,7 +67,7 @@ httppc(HTTPC *httpc)
         route = path ? http_find_route(httpd, path) : NULL;
 
         /* only a path in plain form goes on (httppchk.h) */
-        if (path && !httppchk(path, route && route->pgm ? route->path : NULL)) {
+        if (path && !httppchk(path)) {
             bad_path_response(httpc);
             goto check_done;
         }
@@ -83,10 +83,11 @@ httppc(HTTPC *httpc)
         /* 2-stage gate (authenticate -> 401, authorize -> 403), applied
            uniformly to CGI and static routes before anything is served.
            The login page's own files (httpexem()) stay reachable on a read
-           request so an AUTH=FORM challenge can load its page.  (/login and
-           /logout themselves are dispatched above.) */
+           request so an AUTH=FORM challenge can load its page; a module
+           route gets no such exemption.  (/login and /logout themselves are
+           dispatched above.) */
         {
-            int exempt = httpexem(path) &&
+            int exempt = !(route && route->pgm) && httpexem(path) &&
                          (httpc->state == CSTATE_GET ||
                           httpc->state == CSTATE_HEAD);
             if (!exempt) {

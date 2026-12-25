@@ -5,11 +5,10 @@
 #include "httppchk.h"
 
 int
-httppchk(const char *path, const char *pgmroute)
+httppchk(const char *path)
 {
 	const char *p;
 
-	if (pgmroute && pgmroute[0] == '/') return 1;
 	if (!path || path[0] != '/') return 0;
 
 	for (p = path; *p; p++) {
