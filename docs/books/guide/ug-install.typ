@@ -50,6 +50,8 @@ applied and not accepted, and that is the time to try it.
 The installation is a sequence of tasks. Each one has a goal, what you type,
 what comes back and what can go wrong:
 
++ Download the files of the release and check them
+  (@ug-install-download).
 + Read what is in the package (@ug-install-files) and what the system needs
   (@ug-install-prereq).
 + Send the two XMIT files to MVS (@ug-install-upload).
@@ -67,6 +69,46 @@ what comes back and what can go wrong:
 If this system already runs an older HTTPD, do not use this chapter. Use
 @ug-upgrade. The FMID of this release, #cmd("THTP451"), deletes #cmd("THTP450")
 and nothing else (@ug-upgrade-hops).
+
+== Downloading and Checking the Files <ug-install-download>
+
+#idx("download")
+#idx("checksum")
+#idx("SHA256SUMS")
+Goal: the files of the release are on your workstation, and they are the files
+that the release holds.
+
+The releases are on https://github.com/mvslovers/httpd/releases. For an
+installation you need the package archive (@ug-install-files). From HTTPD 4.6.0
+on, the file #cmd("SHA256SUMS") of a release holds the SHA-256 checksum of every
+other file of the release: the package archives, the load XMIT, the library
+archive and the two manuals.
+
+Download #cmd("SHA256SUMS") into the same directory as the other files. If you
+downloaded every file of the release, type in that directory:
+
+#screen(```
+sha256sum -c SHA256SUMS
+```)
+
+If you downloaded only some of the files, type:
+
+#screen(```
+sha256sum -c --ignore-missing SHA256SUMS
+```)
+
+The command answers with one line for each file that it checks: the name of the
+file and #cmd("OK").
+
+The command #cmd("sha256sum") is part of GNU coreutils, as on Linux.
+
+*What can go wrong.* A file that is answered with #cmd("FAILED") is not the file
+of the release. Download it again. A line with #cmd("FAILED open or read") names
+a file that is not in the directory; #cmd("--ignore-missing") leaves such files
+out.
+
+Check the package archive before you unpack it. The files inside the archive
+have no lines of their own: the checksum of the archive covers them.
 
 == What Is in the Package <ug-install-files>
 

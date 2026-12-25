@@ -476,8 +476,10 @@ ssi_send_buffer(HTTPC *httpc)
 	return len;
 }
 
-/* <!--#echo var="DOCUMENT_NAME" --> */
-static int 
+/* <!--#echo var="HTTP_HOST" --> writes a variable of this request. A name
+ * the request does not have is unknown; the server's own environment is
+ * not read. */
+static int
 ssi_echo(HTTPC *httpc, char *next)
 {
 	char	*p		= NULL;
@@ -505,7 +507,6 @@ ssi_echo(HTTPC *httpc, char *next)
 	while(isspace((unsigned char)*var)) var++;
 
 	p = http_get_env(httpc, var);
-	if (!p) p = getenv(var);
 	if (p) {
 		// wtof("%s: result \"%s\"", __func__, p);
 		ssi_text(httpc, p);

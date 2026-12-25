@@ -119,6 +119,9 @@ others, and @ug-upgrade-40x describes it.
 Goal: you know the present level, you have the packages you need, and you have
 kept what the upgrade replaces.
 
+*The downloads.* Check the files that you downloaded
+(@ug-install-download).
+
 *The present level.* Ask SMP for the level of the load module #cmd("HTTPD")
 and for the two SYSMODs. The job is the procedure #cmd("SMPAPP") with these
 control statements. Name the FMID of your present level and the FMID of the
