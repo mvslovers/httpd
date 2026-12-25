@@ -304,15 +304,15 @@
 #define MSG_D_MGR2		"HTTPD108I ....FUNC %08X  ...UDATA %08X  STACKSZE %08X"
 #define MSG_D_MGR3		"HTTPD109I ..WORKER %08X  ...QUEUE %08X  ...STATE %08X %s"
 #define MSG_D_MGR4		"HTTPD110I .MINTASK %8u  .MAXTASK %8u"
-#define MSG_D_MGR5		"HTTPD111I .WORKERS %8u  .DISPCNT %llu"
+#define MSG_D_MGR5		"HTTPD111I .WORKERS %8u  .DISPCNT %s"
 
 /* Worker field dump (DISPLAY THREADS) */
 #define MSG_D_WORK1		"HTTPD112I ..WORKER %08X  .....EYE %-8.8s  .WAITECB %08X"
 #define MSG_D_WORK2		"HTTPD113I .....MGR %08X  ....TASK %08X  ...QUEUE %08X"
 #define MSG_D_WORK3		"HTTPD114I ...STATE %08X %s"
-#define MSG_D_WORK4		"HTTPD115I ...START %016llX  %s"
-#define MSG_D_WORK5		"HTTPD116I ....WAIT %016llX  %s"
-#define MSG_D_WORK6		"HTTPD117I ....DISP %016llX  %s"
+#define MSG_D_WORK4		"HTTPD115I ...START %s  %s"
+#define MSG_D_WORK5		"HTTPD116I ....WAIT %s  %s"
+#define MSG_D_WORK6		"HTTPD117I ....DISP %s  %s"
 
 /* Connected-client detail (DISPLAY THREADS) */
 #define MSG_D_CLIENT		"HTTPD118I PROTOCOL HTTP      ....USER %-9.9s ...GROUP %s"
@@ -400,7 +400,7 @@
 #define MSG_D_VERSION		"HTTPD140I HTTPD %s (%s)"
 
 /** HTTPD141I worker dispatch count (DISPLAY THREADS) */
-#define MSG_D_DISPCNT		"HTTPD141I .DISPCNT %llu"
+#define MSG_D_DISPCNT		"HTTPD141I .DISPCNT %s"
 
 /* HTTPD142I/143I are built by strftime(), so the id is part of the format
 ** string there rather than a literal here.  Named for the catalog: */
