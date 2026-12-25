@@ -611,9 +611,13 @@ Some requests pass without a login, whatever the route says.
 - A route with #cmd("AUTH=NONE"). That includes the two #cmd("MVSMF") routes
   for #cmd("/zosmf/info") and #cmd("/zosmf/services/authenticate") in the member of
   @ug-routes-mvsmf. mvsMF does its own authentication there.
-- The paths that match #cmd("/login.*") and #cmd("/favicon.*"), for the methods
-  GET and HEAD. The case counts. This lets the login page load. A
-  #cmd("MOD") route that claims such a path runs its module without a login.
+- The own files of the login page: a path #cmd("/login.")#var("ext") or
+  #cmd("/favicon.")#var("ext") directly under #cmd("/"), such as
+  #cmd("/login.css") or #cmd("/favicon.ico"), for the methods GET and HEAD. The
+  case counts. This lets the login page load. A file of such a name in a
+  directory, such as #cmd("/docs/login.css"), needs the login of its route. A
+  #cmd("MOD") route that claims one of these paths runs its module without a
+  login.
 - The paths #cmd("/login") and #cmd("/logout"). HTTPD handles them itself,
   whatever the routes or the method.
 

@@ -27,9 +27,12 @@ Every request passes the same stages, in this order.
   This stage rejects an unknown method and a body that is too large.
 + It resolves the credential of the request and looks for the route that
   matches the path.
++ It checks that the path is in plain form (@ref-http-path). A path that is not
+  gets a 400, except on a route with a program whose pattern begins with
+  #cmd("/").
 + The requests for #cmd("/login") and #cmd("/logout") are answered by the server
-  before the authentication check. A GET or HEAD for a path that starts with
-  #cmd("/login.") or #cmd("/favicon.") skips the check, too.
+  before the authentication check. A GET or HEAD for #cmd("/login.")#var("ext")
+  or #cmd("/favicon.")#var("ext") directly under #cmd("/") skips the check, too.
 + The authentication check of the route gives a 401 or a 403, or lets the
   request go on.
 + If the route names a program, the server runs that module. If there is no
@@ -314,7 +317,8 @@ one line of #cmd("text/plain").
       #cmd("Location") header and a #cmd("Set-Cookie") header for the cookie
       #cmd("Sec-Token").],
     [400], [Bad Request], [A malformed request (@ref-http-lines,
-      @ref-http-params).],
+      @ref-http-params), or a path that is not in plain form
+      (@ref-http-path).],
     [401], [Unauthorized], [The route needs a credential, and the request has
       none or a wrong one. The body is #cmd("401 Unauthorized").],
     [403], [Forbidden], [The user is known, but the resource check of the route
@@ -577,18 +581,35 @@ headers of the GET (@ref-http-methods). POST, PUT and DELETE get a 501.
 #idx("path traversal")
 #idx("index.html")
 #idx("default.html")
-The server joins the document root and the decoded path. It applies these
-rules.
+#idx("plain form", "path")
+The server takes a decoded path only in plain form. A path in plain form
 
-- A path with two dots in a row, anywhere in it, is refused with a 404.
+- begins with #cmd("/"),
+- holds no #cmd("//"), and
+- has no component #cmd(".") or #cmd("..").
+
+One slash at the end is plain. The check is on the decoded path, so an escape
+such as #cmd("%2e") or #cmd("%2f") counts as the character. Any other path gets
+status 400 with #cmd("Cache-Control: no-store"),
+#cmd("Content-Type: text/plain") and the body #cmd("400 Bad Request"), and the server closes the
+connection. The check comes before the authentication check. It holds for every
+method, for static files, for #cmd("LOC") routes and for extension routes. It
+does not hold for a route with a program whose pattern begins with #cmd("/"):
+that module gets the path as it came.
+
+#screen(raw(read("../ex/ug-static/path-not-plain.txt")))
+
+The server joins the document root and the path. It applies these rules.
+
+- A path with two dots in a row, anywhere in a name, is refused with a 404.
 - The document root and the path together can be at most 251 characters. A
   longer name gets a 404. This is the limit of the UFS library that HTTPD is
   built with.
 - An empty path gets a 404.
-- If the path ends in a slash, the server tries #cmd("index.html") and then
-  #cmd("default.html") in that directory. The limit of 251 characters holds for
-  each of these two names. If the server can open neither file, the answer is
-  a 404.
+- If the path ends in a slash, it names a directory. The server tries
+  #cmd("index.html") and then #cmd("default.html") in it (@ref-http-index), and
+  never the name without the slash. So the path of a file with a slash behind
+  it gets a 404. The limit of 251 characters holds for each of the two names.
 - If the path names a directory and does not end in a slash, the answer is a
   404.
 
@@ -597,6 +618,32 @@ rules.
 #screen(raw(read("../ex/ug-static/dir-noslash.txt")))
 
 #screen(raw(read("../ex/ug-static/dir-noindex.txt")))
+
+==== Index files and routes <ref-http-index>
+
+#idx("index file", "route")
+The authentication check of a directory request is the check of the route of the
+directory URL. The index file has a path of its own. Before the server sends it,
+it looks for the route of that path.
+
+#tab(caption: [When a directory URL delivers an index file])[
+  #table(columns: (3.1in, 1fr),
+    [Route of the path of the index file], [The server],
+    [No route.], [sends the file.],
+    [A route with a program.], [passes over the file. It does not run the
+      program.],
+    [A route without a program and without a login.], [sends the file.],
+    [A route without a program and with a login, and it is the route line of
+      the directory URL.], [sends the file.],
+    [A route without a program and with a login, and it is another route line,
+      also one with the same options.], [passes over the file.],
+  )
+]
+
+A route has a login if its mode is not #cmd("NONE") (@ref-route-auth). The
+rule applies to #cmd("index.html") and then to #cmd("default.html"). If the
+server can send neither file, the answer is 404, also to a user who is logged
+in and may use both routes.
 
 === MIME types <ref-http-mime>
 

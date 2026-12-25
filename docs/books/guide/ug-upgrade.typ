@@ -678,6 +678,12 @@ to look for. The first two matter for the safety of the system.
   or later on a JES2 with the prefix #cmd("SYS1"), you may comment them out. If
   you keep them, check that #cmd("UNIT") and #cmd("VOL=SER") match your own JES2
   procedure.
+- *Routes for a directory.* One line, such as #cmd("LOC=/docs/*"), covers the
+  directory #cmd("/docs/") with its index page and everything below it. With two
+  lines with a login, #cmd("LOC=/docs/") above #cmd("LOC=/docs/*"), the path
+  #cmd("/docs/") answers 404. Remove the first line. An index file that a
+  #cmd("MOD") route claims is not sent for its directory either
+  (@ug-static-index).
 
 "The HTTPPRM Keywords" in the _HTTPD Reference_ has a section on the keywords
 that are no longer valid. A member from an earlier release starts, except for a

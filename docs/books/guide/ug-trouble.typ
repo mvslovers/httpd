@@ -446,7 +446,9 @@ and Limits" in the _HTTPD Reference_ has the full list.
     [Code], [Cause],
     [302], [A route with form login and no session. This is the login form
       working (@ug-trouble-form).],
-    [400], [The request is malformed: a bad request line, header or parameter.],
+    [400], [The request is malformed: a bad request line, header or parameter.
+      Or the path is not in plain form, for example with #cmd("//")
+      (@ug-static-path).],
     [401], [The route needs a login, and the request has none or a wrong one
       (@ug-trouble-401).],
     [403], [The user is known, but the resource check of the route denies the
@@ -600,6 +602,9 @@ file that is not there, and a file that HTTPD cannot open, get the same answer:
 The body names the decoded path. If only one file is missing, check the name
 and the directory in the image. If every request for a file gets a 404, the
 cause is more likely the file system. @ug-trouble-static has the checks.
+
+A directory URL, with the slash at the end, also gets a 404 when its index file
+belongs to a route from which HTTPD does not send it (@ug-static-index).
 
 === 405 and 501, the Method <ug-trouble-method>
 

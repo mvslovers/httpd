@@ -84,9 +84,10 @@ public explicitly.
 
 Two details prevent surprises:
 
-- A pattern that ends in #cmd("/*") does not claim the directory itself. A
-  route for #cmd("/private/*") does not cover the path #cmd("/private").
-  Add a plain-path route when you need that.
+- A pattern that ends in #cmd("/*") does not claim the path without the slash.
+  A route for #cmd("/private/*") covers #cmd("/private/") and everything below
+  it. It does not cover the path #cmd("/private")
+  (@ug-routes-directory).
 - A line that is only options, such as
   #cmd("LOC=AUTH=BASIC RES=FACILITY:HTTPD.ADMIN"), has no path. HTTPD does not
   start with such a line, because the path would be public
@@ -109,7 +110,10 @@ Write the specific routes first and the general ones last.
 === What a Pattern Matches
 
 HTTPD matches the path of the request, without the query string. A pattern is
-of one of two kinds.
+of one of two kinds. A path that is not in plain form, such as a path with
+#cmd("//") or with a part #cmd("..") between two slashes, gets the status 400
+(@ug-static-path). The exception is a #cmd("MOD") route whose pattern begins
+with a slash: its module gets every path that the pattern matches.
 
 #tab(caption: [The two kinds of pattern])[
   #table(columns: (1.2in, 1fr),
@@ -146,9 +150,33 @@ A path that no route claims is public and is served as a file:
 
 #screen(raw(read("../ex/ug-routes/pattern-exact-other.txt")))
 
-If you want to protect everything below a directory, write
-#cmd("LOC=/pub/*"). A route for a directory and for everything below it needs
-two lines, one for the directory and one with the trailing #cmd("/*").
+=== A Directory and Everything Below It <ug-routes-directory>
+
+#idx("directory", "route")#idx("index file", "route")
+If you want to protect a directory and everything below it, write one line,
+such as #cmd("LOC=/private/*"). It covers the path #cmd("/private/"), the index
+page of the directory (@ug-static-dirs) and all files below it. It does not
+cover #cmd("/private") without the slash. HTTPD serves no directory for that
+path (@ug-static-dirs). Add a line #cmd("LOC=/private") only if HTTPD shall ask
+for a login there too.
+
+Do not put a second line #cmd("LOC=/private/") with a login above the first
+one. The path #cmd("/private/") then belongs to one route and the file
+#cmd("/private/index.html") to another. HTTPD does not send an index file from
+another route that asks for a login. The directory answers 404, also to a user
+who is logged in. The member has these two lines:
+
+#screen(raw(read("../ex/ug-routes/dir-two-lines-prm.txt")))
+
+The directory is not found, although the file is there and its own path serves
+it:
+
+#screen(raw(read("../ex/ug-routes/dir-two-lines.txt")))
+
+With only the line #cmd("LOC=/private/*"), the same request gets the index
+page:
+
+#screen(raw(read("../ex/ug-routes/dir-one-line.txt")))
 
 === The First Line Wins
 
@@ -182,9 +210,11 @@ without a login and check that you get the 401.]
 #idx("/login")#idx("/logout")
 The paths #cmd("/login") and #cmd("/logout") belong to HTTPD. A request for one
 of them goes to the login code of HTTPD whatever the routes say. Do not write
-a route for them. The paths that match #cmd("/login.*") and
-#cmd("/favicon.*") are exempt from the login for the methods GET and HEAD, so
-that the login page can load its parts (@ug-security).
+a route for them. A path #cmd("/login.")#var("ext") or
+#cmd("/favicon.")#var("ext") directly under #cmd("/") needs no login for the
+methods GET and HEAD, so that the login page can load its parts
+(@ug-security). A file of such a name in a directory below #cmd("/") is an
+ordinary file.
 
 == The Standard Module: mvsMF <ug-routes-mvsmf>
 
