@@ -167,7 +167,7 @@ cflags = ["-Wno-error"]
 # `--format 2` and a 1.x pin fails the build instead of shipping a disk UFSD
 # refuses.
 [tools]
-ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "1.0.1" }
+ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "2.0.0" }
 
 # mbt-stc: `mbt run restart -- HTTPD` compresses HTTPD.DEV.LINKLIB and restarts
 # HTTPD. A deploy replaces members in place (IEBCOPY, DISP=SHR) and every
