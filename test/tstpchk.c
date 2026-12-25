@@ -25,7 +25,7 @@ main(void)
         "/zosmf/restfiles/ds/SYS1.MACLIB(ABEND)"
     };
     static const char *other[] = {
-        "", "private/s.txt", "http://host/s.txt",
+        "", "private/s.txt", "https://host/s.txt",
         "//", "//private/s.txt", "/private//s.txt", "/private/s.txt//",
         "/.", "/./private/s.txt", "/private/./s.txt", "/x/.", "/x/./",
         "/..", "/../s.txt", "/a/../s.txt", "/x/..", "/x/../"
