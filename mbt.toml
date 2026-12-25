@@ -2,12 +2,12 @@ schema = 3
 
 [project]
 name = "httpd"
-version = "4.6.0-dev"
+version = "4.6.0"
 kind = "application"
 
 [toolchain]
 # mbt: the mbt 3 release line this project is built with; a newer installed
-# mbt switches to a matching 3.0.x by itself.
+# mbt switches to a matching 3.2.x by itself.
 #
 # cc370 and libc370 pin what release.yml (mbt's release3.yml) builds the
 # published artifacts against; build.yml deliberately keeps floating on main so
@@ -106,7 +106,7 @@ kind = "application"
 # 2.5.0 stdio skips the stream's ENQ until cthread_create() has made a thread
 # (mvslovers/libc370#453); HTTPD's socket thread and worker pool are created
 # that way, so the server's streams lock as before.
-mbt = "3.0"
+mbt = "3.2"
 cc370 = "1.6.3"
 libc370 = "2.29.2"
 
@@ -825,7 +825,13 @@ extra = ["build/webroot/httpd-webroot.img"]
 # in the derivation, and mbt refuses to spend THTP420 a second time.  A patch
 # needs an explicit fmid = "THTP421" with delete = ["THTP420"], and that id
 # LISTed free on the stands first like any other.
-prefix = "THTP"  # FMID and delete follow from the version
+prefix = "THTP"  # FMID follows from the version
+# Written out for 4.6.0: the derived value names THTP450 only, but 4.5.1
+# (THTP451) owns the modules, and SMP would then install nothing over it.
+# Review this line with the next version bump: left as it is, 4.7.0 would not
+# delete THTP460.  THTP460 was free on 2026-12-25 in a throwaway TK5 system
+# (LIST CDS and ACDS, RC 04 NOT FOUND, EBB1102 found by the same job).
+delete = ["THTP451", "THTP450"]
 
 # Empty despite the [dependencies] entry on ufsd, which is a *build* time one:
 # libufs is linked statically, so nothing of ufsd has to be installed for the
