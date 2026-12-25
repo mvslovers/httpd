@@ -34,14 +34,14 @@ shows what HTTPD made of the file (@ref-con).
 - The key may be in any case. HTTPD changes it to upper case. HTTPD does not
   change the case of a value. The tables below say where HTTPD compares a value
   without regard to case.
-- An empty line is ignored. A line is a comment if its first character after
-  the leading blanks is #cmd("\#") or #cmd("*"). A comment takes the whole
-  line. HTTPD knows no comment at the end of a line: the text after a value
+- A line that is empty or holds only blanks and tabs is ignored. A line is a
+  comment if its first character after the leading blanks is #cmd("\#") or
+  #cmd("*"). A comment takes the whole line. HTTPD knows no comment at the end of a line: the text after a value
   belongs to the value.
 - HTTPD reads at most 255 characters of a line at a time. It takes the rest of
   a longer line as the next line. There is no continuation line.
-- A line without an equal sign gives the message #cmd("HTTPD026W") with the
-  first 40 characters of the line. HTTPD goes on.
+- Any other line without an equal sign gives the message #cmd("HTTPD026W")
+  with the first 40 characters of the line. HTTPD goes on.
 - A key that HTTPD does not know gives #cmd("HTTPD029W") with the key in upper
   case. HTTPD goes on.
 - HTTPD writes these messages to the console.

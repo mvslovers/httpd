@@ -657,6 +657,10 @@ to look for. The first two matter for the safety of the system.
   console, and the line is expected. On #cmd("HTTPD042W") the server refuses
   every login until the security software runs correctly and HTTPD has been
   restarted, while routes without a login still answer (@ug-security-open).
+- *Server-side includes.* From 4.6.0 #cmd("<!--#echo -->") inserts request
+  variables only. A page of yours that printed a variable of the server
+  environment with it now gets the #cmd("Oops") comment in that place
+  ("Server-side includes" in the _HTTPD Reference_).
 - *The AUTH values.* A route without #cmd("AUTH=") is public. Open the member
   and read every #cmd("MOD") and #cmd("LOC") line for it.
 - *A route whose profile is missing.* From 4.5.0 the keyword

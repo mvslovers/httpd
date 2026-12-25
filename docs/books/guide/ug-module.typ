@@ -171,8 +171,9 @@ parameter #cmd("name") and for the body.
 HTTPD reads the body of a POST only under conditions. The header
 #cmd("Content-Length") must be present with a length from 1 to 3999, and there
 must be a #cmd("Content-Type") header. Then the whole body is in
-#cmd("POST_STRING"), raw and not decoded. If the type is exactly
-#cmd("application/x-www-form-urlencoded"), the server also splits the body into
+#cmd("POST_STRING"), raw and not decoded. If the type is
+#cmd("application/x-www-form-urlencoded"), with or without a parameter such as
+#cmd("; charset=UTF-8"), the server also splits the body into
 the #cmd("POST_name") variables and decodes their values. A body of 4000 bytes
 or more is not read, and the module runs without #cmd("POST_STRING"). The
 module reads that body from the socket in #cmd("httpc->socket"), as it does for
