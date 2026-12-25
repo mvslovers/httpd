@@ -58,6 +58,7 @@ mvslovers/mbt#163.*
 | — | ~~#501~~ | ~~a static file path too long for UFS is cut at 255 characters, and the shorter name is opened~~ | **Done** — `http_open()` refuses a document root plus path of 256 characters or more, so the answer is 404; host test `TSTPATH`; milestone 4.6.0 |
 | — | slow-reader limit | follow-up to #440 — a limit on the whole response, or a minimum rate for slow readers, covering static and chunked bodies together, with a configuration keyword | **a board decision**; no issue filed yet, the Product Owner decides whether and for which milestone |
 | — | `ssi_include()` give-up | follow-up to #440 — a give-up inside a file included by SSI is lost when `ssi_include()` returns (`src/httpfile.c`, label `quit:`) | a follow-up fix; no issue filed yet, the Product Owner decides whether and for which milestone |
+| — | ~~#481~~ | ~~config — every start with the shipped `HTTPPRM0` writes an `HTTPD026W` with an empty text~~ | **Done** — a record of blanks only is skipped like an empty line; the split of a record is in `src/httpprml.c` (test `TSTPRML`); milestone 4.6.0 |
 | — | #176 | security, the heaviest by a wide margin | **RAKF** — see *Deferred* |
 
 **v4.1.0 shipped on 2026-09-14**, carrying #259 and #269 (PR #267). No source
