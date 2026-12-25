@@ -109,7 +109,9 @@ binary zeros first and then fills the fields. A field that the text calls
     ID of fewer than 8 characters is not padded with blanks. The credential
     store pads it with binary zeros, so read the field up to the first zero
     or blank. A request without a credential, for example a request to a
-    public route, has 8 blanks.],
+    public route, has 8 blanks. From HTTPD 4.6.0 a request has no credential if
+    its token comes from another address and no other source gives a user
+    (@ref-route).],
   [bytes_sent], [The counter belongs to one request. It counts every byte that
     HTTPD sends for the response, which are the status line, the headers and
     the body, and the framing of a chunked response. The counter starts again

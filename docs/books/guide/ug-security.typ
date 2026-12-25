@@ -37,10 +37,15 @@ order and takes the first one that gives a user:
 + the header #cmd("Authorization: Bearer") with a session token,
 + the header #cmd("Authorization: Basic") with user ID and password.
 
+#idx("login", "bound to the address")
 The login is bound to the address of the client. A token that was issued to
-one address does not work from another. Every route accepts every source. The
-#cmd("AUTH=") mode of a route does not choose the source. It decides only what
-a client without a login gets.
+one address does not work from another. HTTPD handles the request as if it did
+not carry that token, and tries the next source. From HTTPD 4.6.0 this holds on
+every route. An older HTTPD refuses the token only where the route asks for a
+login: on a public route, a module still sees the user of the token.
+
+Every route accepts every source. The #cmd("AUTH=") mode of a route does not
+choose the source. It decides only what a client without a login gets.
 
 HTTPD changes the user ID and the password to upper case and uses the first 8
 characters of each.
@@ -648,7 +653,9 @@ message is about the security product and not about a login:
 ]
 
 A logout without a login answers #cmd("You are not logged in. No logout
-performed."), and the console stays quiet.
+performed."), and the console stays quiet. From HTTPD 4.6.0 a #cmd("/logout")
+with a token from another address gets the same answer, and the login does not
+end.
 
 The next capture shows a session on the console. The line from RAKF in the
 middle is not an HTTPD message. RAKF reports a login of an unknown user ID,
