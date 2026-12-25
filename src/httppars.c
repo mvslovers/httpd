@@ -3,6 +3,7 @@
 ** Transitions to next state as needed.
 */
 #include "httpd.h"
+#include "httpform.h"
 
 /* cap on the combined query + POST parameter count (memory-exhaustion DoS):
    each parameter allocates an HTTPV and grows the env array */
@@ -209,7 +210,7 @@ postdata:
     // wtof("%s: HTTP_CONTENT-TYPE=\"%s\"", __func__, p);
 
     /* if not form data then leav it alone */
-    if (http_cmp(p, "application/x-www-form-urlencoded")!=0) goto postother;
+    if (!httpform(p)) goto postother;
 
     /* retrieve the form data and decode into "POST_..." variables.  Read at
        most the declared Content-Length so we never slurp bytes belonging to a
