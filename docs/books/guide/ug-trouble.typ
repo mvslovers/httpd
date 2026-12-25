@@ -272,8 +272,8 @@ common ones.
       (@ug-trouble-nomember).],
     [#cmd("HTTPD023E")], [The value of #cmd("PORT") is not a number from 1 to
       65535. The server keeps the earlier value or the default.],
-    [#cmd("HTTPD026W")], [A line is not a comment and has no equals sign. The
-      server skips it.],
+    [#cmd("HTTPD026W")], [A line is not blank, is not a comment and has no equals
+      sign. The server skips it.],
     [#cmd("HTTPD029W")], [The keyword is not known. The server skips the line.
       A typing error in a keyword gives this message.],
     [#cmd("HTTPD026E"), #cmd("HTTPD032E")], [The idle time or the maximum age

@@ -224,14 +224,24 @@ The server reads a body only for a POST. It handles the body this way.
   #cmd("Content-Length") bytes. If this read fails, the server closes the
   connection without a response.
 
-The server translates the body from ASCII to EBCDIC. If the content type is
-#cmd("application/x-www-form-urlencoded"), it sets #cmd("POST_STRING") to the
-body, and it sets one #cmd("POST_") variable for each field. The values are
-decoded as described in @ref-http-url. For any other content type, it sets
-only #cmd("POST_STRING"). The comparison covers the whole value, in any case.
-A value with a parameter, such as
-#cmd("application/x-www-form-urlencoded; charset=UTF-8"), is therefore "any
-other content type": the server sets #cmd("POST_STRING") and splits no fields.
+#idx("Content-Type", "form body")#idx("charset")
+The server translates the body from ASCII to EBCDIC. If the media type in
+#cmd("Content-Type") is #cmd("application/x-www-form-urlencoded"), it sets
+#cmd("POST_STRING") to the body, and it sets one #cmd("POST_") variable for
+each field. The values are decoded as described in @ref-http-url. For any other
+media type, it sets only #cmd("POST_STRING").
+
+The media type is compared in any case. Parameters may follow it after a
+semicolon, as in #cmd("application/x-www-form-urlencoded; charset=UTF-8").
+Blanks and tabs may stand in front of the semicolon. The server does not
+evaluate the parameters: a #cmd("charset") does not change how it translates
+the body. A longer media type that only starts with the same characters, such
+as #cmd("application/x-www-form-urlencodedx"), is not a form.
+
+#note[Before HTTPD 4.6.0 the whole value of the header was compared. A form
+with a parameter gave #cmd("POST_STRING") and no fields, and so a login at
+#cmd("/login") with such a header failed.]
+
 If the request has a body but no #cmd("Content-Type") header, the server does
 not read the body and sets nothing.
 
@@ -761,8 +771,7 @@ of the closing marker. A line can hold several directives.
   #table(columns: (2.6in, 1fr),
     [Directive], [Effect],
     [#cmd("<!--#echo var=\"X\" -->")], [Inserts the value of the request
-      variable X. If there is none, the server looks for an environment variable
-      of its own, of that name (see below). If there is neither, it inserts the
+      variable X. If the request has no variable of that name, it inserts the
       comment #cmd("<!-- Oops: we didn't find var=\"X\" -->").],
     [#cmd("<!--#include virtual=\"path\" -->")], [Inserts the file. The form
       with #cmd("file=") is the same.],
@@ -773,20 +782,14 @@ of the closing marker. A line can hold several directives.
 ]
 
 #idx("server-side includes", "server environment")
-The name in an #cmd("echo") directive is looked up in two places, in this order.
-First the server looks at the request variables (@ref-api-env). If the request
-has no variable of that name, the server looks at its own environment, the one
-that the server task runs with, and inserts the variable of that name from it.
-So a page can print a single variable of the server environment by name. The
-name comes from the page, never from the request: a client cannot choose it and
-cannot make the server read any other variable. The directive can therefore be
-used only by someone who can put a page into the document root. A client cannot
-do it. The directive #cmd("printenv") never reads the server environment.
+The directives #cmd("echo") and #cmd("printenv") read the request variables only
+(@ref-api-env). Neither reads the environment of the server task.
 
-#note[The server drops the second look in HTTPD 4.6.0 (httpd#421). From that
-version #cmd("echo") reads the request variables only, and a variable that is
-not among them gives the #cmd("Oops") comment. A page that prints a variable of
-the server environment must not rely on this.]
+#note[Before HTTPD 4.6.0, #cmd("echo") also read the environment of the server:
+for a name that the request did not have, it inserted the server variable of
+that name. From HTTPD 4.6.0 such a place in a page gets the #cmd("Oops")
+comment. Check your pages for #cmd("echo") directives that name a variable of
+the server environment.]
 
 #idx("server-side includes", "escaping")
 The server writes every value that #cmd("echo") inserts, and every name and
