@@ -756,6 +756,17 @@ to a client that has no credential. A route with #cmd("AUTH=NONE") passes the
 request without a credential. All functions in this group accept a client
 without a credential.
 
+#idx("login", "bound to the address")
+A session token is bound to the address of the client that it was issued to.
+From HTTPD 4.6.0 a token that comes from another address gives no credential,
+on every route. Unless a later source gives a credential (@ref-route), the
+request has none: #cmd("http_get_userid"), #cmd("http_get_acee") and
+#cmd("http_get_password") return NULL, #cmd("http_get_token") returns 0,
+#cmd("http_check_auth") returns -1, #cmd("http_logout") returns -1 and ends no
+session, and #cmd("http_new_session") returns #cmd("HTTP_SESSION_NONE").
+Before HTTPD 4.6.0, on a route that asks for no login, these functions work
+with the user of the token.
+
 #deflist(width: 1.35in,
   [#cmd("http_get_userid")], [Copies the userid of the client into #cmd("out") and returns #cmd("out"). A userid has at most 8 characters, so a buffer of 9 bytes holds it; in a smaller buffer the userid is cut. The function returns NULL, with an empty string in #cmd("out"), if the client has no credential. It returns NULL if #cmd("out") is NULL or #cmd("outlen") is 0.],
   [#cmd("http_get_acee")], [Returns the ACEE of the client, or NULL. A module that calls the RACF routines itself with this ACEE sees the raw SAF code. An unprotected resource then answers 4, not 0. Use #cmd("http_check_auth") unless you need the difference.],

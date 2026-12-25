@@ -224,9 +224,23 @@ If neither cookie gives a user, HTTPD reads the #cmd("Authorization") header.
 A Bearer header ends the search, also when its token is not valid. A header
 that is neither Bearer nor Basic gives no user.
 
+#idx("login", "bound to the address")
 The login is bound to the address of the client. A user that logged in from
-another address does not count. Every route accepts every source, whatever its
-mode. The mode only says what HTTPD sends to a client that has no login.
+another address does not count. From HTTPD 4.6.0 a session token that comes
+from another address is no token on any route: HTTPD goes on with the next
+source, and a Bearer header still ends the search. Before HTTPD 4.6.0 only a
+route that asks for a login refuses such a token.
+
+A refused token does not end the login that it belongs to.
+
+#note[*A defect* (httpd\#521): In HTTPD 4.6.0 a token from another address is
+refused, but it still counts as use of its login. The idle time of
+#cmd("SESSION_TIMEOUT") starts again, so such requests can keep an idle login
+alive. The limit of #cmd("SESSION_MAXAGE") does not move: unless it is 0, the
+login still ends when it is reached.]
+
+Every route accepts every source, whatever its mode. The mode only says what
+HTTPD sends to a client that has no login.
 
 === What Each Mode Answers
 

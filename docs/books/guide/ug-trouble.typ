@@ -515,7 +515,8 @@ So the status line cannot tell the three apart. These are the causes to check.
 - *The client has another address.* The login is bound to the address of the
   client. A user that logged in from another address does not count. A client
   behind a proxy or a gateway that changes the address between two requests
-  loses its login.
+  loses its login. From HTTPD 4.6.0 this also holds on a public route: a module
+  there sees no user for such a token.
 - *The login has ended.* HTTPD drops a login that is idle for
   #cmd("SESSION_TIMEOUT") minutes (default 30), and one that is older than
   #cmd("SESSION_MAXAGE") minutes (default 480). A client that sends user and
