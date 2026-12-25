@@ -6,6 +6,19 @@
 #include "httpd.h"
 
 /*
+** scrub() - overwrite a password buffer that is about to go out of scope.  A
+** compiler may drop a memset() there; stores through a volatile pointer are
+** observable, so they stay.
+*/
+static void
+scrub(void *buf, size_t len)
+{
+	volatile unsigned char *p = buf;
+
+	while (len--) *p++ = 0;
+}
+
+/*
 ** maxage_secs() - the configured hard credential max-age in seconds, 0 when
 ** it is switched off (#118).  Parmlib carries it in minutes.
 */
@@ -95,7 +108,7 @@ http_resolve_credential(HTTPC *httpc)
 					                         maxage_secs(httpc->httpd));
 				}
 			}
-			memset(creds, 0, sizeof(creds));   /* scrub the password */
+			scrub(creds, sizeof(creds));       /* the password */
 		}
 	}
 }
