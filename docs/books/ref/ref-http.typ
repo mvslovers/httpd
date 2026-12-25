@@ -398,8 +398,7 @@ phrases of these 26 codes only.
   )
 ]
 
-For any other code, the server writes message HTTPD909E, #cmd("UNSUPPORTED HTTP
-STATUS") followed by the code and #cmd("REQUESTED, SENT 500"), and it sends a
+For any other code, the server writes message HTTPD909E, #cmd("UNSUPPORTED HTTP STATUS") followed by the code and #cmd("REQUESTED, SENT 500"), and it sends a
 500 instead.
 
 == Response Headers <ref-http-hdr>
@@ -812,8 +811,7 @@ Includes can be nested up to 10 levels. Below that level the server writes
 the include. An include of a file that does not exist, or of a file whose name
 is too long (@ref-http-path), gets
 #cmd("<!-- Oops: we didn't find \"path\" -->"), and an include of a file with a
-binary MIME type gets a comment that starts with #cmd("<!-- Oops: we can't
-include a binary file"). The comment that the server writes in place of a
+binary MIME type gets a comment that starts with #cmd("<!-- Oops: we can't include a binary file"). The comment that the server writes in place of a
 directive is limited to 4095 characters. A value that #cmd("echo") or
 #cmd("printenv") writes is not cut at that limit. A read error in an included
 file ends the response as it does in the page itself (@ref-http-stall). The

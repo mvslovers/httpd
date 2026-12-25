@@ -679,8 +679,7 @@ storage fails, #cmd("HTTPD906W") tells you. The module chapter says more about
 what a module has to do for itself (@ug-module-abend).
 
 *The server code abends.* If the abend is in the code of the server and not in
-a module, the worker writes #cmd("HTTPD062E ABEND code IN WORKER(..)
-CLIENT(..) SOCKET(n)"), closes the client, and goes on with the next request.
+a module, the worker writes #cmd("HTTPD062E ABEND code IN WORKER(..) CLIENT(..) SOCKET(n)"), closes the client, and goes on with the next request.
 If the worker cannot recover at all, the message is #cmd("HTTPD063E"), which
 says that there is no recovery and the client is dropped.
 
@@ -708,7 +707,7 @@ Records".
 The level is one of NONE (the default), ERROR (a record for each request with a
 status of 400 or more), AUTH (the requests with a status of 401 or 403, and the
 other errors) and ALL (every request and every connection). The default type is
-243. The Parmlib keyword #cmd("SMF") sets the level at the start, and
+243\. The Parmlib keyword #cmd("SMF") sets the level at the start, and
 #cmd("SET STATS") sets it while the server runs. A level that you set with the
 command lasts until the server stops. The member does not change, so the next
 start uses the level of the member.

@@ -157,7 +157,7 @@ On the measured system, the job log says this.
 #screen(raw(read("../ex/ug-remove/uclin-joblog.txt")))
 
 The #cmd("UCLIN") step ends with return code 8 and the #cmd("LIST") step with
-4. Both are the expected result on this system. The system held #cmd("THTP440"),
+4\. Both are the expected result on this system. The system held #cmd("THTP440"),
 #cmd("THTP430") and the mark of #cmd("THTP420"), but it had never seen
 #cmd("THTP410") or #cmd("THTP400"). The next screen counts the messages in the
 SMP output of the #cmd("UCLIN") step.
@@ -372,7 +372,7 @@ with its five modules, and the marks of #cmd("THTP440") and #cmd("THTP430"). It
 had been brought there by installing the 4.4.0 package and then the 4.5.0
 package. It held no entry for #cmd("THTP451"), #cmd("THTP420"),
 #cmd("THTP410") or #cmd("THTP400"). The #cmd("UCLIN") step ended with return code
-8. 31 statements ended with #cmd("HMA2550"), and 18 ended with #cmd("HMA2532")
+8\. 31 statements ended with #cmd("HMA2550"), and 18 ended with #cmd("HMA2532")
 and #cmd("HMA2560"), nine in each zone: the five
 #cmd("DEL SYSMOD(THTP451) MOD(...)") blocks, #cmd("DEL SYSMOD(THTP451)"), and
 the blocks for #cmd("THTP420"), #cmd("THTP410") and #cmd("THTP400"). There was no

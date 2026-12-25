@@ -516,8 +516,7 @@ the level of RAKF. RAKF 2.0.0 (MVS/CE) gives the return code 8, so every user
 gets the 403 and HTTPD writes no #cmd("HTTPD425W"). RAKF 1.2.x (measured on TK5)
 gives the return code 4, so the class looks like a missing profile.
 HTTPD therefore asks once for each route with #cmd("RES=") at the start. For a
-route without a profile it writes #cmd("HTTPD425W NO PROFILE FOR
-class:resource -- path NOT GATED"). The route still works, and every user who
+route without a profile it writes #cmd("HTTPD425W NO PROFILE FOR class:resource -- path NOT GATED"). The route still works, and every user who
 is logged in passes. Look for #cmd("HTTPD425W") after each change. The probe
 is not made for #cmd("AUTH=NONE") routes. To make such a route refuse instead,
 set #cmd("RES_NOPROFILE=DENY") (@ug-security-noprofile).]
@@ -656,8 +655,7 @@ message is about the security product and not about a login:
   )
 ]
 
-A logout without a login answers #cmd("You are not logged in. No logout
-performed."), and the console stays quiet. From HTTPD 4.6.0 a #cmd("/logout")
+A logout without a login answers #cmd("You are not logged in. No logout performed."), and the console stays quiet. From HTTPD 4.6.0 a #cmd("/logout")
 with a token from another address gets the same answer, and the login does not
 end.
 

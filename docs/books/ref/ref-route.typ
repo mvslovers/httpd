@@ -276,10 +276,8 @@ same way, for the methods GET, HEAD, PUT, POST and DELETE.
       a login attempt: the fields #cmd("userid") and #cmd("password") of the
       body are the user. A request with another method gets status 200 and a
       text that says #cmd("Invalid REQUEST_METHOD").],
-    [#cmd("BASIC")], [Status 401 with the headers #cmd("WWW-Authenticate: Basic
-      realm=\"name\""), #cmd("Cache-Control: no-store") and
-      #cmd("Content-Type: text/plain"). The body is the line #cmd("401
-      Unauthorized"). The name is the value of #cmd("REALM") (@ref-prm). If the
+    [#cmd("BASIC")], [Status 401 with the headers #cmd("WWW-Authenticate: Basic realm=\"name\""), #cmd("Cache-Control: no-store") and
+      #cmd("Content-Type: text/plain"). The body is the line #cmd("401 Unauthorized"). The name is the value of #cmd("REALM") (@ref-prm). If the
       request has the header #cmd("X-CSRF-ZOSMF-HEADER"), whatever its value,
       HTTPD leaves out the #cmd("WWW-Authenticate") header.],
     [#cmd("TOKEN")], [The same as #cmd("BASIC"), but HTTPD never sends the

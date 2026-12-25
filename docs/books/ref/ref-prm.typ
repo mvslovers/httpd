@@ -286,12 +286,10 @@ The rules of #cmd("RES_NOPROFILE"):
 #tab(caption: [Keywords of the routes and of the modules])[
   #table(columns: (1.55in, 0.8in, 1fr),
     [Keyword], [Default], [Rules],
-    [#cmd("MOD")], [none], [A route to a program: #cmd("MOD=program pattern
-      AUTH=mode RES=class:resource"). Each line adds one route. The whole syntax
+    [#cmd("MOD")], [none], [A route to a program: #cmd("MOD=program pattern AUTH=mode RES=class:resource"). Each line adds one route. The whole syntax
       is in @ref-route.],
     [#cmd("LOC")], [none], [A route without a program, for a path that HTTPD
-      serves as a static file but with a login: #cmd("LOC=pattern AUTH=mode
-      RES=class:resource"). See @ref-route.],
+      serves as a static file but with a login: #cmd("LOC=pattern AUTH=mode RES=class:resource"). See @ref-route.],
     [#cmd("RESIDENT")], [YES], [#cmd("YES") or #cmd("NO"), in any case. Text
       after the first blank is ignored. With #cmd("YES") HTTPD holds each module
       of a #cmd("MOD") route from the start to the end, so a request does not

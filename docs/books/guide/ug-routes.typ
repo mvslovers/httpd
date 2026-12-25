@@ -329,8 +329,7 @@ starts. The failure comes with the first request:
 
 #screen(raw(read("../ex/ug-routes/nosuch-module-request.txt")))
 
-The client gets the status 503 and the text #cmd("External program NOSUCH was
-not found"). The console shows the system message #cmd("IEA703I 806- 4") and,
+The client gets the status 503 and the text #cmd("External program NOSUCH was not found"). The console shows the system message #cmd("IEA703I 806- 4") and,
 after it, #cmd("HTTPD908E") (the last two lines of the start capture above).
 The completion code S806 means that the system found the module neither in the
 #cmd("STEPLIB") nor in the link list. If you see this, check the name in the

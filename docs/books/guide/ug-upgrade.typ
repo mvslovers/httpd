@@ -713,8 +713,7 @@ upgrade.
       #cmd("HTTPD.HTTPLOAD") not found.], [The job ran before: the staging
       library is gone. Nothing was accepted twice. Check the list
       (@ug-upgrade-accept).],
-    [The accept job: #cmd("ACCEPT") ends with 12 and #cmd("HMA4012 ... NOT FOUND
-      ON SMPPTS LIBRARY").], [A #cmd("REJECT") of the new level ran between the
+    [The accept job: #cmd("ACCEPT") ends with 12 and #cmd("HMA4012 ... NOT FOUND ON SMPPTS LIBRARY").], [A #cmd("REJECT") of the new level ran between the
       two jobs. #cmd("REJECT") is not refused there, and it deletes the received
       SYSMOD (@ug-remove-applied). Do not submit it.],
     [#cmd("RESTORE") of the new level ends with 12 and #cmd("HMA2452").], [SMP

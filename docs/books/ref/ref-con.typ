@@ -230,7 +230,7 @@ The next screen shows a server with three idle workers.
 length with the prefix #cmd("0x") is hex, and a length with a leading 0 is
 octal. Any other length is decimal. One separator character stands between the address and the length. The comma is
 the one to use. The default is 256 bytes. A length that is 0 or below becomes
-256. A length above 4096 becomes 4096.
+256\. A length above 4096 becomes 4096.
 
 #tab(caption: [The messages of DISPLAY MEMORY])[
   #table(columns: (0.85in, 1fr),
@@ -367,8 +367,7 @@ text. An unknown second word gets only the error:
 
 - *First word not known.* #cmd("HTTPD101E UNKNOWN CONSOLE COMMAND \"word\"")
   with the word as typed, followed by the help text.
-- *Second word not known.* #cmd("HTTPD101E UNKNOWN CONSOLE COMMAND
-  \"DISPLAY word\"") or #cmd("\"SET word\""), without the help text.
+- *Second word not known.* #cmd("HTTPD101E UNKNOWN CONSOLE COMMAND \"DISPLAY word\"") or #cmd("\"SET word\""), without the help text.
 
 This is the help text:
 

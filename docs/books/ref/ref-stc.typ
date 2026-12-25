@@ -146,8 +146,7 @@ shows
 HTTPD908E EXTERNAL PROGRAM REXX failed with U0801 ABEND
 ```)
 
-and the client gets status 503 with the text #cmd("External program REXX failed
-with U0801 ABEND"). The other requests of the server go on. A module that is
+and the client gets status 503 with the text #cmd("External program REXX failed with U0801 ABEND"). The other requests of the server go on. A module that is
 linked against a LIBC/370 older than 1.0.3 does not ask for the stack with a
 condition and abends #cmd("S80A") instead, from inside the system.
 #cmd("HTTPD904E") and #cmd("HTTPD999E") are the same shortage in the storage of
@@ -510,8 +509,7 @@ which resource a request is checked against, with the keyword #cmd("RES=")
       after the logon of the task and in the same supervisor state. A product
       that checks refuses it, and RAKF writes #cmd("RAKF0004"). If the
       product returns an ACEE, it accepts any user id. The server then
-      writes #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS
-      REFUSED") and refuses every logon of a client (below). There is no test
+      writes #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED") and refuses every logon of a client (below). There is no test
       when #cmd("HTTPD003W") skipped the logon of the task, and none later. The
       user id #cmd("HTTPPRB") is reserved.],
     [Logon of a client, RACINIT with user id and password], [A route with
