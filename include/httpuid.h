@@ -18,9 +18,22 @@
 
 #include "libufs.h"
 
+/* The ACEE a request may act as: the one its credential carries when the
+** credential was issued to the address the request comes from (the binding
+** auth_gate() holds a protected route to), else NULL -- nobody.  A token
+** presented from another address is no login for this request, and must not
+** be one for the files it reads either.
+**   acee         the ACEE of the credential, NULL for none
+**   acee_addr    the client address the credential is bound to
+**   client_addr  the client address of the request */
+void *httpuid_acee(void *acee, unsigned acee_addr,
+                   unsigned client_addr)                        asm("HTTPUIDA");
+
 /* Make the session nobody (65534, no user id, no group).  Returns the UFSD
 ** return code, 0 on success.  On success the session's ACEE note is NULL.
-** On a failure the identity is not known: the caller discards the session. */
+** On a failure the identity is not known and the note says so (neither NULL
+** nor an ACEE): the next call for any identity tells UFSD again, and the
+** caller does not use the session until one succeeds or discards it. */
 int httpuid_nobody(UFS *ufs)                                 asm("HTTPUIDN");
 
 /* Make the session act for the user the request was authenticated as.
@@ -29,7 +42,8 @@ int httpuid_nobody(UFS *ufs)                                 asm("HTTPUIDN");
 **   group   its group name or NULL
 ** A NULL acee or an empty user id is nobody.  A session that is already set
 ** for this acee is not set again (no call to UFSD).  Returns the UFSD return
-** code, 0 on success; on a failure the identity is not known. */
+** code, 0 on success; on a failure the identity is not known and the note
+** says so, as for httpuid_nobody(). */
 int httpuid_begin(UFS *ufs, void *acee, const char *user,
                   const char *group)                            asm("HTTPUIDB");
 
