@@ -1,5 +1,6 @@
 /* TSTPATH.C
-** Tests for static paths that do not fit UFS_PATH_MAX -- issue #501.
+** Tests for static paths that do not fit UFS_PATH_MAX -- issue #501 -- and for
+** which name httpget() opens for a path ending in "/".
 **
 ** docroot + request path used to be cut at 255 characters, and whatever the
 ** cut name named was served.  A path of 256 or more must be refused instead;
@@ -9,7 +10,8 @@
 **
 ** The real sources are included below with httpd.h replaced by the few
 ** declarations they need, and UFS replaced by a list of file names that takes
-** paths of up to 255 characters.  Host only (mvs = false in mbt.toml).
+** paths of up to 255 characters and, as UFSD does, ignores a trailing "/".
+** Host only (mvs = false in mbt.toml).
 */
 #include <stdio.h>
 #include <stdlib.h>
@@ -48,6 +50,14 @@ typedef struct httpm {
     const char  *type;
     int         binary;
 } HTTPM;
+
+#define HTTP_AUTH_NONE      0
+#define HTTP_AUTH_BASIC     2
+
+typedef struct httproute {
+    const char      *pattern;           /* a name, or a prefix ending "*" */
+    unsigned char   auth;
+} HTTPROUTE;
 
 typedef struct httpv {
     char        *value;
@@ -109,11 +119,14 @@ add_file(const char *name, const char *data)
 static int
 find_file(const char *path)
 {
-    int n;
+    int     n;
+    size_t  len = strlen(path);
 
-    if (strlen(path) >= UFS_PATH_MAX) return -1;    /* as libufs does */
+    if (len >= UFS_PATH_MAX) return -1;             /* as libufs does */
+    while (len > 1 && path[len - 1] == '/') len--;  /* as UFSD does */
     for (n = 0; n < nfiles; n++) {
-        if (strcmp(files[n].name, path) == 0) return n;
+        if (strlen(files[n].name) == len &&
+            strncmp(files[n].name, path, len) == 0) return n;
     }
     return -1;
 }
@@ -185,6 +198,33 @@ ufs_fclose(UFSFILE **fp)
 }
 
 /* ---- the server functions the three sources call ----------------------- */
+
+static HTTPROUTE    routes[4];
+static int          nroutes;
+
+static void
+add_route(const char *pattern, unsigned char auth)
+{
+    routes[nroutes].pattern = pattern;
+    routes[nroutes].auth    = auth;
+    nroutes++;
+}
+
+static HTTPROUTE *
+http_find_route(HTTPD *unused, const char *path)
+{
+    int n;
+
+    (void)unused;
+    for (n = 0; n < nroutes; n++) {
+        const char  *pat = routes[n].pattern;
+        size_t      len  = strlen(pat);
+
+        if (pat[len - 1] == '*' ? strncmp(path, pat, len - 1) == 0
+                                : strcmp(path, pat) == 0) return &routes[n];
+    }
+    return NULL;
+}
 
 static int      status;                 /* 200, 404, 0 = none */
 static char     out[8192];
@@ -295,6 +335,7 @@ reset(const char *docroot)
     httpc.state = CSTATE_GET;
     strcpy(httpd.docroot, docroot);
     nfiles      = 0;
+    nroutes     = 0;
     fopen_calls = 0;
     status      = 0;
     outlen      = 0;
@@ -397,6 +438,72 @@ directory(const char *name, size_t full, int want)
     CHECK_EQ(status, want, msg);
 }
 
+/* "name/" names a directory: the file of that name is not opened for it */
+static void
+trailing_slash(void)
+{
+    reset("/www");
+    add_file("/www/hello.txt", "hello");
+    get("/hello.txt/");
+    CHECK_EQ(status, 404, "GET: a file name with a slash is not found");
+    CHECK(httpc.ufp == NULL, "GET: a file name with a slash opens nothing");
+    CHECK_EQ(fopen_calls, 2, "GET: only the two index files are tried");
+
+    reset("/www");
+    httpc.state = CSTATE_HEAD;
+    add_file("/www/hello.txt", "hello");
+    get("/hello.txt/");
+    CHECK_EQ(status, 404, "HEAD: a file name with a slash is not found");
+}
+
+/* GET "/g/" with the two index files present as given; data is the content
+   of the file that must be open, NULL for none */
+static void
+get_index(int have_index, int have_default, const char *data,
+          const char *msg)
+{
+    if (have_index)   add_file("/www/g/index.html", "index");
+    if (have_default) add_file("/www/g/default.html", "default");
+    get("/g/");
+    CHECK_EQ(status, data ? 200 : 404, msg);
+    if (data) {
+        CHECK(httpc.ufp != NULL && strcmp(httpc.ufp->data, data) == 0, msg);
+    }
+    else {
+        CHECK(httpc.ufp == NULL, msg);
+    }
+}
+
+/* an index file under a route of its own */
+static void
+index_route(void)
+{
+    reset("/www");
+    add_route("/g/index.html", HTTP_AUTH_BASIC);
+    get_index(1, 0, NULL, "index file of another route is not served");
+
+    reset("/www");
+    add_route("/g/index.html", HTTP_AUTH_BASIC);
+    get_index(1, 1, "default", "the next index file is served instead");
+
+    reset("/www");
+    add_route("/g/default.html", HTTP_AUTH_BASIC);
+    get_index(0, 1, NULL, "default.html of another route is not served");
+
+    reset("/www");
+    add_route("/g/index.html", HTTP_AUTH_BASIC);
+    add_route("/g/*", HTTP_AUTH_BASIC);
+    get_index(1, 0, NULL, "its own route differs from the directory's");
+
+    reset("/www");
+    add_route("/g/*", HTTP_AUTH_BASIC);
+    get_index(1, 0, "index", "one route for directory and index file");
+
+    reset("/www");
+    add_route("/g/index.html", HTTP_AUTH_NONE);
+    get_index(1, 0, "index", "a public route of its own");
+}
+
 /* serve a page that includes path; the result is in out[] */
 static void
 include(const char *path)
@@ -427,6 +534,9 @@ main(void)
     directory("index.html", 256, 404);
     directory("default.html", 255, 200);
     directory("default.html", 256, 404);
+
+    trailing_slash();
+    index_route();
 
     reset("/www");
     mkpath(path, 251, ".txt");
