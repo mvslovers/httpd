@@ -526,7 +526,7 @@ buffer; the logical record length and the block size; the file position; the
 buffer address (a link opens it) with the pointers into it; the flags, which
 are decoded as #cmd("DYNAMIC"), #cmd("OPEN"), #cmd("READ"), #cmd("WRITE"),
 #cmd("APPEND"), #cmd("BINARY"), #cmd("RECORD"), #cmd("BSAM"), #cmd("TERM"),
-#cmd("ERROR") and #cmd("EOF"); the record format, which is decoded (fixed,
+#cmd("ERROR") and #cmd("EOF")\; the record format, which is decoded (fixed,
 variable or undefined, and the attributes blocked, spanned, ASA, machine
 control, key length); the DD name, the member, the data set name and the mode.
 

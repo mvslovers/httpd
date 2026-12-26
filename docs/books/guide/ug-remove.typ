@@ -35,7 +35,7 @@ measured on release 4.4.0 (the FMID #cmd("THTP440")) on a TK5 system. The FMID
 of a release is #cmd("THTP") and the three digits of its version. HTTPD 4.5.0 is
 #cmd("THTP450"), and it deletes #cmd("THTP440"). HTTPD 4.5.1 is
 #cmd("THTP451"), and it deletes #cmd("THTP450"). HTTPD 4.6.0 is
-#cmd("THTP460"), and it deletes #cmd("THTP451") and #cmd("THTP450"); the rule
+#cmd("THTP460"), and it deletes #cmd("THTP451") and #cmd("THTP450")\; the rule
 is in the _HTTPD Reference_, in "The Started Task and the Package", section
 "The FMID". The job in this chapter is the 4.4.0 job. @ug-remove-45 tells what
 changes for 4.5.0, @ug-remove-451 what changes for 4.5.1 and @ug-remove-46 what
