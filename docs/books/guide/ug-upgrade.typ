@@ -246,7 +246,7 @@ log, with the time of each step:
 
 The job has six steps. The step #cmd("APPLY") ends with 0004. That is the normal
 result of an upgrade. The next paragraphs say why. Every other step ends with
-0000.
+0000\.
 
 *DELOLD.* The step makes the two RECEIVE targets absent. One of them is a data
 set of the previous run, so the capture looks different from the installation:

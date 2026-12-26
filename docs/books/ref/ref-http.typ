@@ -622,7 +622,7 @@ The server joins the document root and the path. It applies these rules.
   never the name without the slash. So the path of a file with a slash behind
   it gets a 404. The limit of 251 characters holds for each of the two names.
 - If the path names a directory and does not end in a slash, the answer is a
-  404.
+  404\.
 
 #screen(raw(read("../ex/ug-static/dir-index.txt")))
 

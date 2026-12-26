@@ -145,7 +145,7 @@ sign), the name of the field, a description, and the contents.
 
 The pages use the status 200 and the type #cmd("text/html"). A problem such as
 a missing address is reported in the text of the page, still with the status
-200.
+200\.
 
 ==== Target HTTPD <ref-dm-dsrv-httpd>
 
@@ -154,7 +154,7 @@ table that follows has one row for every field of the control block, in order of
 offset. The fields are these.
 
 #tab(caption: [The fields shown for target HTTPD])[
-  #table(columns: (1.5in, 1fr),
+  #table(columns: (1.75in, 1fr),
     [Field], [Contents],
     [#cmd("eye")], [The eye catcher of the block.],
     [#cmd("httpx")], [The address of the function vector (@ref-api-vector). A
