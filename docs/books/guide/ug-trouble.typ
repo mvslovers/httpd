@@ -648,9 +648,13 @@ logon fails, the server writes #cmd("HTTPD004W") and keeps the identity that the
 task inherited. A cause is that the user id is not defined. With #cmd("RC=8")
 on RAKF 1.2.x (TK5 before Update 6), from HTTPD 4.6.0, the cause can also be a
 user table that is
-missing or invalid (@ug-trouble-open). The server goes on,
-and that is the danger: on a standard RAKF profile set the inherited account
-holds ALTER authority on every data set of the system. Define the user id and
+missing or invalid (@ug-trouble-open). The server goes on under the inherited
+identity, and that can be dangerous. With RAKF 1.2.x (TK5 before Update 6), and
+with RAKF 2 (MVS/CE, TK5 Update 6) when the user table has no user with the name
+of the procedure, this is the account STC/STCGROUP. On a standard RAKF profile
+set it holds ALTER authority on every data set of the system. When RAKF 2 has a
+user with the name of the procedure, the task keeps that user. On TK5 Update 6
+this is the user #cmd("HTTPD"). Define the user id and
 the group, then restart. #cmd("HTTPD003W") says that the server
 could not enter supervisor state and so skipped the logon. "The Identity of the
 Task" in "The Started Task and the Package" in the _HTTPD Reference_ has the

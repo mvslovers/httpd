@@ -478,8 +478,11 @@ The logon works in this order:
   )
 ]
 
-A failed logon is a warning and does not stop the start. The inherited identity
-is the more powerful one, so the warning needs action: define the user id.
+A failed logon is a warning and does not stop the start. The task then does not
+run under the user that you named, so the warning needs action: define the user
+id. An inherited STC/STCGROUP, as with RAKF 1.2.x (TK5 before Update 6), has far
+more authority than the server needs. On TK5 Update 6 the task of the procedure
+#cmd("HTTPD") inherits the user #cmd("HTTPD") instead.
 
 The new ACEE is not freed while the server runs. The server also keeps the old
 ACEE and does not release it. When the logon fails, the task would otherwise be
