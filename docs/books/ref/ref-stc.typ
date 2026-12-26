@@ -121,7 +121,9 @@ C stack of the module, from the region, for as long as the module runs.
       is the default of the C runtime (#cmd("@@CRT0") of LIBC/370). A module
       that sets #cmd("__stklen") gets that size (@ref-api-start).],
     [C stack of a module with its own #cmd("__stklen")], [The value plus 48
-      bytes. mvsMF sets 64 KB, so a request of mvsMF takes 65,584 bytes.],
+      bytes. mvsMF sets 64 KB, so a request of mvsMF takes 65,584 bytes.
+      HTTPREXX 1.0.0 sets 32 KB, so a request of HTTPREXX takes 32,816
+      bytes.],
     [Stack of a worker thread], [64 KB, once per worker thread.],
     [Stack of the socket thread], [32 KB, once.],
     [Resident copy of a module], [The size of the load module, once per module
@@ -136,7 +138,9 @@ that is 9 times 262,328 = 2,360,952 bytes, plus 9 times 64 KB for the worker
 threads. The stack is one contiguous block, so the free storage of the region
 has to be whole enough to hold it and not only large enough in sum. Each step
 of #cmd("MAXTASK") costs at least one more worker stack and one more module
-stack, before the working storage of the module itself.
+stack, before the working storage of the module itself. The interpreter, the
+script and the output of a REXX request also need storage, which the sizes of
+the table do not include.
 
 If the request cannot get its stack, the module does not start. The console
 shows
@@ -154,8 +158,9 @@ the server itself.
 
 #idx("MAXTASK", "and REGION")
 Only a measurement shows the size that a site needs. This one was made against
-a release candidate of 4.4.0: 60 requests to REXX pages, 9 at a time. The
-table gives the failed requests of the 60, one entry per run.
+a release candidate of 4.4.0: 60 requests to REXX pages, 9 at a time, with a
+build of HTTPREXX that had the default stack. The table gives the failed
+requests of the 60, one entry per run.
 
 #tab(caption: [A measurement of parallel module requests])[
   #table(columns: (2.6in, 1fr),
@@ -169,12 +174,14 @@ table gives the failed requests of the 60, one entry per run.
 
 A mixed load of 6 requests at a time across all module types was clean in every
 set-up. The sample is small and the runs are not independent. It shows an order
-of magnitude and not a threshold. It was not run with Lua requests. Three rules
-follow from it.
+of magnitude and not a threshold. It was not run with Lua requests, and not
+with HTTPREXX 1.0.0, which asks for much less stack. Three rules follow.
 
-- For many parallel REXX or Lua requests, set #cmd("REGION=16M") in the
-  procedure before you raise #cmd("MAXTASK"). 16M is the largest value that was
-  tried. If it is not enough, lower #cmd("MAXTASK") and do not raise it.
+- For many parallel requests of modules with the default stack, such as
+  HTTPLUA, set #cmd("REGION=16M") in the procedure before you raise
+  #cmd("MAXTASK"). Do the same if REXX requests fail for lack of a stack. 16M
+  is the largest value that was tried. If it is not enough, lower
+  #cmd("MAXTASK") and do not raise it.
 - Raise #cmd("MAXTASK") only together with the region.
 - Do not use #cmd("RESIDENT=NO") as the cure. It brings back the fetch of the
   module on every request.
