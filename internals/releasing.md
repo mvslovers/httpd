@@ -44,3 +44,29 @@ separate accept job, `httpd-<version>-accept.jcl` (job `HTTPDACC`: `GUARD`,
   is.
 - A text that describes a job it was not measured with says so and names
   the package it was measured with.
+
+## The DD name of the target library
+
+From 4.7.0 SMP installs `HTTPD.LINKLIB` through the DD name `HTPLINK`
+(`[smp] target_dd`). The releases up to 4.6.0 used the default, `LINKLIB`,
+which the SMPAPP procedures use for `SYS1.LINKLIB` (httpd#555). SMP stores the
+DD name with every module it installs, so the `DELETE` of a 4.6.0 level still
+goes by `LINKLIB`:
+
+```toml
+[smp.predecessor]
+LINKLIB = "HTTPD.LINKLIB"
+```
+
+mbt writes it as a `//HMASMP.LINKLIB` statement ahead of the others into the
+`APPLY CHECK`, `APPLY` and `ACCEPT` steps (mbt 3.2.0 or later). **The table is
+for the move of the DD name only and is removed after it.** It stays as long as
+`delete` names a release installed through `LINKLIB` (4.6.0 or older); the
+release after 4.7.0 deletes `THTP470` and drops it. The DD name itself does not
+change again.
+
+Without the table the upgrade looks successful and is not: measured on MVS/CE
+with stand-in members of the five module names in `SYS1.LINKLIB`, the `APPLY`
+ended RC 04 with the usual `HMA2240` lines and had deleted all five there.
+`HMA2240` names the DD, not the data set, so it is no check. Check the member
+list of the library.
