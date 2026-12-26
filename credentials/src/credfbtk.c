@@ -13,7 +13,7 @@
 
 /* the entry holding this token; the caller holds the array lock */
 static CRED *
-find_token(CRED ***array, CREDTOK *token)
+find_token(CRED ***array, const CREDTOK *token)
 {
 	unsigned	count = array_count(array);
 	unsigned	n;
@@ -23,7 +23,7 @@ find_token(CRED ***array, CREDTOK *token)
 
 		if (!c) continue;
 
-		if (memcmp(&c->token, token, sizeof(CREDTOK))==0) return c;
+		if (memcmp(c->token.c, token->c, sizeof(c->token.c))==0) return c;
 	}
 
 	return NULL;
