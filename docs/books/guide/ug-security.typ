@@ -646,6 +646,43 @@ and it does not change the answer of a profile that exists.
 #cmd("DENY") is not read as #cmd("ALLOW"). It gives #cmd("HTTPD427E") and
 #cmd("HTTPD420E"), and the server does not start (@ug-trouble-policy).
 
+=== What a RES= Route Protects <ug-security-res-scope>
+
+#idx("RES=", "module route")#idx("data set", "protecting")#idx("UFS file", "protecting")
+#idx("DATASET class")
+On a #cmd("MOD") route, #cmd("RES=") protects a service as a whole. HTTPD
+compares the path of the request with the pattern of the route and asks about
+the resource. It does not know which data set or which file the module opens for
+the request.
+
+Use it to say who may use a service: for example the console services of mvsMF
+below #cmd("/zosmf/restconsoles/"), or all of mvsMF below #cmd("/zosmf/"). Do
+not use it to protect one data set or one file. A route whose pattern names a
+data set or a file does not protect that data set or that file.
+
+Protect the object itself:
+
+- *Data sets.* Define a profile in the class #cmd("DATASET"). The data set
+  services of mvsMF 1.4.0 and later ask the security product about the data set
+  themselves before they read or change it or a member of it, on whatever route
+  the request came in. A data set that no profile covers is permitted. The list
+  of data set names is not checked. "Controlling Access to Data Sets" in the
+  _mvsMF User's Guide_ has the access that each request needs.
+- *UFS files with HTTPD 4.7.0 and later.* These levels need UFSD 2.0, which
+  checks the owner, the group and the mode of a file for the user of the
+  request. Set them on the file: a new file has the mode #cmd("rw-r--r--"),
+  which every user may read. This covers the static files and a module that
+  opens files through the session of the server. The file services of mvsMF
+  need a level of mvsMF that is built for UFSD 2.0. "Permissions of Files and
+  Directories" in the _UFSD User's Guide_ has the rules.
+- *UFS files with HTTPD 4.6.* It runs with UFSD 1.5.x, which does not check who
+  reads a file. Nothing replaces that check: do not keep a file there that a
+  user of a file service must not read.
+
+On a #cmd("LOC") route there is no module, and #cmd("RES=") guards what HTTPD
+itself serves below the pattern. It says nothing about another service that opens
+the same file, such as the file services of mvsMF or an FTP server.
+
 == What Needs No Login <ug-security-exempt>
 
 #idx("exempt paths")#idx("public paths")
@@ -730,7 +767,7 @@ HTTPD is a small server. Know the limits before you open it to a network.
   keep the clients on a network that you control.
 - *The check asks for READ only.* One route has one #cmd("RES="), and the
   access is always READ. HTTPD has no separate permission for a method, and
-  no check below the level of a route.
+  no check below the level of a route (@ug-security-res-scope).
 - *Routes match once.* The first route that matches decides. HTTPD does not
   warn when a general route hides a specific one.
 - *A path without a route is public.* There is no default that denies.

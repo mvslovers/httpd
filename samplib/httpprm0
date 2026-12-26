@@ -32,6 +32,8 @@
 # Per-route auth policy -- trailing options on MOD= and LOC=:
 #   AUTH=NONE|FORM|BASIC|TOKEN   RES=class:resource
 #   RES=class:resource     optional RACF/RAKF resource check (READ)
+#                          On a MOD= route it guards a service as a whole,
+#                          not a single data set or file.
 #
 # AUTH= does NOT select which credentials are accepted -- every route accepts
 # all of them (Sec-Token/LtpaToken2 cookie, Bearer, Basic), because they are
