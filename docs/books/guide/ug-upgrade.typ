@@ -168,8 +168,11 @@ The output of this job, on the system before the upgrade:
 
 Read three facts. The line #cmd("LASTUPD = THTP460") under the load module
 #cmd("HTTPD") is the present level: the module in the library comes from that
-FMID. The SYSMOD #cmd("THTP460") has the status #cmd("REC  APP  ACC") and the
-line #cmd("DELETE VER(001) = THTP451   THTP450"), the ids that it deletes. And
+FMID. That does not hold after an install that skipped a release: the line then
+names the new FMID although no module was copied, and the release in the message
+#cmd("HTTPD000I") of the last start is the present level. The SYSMOD
+#cmd("THTP460") has the status #cmd("REC  APP  ACC") and the line
+#cmd("DELETE VER(001) = THTP451   THTP450"), the ids that it deletes. And
 the new SYSMOD #cmd("THTP470") is not known: the answer is the list of selected
 entries that were not found or not eligible, and the step ends with return
 code 04. That is the answer you want before the upgrade.

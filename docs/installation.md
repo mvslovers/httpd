@@ -636,7 +636,8 @@ that has the libraries; see the upgrade note below.
 >
 > **Coming from 4.0.x**, install 4.1.0 first, following
 > [section 12a](#12a-upgrading-from-40x) — that is where this step runs. Then
-> upgrade to 4.2.0, 4.3.0, 4.4.0, 4.5.0 and this release, skipping it each time.
+> upgrade to 4.2.0, 4.3.0, 4.4.0, 4.5.0, 4.6.0 and this release, skipping it each
+> time.
 
 ### A library that SMP does not own
 
