@@ -1,10 +1,10 @@
 /* HTTPGUFS.C
-** Get or create per-client UFS session (lazy init)
+** Get or create the UFS session of the current request (lazy init)
 **
-** The session is the connection's and serves every request of it, so the
-** identity it runs under is set here for each request (issue #507): the user
-** the request was authenticated as, nobody for a request that was not.  A
-** session whose identity cannot be set is not handed out.
+** The session is opened by the first call of a request and given back by
+** http_reset() (issue #514).  The identity it runs under is set here (issue
+** #507): the user the request was authenticated as, nobody for a request that
+** was not.  A session whose identity cannot be set is not handed out.
 */
 #define HTTP_PRIVATE
 #include "httpd.h"
@@ -79,7 +79,7 @@ ufs_gone(HTTPD *httpd)
     if (report) wtof(MSG_UFS_GONE);
 }
 
-/* Open the session of the connection if it has none.  Returns 1 when ufsnew()
+/* Open a session if there is none.  Returns 1 when ufsnew()
    failed; 0 otherwise, also when a new session had to be discarded because it
    could not be made nobody (HTTPD046E): UFSD is there in that case. */
 static int
@@ -123,6 +123,8 @@ open_session(HTTPC *httpc)
     return gone;
 }
 
+/* Not a pure query: without a session this opens one (and may write
+   HTTPD043W or HTTPD046E), and only a failed ufsnew() counts as gone. */
 int
 http_ufs_gone(HTTPC *httpc)
 {

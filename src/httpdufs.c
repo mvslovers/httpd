@@ -1,14 +1,14 @@
 /* HTTPDUFS.C
-** Discard the UFS session of a client (issue #507)
+** Discard the UFS session of a client (issues #507, #514)
 */
 #define HTTP_PRIVATE
 #include "httpd.h"
 
 __asm__("\n&FUNC SETC 'HTTPDUFS'");
 
-/* A session whose identity is not known goes back to UFSD; the next
-   http_get_ufs() of the connection opens a new one.  Also what http_close()
-   does with the session at the end of the connection. */
+/* Give the session back to UFSD; the next http_get_ufs() of the connection
+   opens a new one.  http_reset() does this at the end of every request,
+   http_close() for a connection that ends without that reset. */
 void
 http_drop_ufs(HTTPC *httpc)
 {

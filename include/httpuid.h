@@ -4,9 +4,9 @@
 ** UFSD 2.0 gives a session the identity of its caller; an authorized caller
 ** such as HTTPD is nobody until it says otherwise with ufs_setuser() or
 ** ufs_setids(), and what it says stays on the server until it is changed.
-** The session of a connection is shared by all requests of that connection,
-** so every request starts from the identity this file sets, and the next
-** request of the connection must not find the last one's.
+** A session lasts for one request (issue #514); it is nobody when it is
+** opened and acts for the user of the request from the identity this file
+** sets.
 **
 ** Free of httpd.h so the logic unit-tests on the host as well as on MVS (see
 ** test/tstuid.c).  libufs 2.0 keeps one client-side pointer per session,
