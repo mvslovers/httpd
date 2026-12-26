@@ -452,6 +452,13 @@ rent = false          # mbtcheck.h keeps file-static counters
 mvs = false           # stands in for httpd.h and UFS -> host only
 sources = ["test/tstpath.c", "src/httpgive.c", "src/httpshft.c", "src/httpssi.c", "src/httpesc.c"]
 
+# A parameter named STRING leaves QUERY_STRING / POST_STRING alone (issue
+# #535).  Drives httppars() with a query and a form body.  Host only.
+[test.TSTQSTR]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h and the socket -> host only
+sources = ["test/tstqstr.c"]
+
 # credid_enc()/credid_dec() round-trip + flag survival across a repeat read of a
 # stored CRED (issue #109: http_get_userid() garbage on a cache-hit read).
 # blowfish_encrypt/decrypt are crent370 (MVS) -> MVS-only test (test-mvs); the
