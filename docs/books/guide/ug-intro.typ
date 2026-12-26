@@ -147,7 +147,7 @@ that user to RAKF.
 HTTPD began as a web server by Mike Rayborn for MVS 3.8j, and the last version
 of that line is 3.3. HTTPD 4.0 is a rewrite by Mike Großmann with HTTP/1.1,
 persistent connections and a configuration in Parmlib, and this book
-describes the 4.5 release of that line.
+describes the 4.6 release of that line.
 
 The version of a running server is in message #cmd("HTTPD000I") on the
 console (@ug-first-console).

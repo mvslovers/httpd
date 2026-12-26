@@ -66,7 +66,7 @@ upgrade and remove it. Every configuration keyword, console command,
 interface function, record layout and message in full is the subject of the
 companion volume, the _HTTPD Reference_.
 
-The book describes HTTPD 4.5, as it comes with the release. HTTPREXX and
+The book describes HTTPD 4.6, as it comes with the release. HTTPREXX and
 HTTPLUA, the server modules for REXX Server Pages and for Lua, are projects of
 their own, and their repositories describe them.
 

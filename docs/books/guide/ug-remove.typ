@@ -552,9 +552,10 @@ accept job would have scratched.
 A development build of the source tree is packaged under the FMID of the
 release that the tree is heading for. A build of 4.5.0-dev carries
 #cmd("THTP450"), a build of 4.5.1-dev #cmd("THTP451") and a build of 4.6.0-dev
-#cmd("THTP460"). The job of @ug-remove-46 names all three, so run it as
-printed. A development build under #cmd("THTP451") or #cmd("THTP460") is covered
-by the same blocks as the release of that id, and that was not run.
+#cmd("THTP460"). The job of @ug-remove-46 names all three, so run the job that
+the README of the installation package prints. A development build under
+#cmd("THTP451") or #cmd("THTP460") is covered by the same blocks as the release
+of that id, and that was not run.
 
 A development build of a later release carries a later id, which that job does
 not name. If you installed such a package with SMP, the rest of this section is
