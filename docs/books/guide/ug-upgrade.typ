@@ -43,8 +43,8 @@ Do the tasks in this order:
 #tab(caption: [The tasks of the upgrade])[
   #table(columns: (0.5in, 1fr),
     [Task], [What you do],
-    [1], [Check the level and keep what the upgrade replaces
-      (@ug-upgrade-before).],
+    [1], [Check the level and the server modules, and keep what the upgrade
+      replaces (@ug-upgrade-before).],
     [2], [Send the XMIT files (@ug-upgrade-upload).],
     [3], [Stop HTTPD and UFSD (@ug-upgrade-stop).],
     [4], [Upgrade UFSD to 2.0 and convert the document root disk
@@ -141,8 +141,20 @@ on with this chapter.
 == Before You Start <ug-upgrade-before>
 
 #idx("level")
-Goal: you know the present level, you have the packages you need, and you have
-kept what the upgrade replaces.
+Goal: you know the present level, you know that your server modules can go
+along, you have the packages you need, and you have kept what the upgrade
+replaces.
+
+*The server modules.*
+#idx("HTTPLUA")#idx("HTTPREXX")
+HTTPLUA and HTTPREXX, the server modules for Lua and REXX, read their scripts
+through the session that HTTPD gives them. Under HTTPD 4.7.0 they need a build
+for UFSD 2.0. They are not part of the HTTPD package, so the upgrade does not
+replace them. If you use HTTPLUA, have its build for UFSD 2.0 ready before you
+stop the servers, and replace HTTPLUA together with HTTPD. That build comes
+with HTTPLUA 1.0.0. HTTPREXX 1.0.0 is built for UFSD 1.5.x and does not belong
+under HTTPD 4.7.0. If you cannot do without it, do not start the upgrade: stay
+on HTTPD 4.6.0 and UFSD 1.5.x.
 
 *The downloads.* Check the files that you downloaded
 (@ug-install-download).
@@ -273,6 +285,10 @@ mvsMF is one: it runs in the task of HTTPD. With HTTPD 4.7.0 and UFSD 2.0, the
 data set requests of mvsMF 1.4.1 worked in the run, and its file requests
 failed: a list of a directory with the status 404, the read of a file with 500.
 The file requests come back with mvsMF 1.6.0, which is built for UFSD 2.0.
+
+HTTPLUA is such a program too. Replace it together with HTTPD
+(@ug-upgrade-before).
+
 A server module of your own that is linked with the file system library of
 UFSD 1.x needs a new build ("The Clients" in the _UFSD User's Guide_).
 
