@@ -540,10 +540,10 @@ for PUT, POST or DELETE.
 #idx("RES=", "profile missing")#idx("403", "no profile")
 The default is the permissive reading of the note above. A route that was
 written to close a resource is open to every user who can log in as long as its
-profile is forgotten, misspelled or not loaded yet. The mvsMF console route
-(#cmd("FACILITY:MVSMF.CONSOLE")) is the case that matters: without its profile
-every user who can log in may issue operator commands through mvsMF up to
-1.3.0.
+profile is forgotten, misspelled or not loaded yet. #cmd("RES=") on an mvsMF
+route needs mvsMF 1.4.0 or later. From that level on, mvsMF checks
+#cmd("FACILITY:MVSMF.CONSOLE") for its console service itself and refuses every
+user while the profile is missing.
 
 The keyword #cmd("RES_NOPROFILE=DENY") turns the missing profile into a closed
 route. It is one setting for the whole server, not an option of a route. A

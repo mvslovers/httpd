@@ -1077,12 +1077,12 @@ allowed, the check of the resource does nothing, and only the check of
 HTTPD425W NO PROFILE FOR FACILITY:MVSMF.CONSOLE -- /zosmf/restconsoles/* NOT GATED
 ```)
 
-With the shipped member this is what a system without the profile prints. Until
-the profile exists, every user who can log in may issue operator commands
-through mvsMF up to 1.3.0. From mvsMF 1.4.0 on, mvsMF checks the same profile
-itself and refuses every user until it exists, so the warning then concerns
-only this route. Define it. A start without the message does not prove that the profile is
-right. It proves only that the message is not there, so look at the table.
+With the shipped member this is what a system without the profile prints.
+#cmd("RES=") on an mvsMF route needs mvsMF 1.4.0 or later. From that level on,
+mvsMF checks the same profile itself and refuses every user until it exists, so
+the warning then concerns only this route. Define it. A start without the
+message does not prove that the profile is right. It proves only that the
+message is not there, so look at the table.
 
 From HTTPD 4.5.0 the keyword #cmd("RES_NOPROFILE=DENY") turns the permissive
 reading into a refusal. Once the profiles are defined and the start prints no

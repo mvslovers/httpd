@@ -648,14 +648,15 @@ to look for. The first two matter for the safety of the system.
 - *The console route of mvsMF.* Since 4.4.0 the sample member has the route
   #cmd("MOD=MVSMF /zosmf/restconsoles/*") with
   #cmd("AUTH=TOKEN RES=FACILITY:MVSMF.CONSOLE"), before the route
-  #cmd("/zosmf/*"). The console service issues operator commands for every
-  caller who can log in, and mvsMF up to 1.3.0 checks nothing itself. From
-  mvsMF 1.4.0 on it checks READ on the same profile too and refuses every user
-  until the profile exists; the route stays as a first layer. The route must come
-  before the catch-all, because the first match wins. A member that has only
-  the line #cmd("/zosmf/*") has no check on the console service. Add the route,
-  and define the profile in RAKF (@ug-security). Without a profile the check
-  permits everybody under RAKF, and #cmd("HTTPD425W") says so at the start.
+  #cmd("/zosmf/*"). The console service issues operator commands, so the route
+  asks for a profile too. #cmd("RES=") on an mvsMF route needs mvsMF 1.4.0 or
+  later. From that level on, mvsMF checks READ on the same profile itself and
+  refuses every user until the profile exists; the route stays as a first layer.
+  The route must come before the catch-all, because the first match wins. A
+  member that has only the line #cmd("/zosmf/*") has no check by HTTPD on the
+  console service. Add the route, and define the profile in RAKF
+  (@ug-security). Without a profile the check of HTTPD permits everybody under
+  RAKF, and #cmd("HTTPD425W") says so at the start.
 - *The login checks of 4.5.1.* Nothing in your files has to change. The server
   now compares the user that the security system returns with the userid that
   was typed, and refuses the login on a mismatch. It refuses every login of the
