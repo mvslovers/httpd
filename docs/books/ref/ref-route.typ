@@ -247,15 +247,22 @@ route that asks for a login refuses such a token.
 
 #idx("SESSION_TIMEOUT")#idx("login", "idle time")
 HTTPD refuses a token that comes from another address. It also refuses the token
-of a login that is older than #cmd("SESSION_MAXAGE"), and the token of a login
-whose password the security product no longer accepts. A refused token does not
-end the login that it belongs to.
+of a login that is older than #cmd("SESSION_MAXAGE"), and the token of a cached
+login that HTTPD has marked as stale. A refused token does not end the login
+that it belongs to.
 
 From HTTPD 4.7.0 a refused token also does not count as use of its login. It
 does not start the idle time of #cmd("SESSION_TIMEOUT") again. Before HTTPD
 4.7.0 it does, so requests with a token from another address can keep an idle
 login alive. #cmd("SESSION_MAXAGE") is not affected: unless it is 0, the login
 ends when it reaches that age.
+
+#idx("password change")
+A changed password or a revoked user does not by itself make HTTPD refuse a
+token. HTTPD never marks the session of a form login, or of the authenticate
+request of mvsMF, as stale. The token of such a session stays valid until the
+login ends. "A Changed RACF Password and the Cached Login" in the _HTTPD User's
+Guide_ says when HTTPD marks a cached login as stale.
 
 Every route accepts every source, whatever its mode. The mode only says what
 HTTPD sends to a client that has no login.
