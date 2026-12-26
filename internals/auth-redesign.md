@@ -33,7 +33,8 @@ This document is the basis for a joint httpd ↔ mvsMF review. See also the
     `cred_find_by_token()` → `httpc->cred`.
   - `/logout` → `credtok_logout()`.
 - **M2 (done, PR #95):** idle CRED+ACEE reaper (`SESSION_TIMEOUT`), `cred->last`
-  refreshed on each `cred_find_by_token` hit.
+  refreshed on each `cred_find_by_token` hit. (Since #521 the token lookup is
+  `cred_accept_token()`, and only an accepted token refreshes it.)
 - **No** `Authorization` header handling, **no** Basic Auth, **no** token API,
   **no** `WWW-Authenticate` challenge (401 exists as a status only).
 - **Login policy is coarse:** a global `LOGIN` bitmask (`HTTPD_LOGIN_ALL/CGI/
@@ -91,7 +92,7 @@ RACF login SVC per API call, and ACEE churn.
 
 Keep the single `credentials/` store (CRED+ACEE, deterministic token, M2
 reaper). Feed it from **three sources**, all resolving to the same
-`cred_find_by_token` / `cred_login`:
+`cred_accept_token` / `cred_login`:
 
 | Source | For | Flow |
 |--------|-----|------|
@@ -204,7 +205,7 @@ The **login/logout endpoints live in mvsMF** (`POST`/`DELETE
   route (it's the default; #98 makes it explicit).
 - **Later requests** (httpd): the resolver **accepts the token back** — a
   `LtpaToken2` cookie (and/or `Authorization: Bearer <token>`) → decode →
-  `cred_find_by_token`.
+  `cred_accept_token`.
 - **Logout** (`DELETE`, mvsMF): calls `http_logout()` (→ `credtok_logout`),
   expires the cookie.
 
@@ -239,7 +240,7 @@ the token-model note in §4.
    change)*
 2. ✅ **(done — #97)** **Accept the session token back** on later requests:
    extend the resolver to read a `LtpaToken2` cookie (and/or `Authorization:
-   Bearer <token>`) → `cred_find_by_token`. *(The `/zosmf/services/authenticate`
+   Bearer <token>`) → `cred_accept_token`. *(The `/zosmf/services/authenticate`
    endpoint itself is mvsMF's — httpd only accepts the token and exposes it via
    4.)*
 3. ✅ **(done — #98)** **Per-route policy**: `MOD=` (CGI) **and** `LOC=` (static

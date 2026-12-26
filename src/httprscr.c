@@ -40,7 +40,7 @@ token_to_cred(HTTPC *httpc, const char *b64)
 
 /*
 ** http_resolve_credential() - set httpc->cred from the request, trying each
-** credential source in turn (cred_find_by_token()/cred_login() refresh
+** credential source in turn (an accepted token and cred_login() refresh
 ** cred->last, M2, so activity keeps the session alive):
 **   1. Sec-Token cookie                       (form / POST login)
 **   2. LtpaToken2 cookie                       (z/OSMF token; mvsMF's authenticate

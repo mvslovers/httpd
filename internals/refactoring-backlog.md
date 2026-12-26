@@ -373,8 +373,11 @@ for the dump. This also contains S9b and the other core derefs.
 RACF ACEE per login was removed only by explicit `/logout` or shutdown.
 
 > **Resolved — this is the session timeout.**
-> - **Refresh:** `cred_find_by_token()` stamps `cred->last = time64(NULL)` on
->   every hit. It was once *the* per-request lookup (`by_id`/`by_acee` unused);
+> - **Refresh:** `cred_find_by_token()` stamped `cred->last = time64(NULL)` on
+>   every hit (since #521 `cred_accept_token()` does it, and only for a token it
+>   accepts: a foreign address, an over-age or a stale entry is left unchanged,
+>   and `cred_find_by_token()` only looks). It was once *the* per-request
+>   lookup (`by_id`/`by_acee` unused);
 >   **#188 changed that** — the random session token moved the Basic source's
 >   per-request lookup to `cred_find_by_id()`, so that function stamps too.
 >   Both are per-request now, and a new lookup path must refresh or an actively

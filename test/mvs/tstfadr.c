@@ -17,6 +17,9 @@
 **     http_get_password() give nothing, http_new_session() and http_logout()
 **     have nothing to act on.
 **
+** A refusal, for whatever reason, also leaves the entry's idle time alone
+** (issue #521).
+**
 ** MVS-only (blowfish + RACF SVCs).  The part that logs on needs APF like
 ** TSTGUID; without it that part is skipped, not failed.
 */
@@ -63,6 +66,40 @@ encode(CREDTOK *tok)
     size_t len = 0;
 
     return base64_encode((void *) tok, sizeof(CREDTOK), &len);
+}
+
+/* A rejected token leaves the entry unchanged (issue #521): only an accepted
+   one may move `last`, or a client that gets no access could still keep the
+   owner's session from going idle.  `old` is the value the stamp is set back
+   to before every lookup. */
+static void
+stamp(CRED *cred, const char *b64)
+{
+    time64_t    old;
+    time64_t    created = cred->created;
+
+    memset(&old, 0, sizeof(old));
+
+    cred->last = old;
+    CHECK(httptkcr(b64, 0, OTHER) == NULL &&
+          difftime64(cred->last, old) == 0,
+          "another address: refused, `last` unchanged");
+
+    cred->created = old;                    /* logged in long ago */
+    CHECK(httptkcr(b64, 60, OWNER) == NULL &&
+          difftime64(cred->last, old) == 0,
+          "over the maximum age: refused, `last` unchanged");
+    cred->created = created;
+
+    cred->flags |= CRED_FLAG_STALE;
+    CHECK(httptkcr(b64, 0, OWNER) == NULL &&
+          difftime64(cred->last, old) == 0,
+          "marked stale: refused, `last` unchanged");
+    cred->flags &= ~CRED_FLAG_STALE;
+
+    CHECK(httptkcr(b64, 60, OWNER) == cred &&
+          difftime64(cred->last, old) > 0,
+          "accepted: `last` is refreshed");
 }
 
 /* a stored credential for one address, without RACF: no ACEE */
@@ -135,6 +172,9 @@ int main(void)
           "it does not resolve from another address");
     CHECK(httptkcr(b64, 0, OWNER) == mine,
           "and still resolves from its own address afterwards");
+
+    /* --- which lookup counts as use (issue #521) -------------------------- */
+    stamp(mine, b64);
 
     /* --- a refused token does not hide the next source -------------------- */
     new_request(x, OTHER);
