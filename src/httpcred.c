@@ -2,6 +2,7 @@
 #include "httpd.h"
 #include "httpdmsg.h"
 #include "httprlm.h"    /* HTTP_REALM_CFG_MAX (#193) */
+#include "httppchk.h"   /* httpexem() (#568) */
 
 #define httpx   (httpd->httpx)
 
@@ -290,13 +291,18 @@ process_get(HTTPD *httpd, HTTPC *httpc)
 		http_printf(httpc, "Cache-Control: no-store\r\n");
 		http_printf(httpc, "Location: /login\r\n");
 
-		buf = base64_encode(uri, strlen(uri), &len);
-		if (buf) {
-			http_printf(httpc, "Set-Cookie: Sec-Uri=%s; path=/\r\n", buf);
-			free(buf);
-		}
-		else {
-			http_printf(httpc, "Set-Cookie: Sec-Uri=%s; path=/\r\n", uri);
+		/* A file of the login page never becomes the page to return to: the
+		   form loads its picture before the login, and on a module route that
+		   request is challenged like any other (#568). */
+		if (!httpexem(path)) {
+			buf = base64_encode(uri, strlen(uri), &len);
+			if (buf) {
+				http_printf(httpc, "Set-Cookie: Sec-Uri=%s; path=/\r\n", buf);
+				free(buf);
+			}
+			else {
+				http_printf(httpc, "Set-Cookie: Sec-Uri=%s; path=/\r\n", uri);
+			}
 		}
 
 		http_printf(httpc, "\r\n");
