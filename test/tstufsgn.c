@@ -15,7 +15,8 @@
 ** Nor may a session outlive its request (#514).  A stop or a restart of UFSD
 ** ends every session, and one kept for the connection answered the next
 ** request 404, with HTTPD046E when the request had a login.  httprese() runs
-** between the requests here as it does in the server.
+** between the requests here as it does in the server.  The per-task alias
+** crt->crtufs must not outlive the session either (#578).
 **
 ** The real sources are included below with httpd.h replaced by the few
 ** declarations they need, and libufs replaced by a server that can be down or
@@ -452,6 +453,7 @@ request(const char *path, CRED *login)
     get(path);
     httpc.keepalive = 1;
     httprese(&httpc);
+    CHECK(crt.crtufs == NULL, "no per-task alias is left behind");
 }
 
 /* one connection held while UFSD is stopped and started (#514) */
