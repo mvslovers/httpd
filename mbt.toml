@@ -894,6 +894,20 @@ prereq = []
 accept_fmid = true              # accept the FMID once so a PTF can be RESTOREd
 lklib = "HTTPD.HTTPLOAD"        # staging: what the load XMIT is received into
 target = "HTTPD.LINKLIB"        # where the load modules end up
+# The DD name SMP installs through, and records with every element. It is not
+# the default, the last qualifier LINKLIB: the SMPAPP procedures use that name
+# for SYS1.LINKLIB, so a later SMP run with the standard procedures and no
+# override would act on the system library (issue #555).
+target_dd = "HTPLINK"
+
+# The library that the level in `delete` was installed through. The DELETE of
+# the 4.6.0 modules goes by the DD name SMP has recorded for them, LINKLIB, so
+# the install and accept jobs override it with HTTPD's own library; without
+# this it reaches SYS1.LINKLIB. The table is for the move of the DD name only:
+# it stays while `delete` names a release installed through LINKLIB (4.6.0 or
+# older) and goes once the list names none.
+[smp.predecessor]
+LINKLIB = "HTTPD.LINKLIB"
 
 [distribution.library.samplib]
 target = "HTTPD.SAMPLIB"

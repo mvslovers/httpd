@@ -849,10 +849,21 @@ the function is applied and not accepted, and the staging library
 output:
 
 ```
-HMA3930    SYSMOD THTP460 SUCCESSFULLY RECEIVED
+HMA3930    SYSMOD THTP470 SUCCESSFULLY RECEIVED
 HMA2240    SUCCESSFULLY DELETED LMOD HTTPD ON LINKLIB LIBRARY
-HMA2380    COPY SUCCESSFUL - MOD=HTTPD - LMOD=HTTPD - LIBRARY=LINKLIB - SYSMOD=THTP460 - RETURN CODE=00
+HMA2380    COPY SUCCESSFUL - MOD=HTTPD - LMOD=HTTPD - LIBRARY=HTPLINK - SYSMOD=THTP470 - RETURN CODE=00
 ```
+
+**Two DD names for one library.** From 4.7.0 on, SMP installs `HTTPD.LINKLIB`
+through the DD name `HTPLINK`. Releases up to 4.6.0 used `LINKLIB`, and SMP
+keeps the DD name with every module it installs, so the delete of the 4.6.0
+modules still goes by `LINKLIB`. The jobs therefore carry both
+`//HMASMP.LINKLIB` and `//HMASMP.HTPLINK`, both naming `HTTPD.LINKLIB`.
+**Do not take the `LINKLIB` statement out.** Without it the `LINKLIB` of the SMP
+procedure applies, which is `SYS1.LINKLIB`: on an upgrade SMP then deletes the
+members of those five names there, with the same `HMA2240` lines and the same
+return code as a good run. On an MVS/CE test system with stand-in members of
+those names in `SYS1.LINKLIB`, all five were gone afterwards.
 
 There is one `HMA2380` line **per module** — five of them, each on a single
 line. A run that copies fewer has lost one, and the `APPLY` still ends
@@ -1836,7 +1847,7 @@ What this release put on the system:
 |---|---|
 | FMID | `THTP460` |
 | Load modules | `HTTPD`, `HTTPDSRV`, `HTTPDM`, `HTTPDMTT`, `ABEND0C1` |
-| Target library | `HTTPD.LINKLIB` |
+| Target library | `HTTPD.LINKLIB`, known to SMP by the DD name `HTPLINK` (`LINKLIB` up to 4.6.0) |
 | Distribution library | `HTTPD.AHTTPLOD` |
 | Sample library | `HTTPD.SAMPLIB` |
 
@@ -2199,7 +2210,9 @@ it gave RC 08 again with no `HMA2550` and no `HMA2293`, and the same `LIST`.
 **The modules go as well.** After the job, `LIST CDS MOD(...)`,
 `LIST CDS LMOD(...)` and `LIST ACDS MOD(...)` for the five module names answer
 RC 04, not found. Before it they list all five, and the CDS load module
-entries show `SYSTEM LIBRARY = LINKLIB`.
+entries show `SYSTEM LIBRARY = HTPLINK` for modules of 4.7.0 and
+`SYSTEM LIBRARY = LINKLIB` for modules of 4.6.0 and older. The job itself names
+no DD, so it is the same for both.
 
 **What was not measured.** The 61-statement job was not run on a system whose
 modules belong to 4.5.1 or 4.5.0. The form that this guide printed for 4.5.1 was,
@@ -2313,7 +2326,9 @@ accepted, and SMP still offers more than `UCLIN` there, with a catch each way.
 Everything below was measured on throwaway TK5 containers with a test package of
 4.6.0 built by mbt 3.2.0 (`HMASMP LVL 04.48`), unless the text names another.
 The answer to a `REJECT` that has nothing left to do (`HMA2462`) after a
-`RESTORE` or a `REJECT` comes from runs with the 4.5.1 package.
+`RESTORE` or a `REJECT` comes from runs with the 4.5.1 package. The `RESTORE`
+job below and its two results were measured with a test package of 4.7.0: on a
+first installation on MVS/CE and on TK5, on an upgrade on MVS/CE.
 
 **`RESTORE` works on a first installation.** With the install job's `APPLY`
 behind you and the accept job not run:
@@ -2323,16 +2338,16 @@ behind you and the accept job not run:
 //             CLASS=A,MSGCLASS=H,MSGLEVEL=(1,1),
 //             REGION=4096K
 //RESTORE EXEC SMPAPP
-//HMASMP.LINKLIB  DD  DISP=SHR,DSN=HTTPD.LINKLIB
+//HMASMP.HTPLINK  DD  DISP=SHR,DSN=HTTPD.LINKLIB
 //HMASMP.HTTPLOAD DD  DISP=SHR,DSN=HTTPD.HTTPLOAD
 //HMASMP.AHTTPLOD DD  DISP=SHR,DSN=HTTPD.AHTTPLOD
 //SMPCNTL  DD  *
- RESTORE S(THTP460) DIS(WRITE) .
+ RESTORE S(THTP470) DIS(WRITE) .
 /*
 ```
 
-It ends RC 0 with five `HMA2240 SUCCESSFULLY DELETED LMOD … ON LINKLIB LIBRARY`
-and `HMA2270 RESTORE PROCESSING SUCCESSFULLY COMPLETED FOR SYSMOD THTP460`. The
+It ends RC 0 with five `HMA2240 SUCCESSFULLY DELETED LMOD … ON HTPLINK LIBRARY`
+and `HMA2270 RESTORE PROCESSING SUCCESSFULLY COMPLETED FOR SYSMOD THTP470`. The
 function is gone from the CDS and the five modules from `HTTPD.LINKLIB`. It is
 gone from the SMP library of received SYSMODs too, so a `REJECT` afterwards has
 nothing to do (`HMA2462 … NOT FOUND ON SMPPTS LIBRARY`, RC 12), and you do not
@@ -2346,8 +2361,8 @@ nothing is accepted.
 accepted, the same job ends RC 12 and changes nothing:
 
 ```
-HMA2452 ** SYSMOD THTP460 SELECTED FOR RESTORE DELETES SYSMODS
-HMA3703 ** RESTORE PROCESSING TERMINATED BECAUSE FUNCTION SYSMOD THTP460 FAILED
+HMA2452 ** SYSMOD THTP470 SELECTED FOR RESTORE DELETES SYSMODS
+HMA3703 ** RESTORE PROCESSING TERMINATED BECAUSE FUNCTION SYSMOD THTP470 FAILED
 ```
 
 So the new level cannot be taken out through SMP and the old one put back. The
