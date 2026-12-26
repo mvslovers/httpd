@@ -279,11 +279,13 @@ profiles under the identity of the user who is logged in (@ug-security). The
 started task itself also needs a user ID in RAKF (@ug-install-rakfsetup). On a
 system without RAKF nobody can log in, and no setting turns that off.
 
-RAKF 1.2.x needs valid tables, and loads them at the IPL. Check the tables
-before the IPL (@ug-install-rakfsetup). If RAKF 1.2.x has no valid user table,
-it accepts every user ID. HTTPD 4.5.1 and later notice this at the start,
-write #cmd("HTTPD042W") and refuse all logins (@ug-security-open). Install
-HTTPD 4.5.1 or later where RAKF 1.2.x runs.
+RAKF needs valid tables, and loads them at the IPL. Check the tables before
+the IPL (@ug-install-rakfsetup). What an invalid user table does depends on the
+level of RAKF. With RAKF 1.2.x (TK5 before Update 6) the system accepts every
+user ID. HTTPD 4.5.1 and later notice this at the start, write
+#cmd("HTTPD042W") and refuse all logins (@ug-security-open). Install HTTPD
+4.5.1 or later there. With RAKF 2.1.1 (TK5 Update 6) the system does not come
+up (@ug-security-open).
 
 === Authority <ug-install-auth>
 
@@ -968,11 +970,12 @@ shipped routes name. This task has two parts, and the first matters more.
 Which RAKF do you have? TK4- and TK5 before Update 6 have RAKF 1.2.x. MVS/CE
 has RAKF 2.0.0. TK5 Update 6 has RAKF 2.1.1, with the user and the profile of
 the shipped routes already defined: skip this task there (@ug-install-tk5u6).
-RAKF 1.2.x and 2.0.0 differ in what you type:
+For users of your own on Update 6, see @ug-install-u6users. RAKF 1.2.x (TK5
+before Update 6) and 2.0.0 differ in what you type:
 
-#tab(caption: [RAKF 1.2.x and 2.0.0])[
+#tab(caption: [RAKF 1.2.x (TK5 before Update 6) and 2.0.0])[
   #table(columns: (1.6in, 1fr, 1fr),
-    [], [RAKF 1.2.x (TK4-, older TK5)], [RAKF 2.0.0 (MVS/CE)],
+    [], [RAKF 1.2.x (TK4-, TK5 before Update 6)], [RAKF 2.0.0 (MVS/CE)],
     [Password in the table USERS], [Required], [Blank],
     [Where the password is kept], [In clear text, in
       #cmd("SYS1.SECURE.CNTL(USERS)")], [Not in the table],
@@ -983,10 +986,12 @@ RAKF 1.2.x and 2.0.0 differ in what you type:
 
 === The User of the Started Task
 
-RAKF has no table of started tasks. Every started task runs under the same
-account, #cmd("STC") in the group #cmd("STCGROUP"), and on the stock profiles
-that group holds ALTER on every data set on the system. HTTPD replaces this
-identity at the start. It logs on the user #cmd("STCUSER") in the group
+RAKF 1.2.x (TK5 before Update 6) has no table of started tasks. Every started
+task runs under the same account, #cmd("STC") in the group #cmd("STCGROUP").
+RAKF 2 (MVS/CE, TK5 Update 6) gives a started task the user that has the name
+of its procedure, and that same account when there is no such user. On the
+stock profiles the group #cmd("STCGROUP") holds ALTER on every data set on the
+system. HTTPD sets its identity at the start. It logs on the user #cmd("STCUSER") in the group
 #cmd("STCGRP") with RACINIT, without a password, and writes
 
 #screen(```
@@ -1002,7 +1007,8 @@ danger. So a start without #cmd("HTTPD004I") is not a good start.
 Add a line to the table #cmd("SYS1.SECURE.CNTL(USERS)"). The columns are fixed:
 the user ID in 1 to 8, the group in 10 to 17, the password in 19 to 26, the
 Operations flag in 28 and the Special flag in 30. The first two lines in the
-next examples are a ruler and are not part of the member. On TK5, with a
+next examples are a ruler and are not part of the member. On TK5 before
+Update 6, with a
 placeholder password that you replace:
 
 #screen(```
@@ -1023,14 +1029,17 @@ Rules for the line:
 
 - Choose the password as you would for any account of that group. HTTPD never
   uses it, because it logs on without one, but the account exists and can be
-  tried. On RAKF 1.2.x the table keeps passwords in clear text, so give READ on
+  tried. On RAKF 1.2.x (TK5 before Update 6) the table keeps passwords in clear
+  text, so give READ on
   #cmd("SYS1.SECURE.CNTL") only to the people who administer RAKF.
-- On RAKF 1.2.x a blank password is refused when the table is loaded.
+- On RAKF 1.2.x (TK5 before Update 6) a blank password is refused when the
+  table is loaded.
   #cmd("S RAKFUSER") ends with #cmd("RAKFUIDS2 INPUT DATA INVALID OR OUT OF SEQ."),
   then #cmd("RAKFUIDSX ** PROGRAM TERMINATED **") and an abend U0200. The echo
   of the card always shows #cmd("********") in the password column, empty or
   not, so the echo does not help. Nothing in the table is updated. When this
-  happens at the IPL, RAKF 1.2.x has no user table and accepts every user ID.
+  happens at the IPL, RAKF 1.2.x has no user table and accepts every user ID
+  (TK5 before Update 6).
   HTTPD 4.5.1 and later write #cmd("HTTPD042W") then and refuse all logins
   (@ug-security-open). Look for #cmd("RAKFUIDS4  USER TABLE UPDATED") in the
   log after the IPL.
@@ -1042,8 +1051,10 @@ Rules for the line:
   uses #cmd("HTTPPRB") for its own test logon at the start, and refuses a
   login as #cmd("STC") (@ug-security-open).
 - Keep #cmd("STCGRP") equal to the group on the #cmd("USERS") line, so that
-  the two do not drift apart. RAKF takes the group that you request at the
-  logon and does not check that the user is connected to it.
+  the two do not drift apart. RAKF 1.2.x (TK5 before Update 6) takes the group
+  that you request at the logon and does not check that the user is connected
+  to it. RAKF 2 (MVS/CE, TK5 Update 6) takes the group from the user table and
+  not from the request. #cmd("HTTPD004I") names the group that was requested.
 
 The user needs READ on the Parmlib data set and on whatever HTTPD opens before
 a client identity exists. The stock rule for data sets gives that. If you
@@ -1091,7 +1102,8 @@ instead of opening the route to everyone who can log in. Leave it off while a
 route still relies on the permissive reading. @ug-security-noprofile has the
 details. The shipped member has the keyword as a comment line.
 
-On MVS/CE, the commands #cmd("RDEFINE") and #cmd("PERMIT") define a profile.
+On MVS/CE and TK5 Update 6, the commands #cmd("RDEFINE") and #cmd("PERMIT")
+define a profile.
 Run them in a TSO batch step. The capture defines the console profile, a second
 one, #cmd("HTTPD.ADMIN"), which a route such as #cmd("LOC=/admin/*") could
 name, and a third, #cmd("HTTPD.DENIED"), that is defined and permitted to
@@ -1107,7 +1119,8 @@ the group of the people who may issue operator commands with care. READ on the
 console profile means every operator command, and nothing narrows it per
 command.
 
-With RAKF 1.2.x these commands do not exist, and the member
+With RAKF 1.2.x (TK5 before Update 6) these commands do not exist, and the
+member
 #cmd("SYS1.SECURE.CNTL(PROFILES)") is edited by hand. The columns are fixed:
 the class in 1 to 8, the resource in 9 to 52, the group in 53 to 60 and the
 permission in 61 to 66. The universal line of a profile has a blank group and
@@ -1141,6 +1154,23 @@ loaded.
 is refused with 403. The _HTTPD Reference_ chapter "Routes and Authentication
 Policy" has the rules for the route modes, and @ug-security shows how to use
 them.
+
+=== Your Own Users on TK5 Update 6 <ug-install-u6users>
+
+#idx("ADDUSER")#idx("RAKFUSER")#idx("TK5 Update 6", "users")
+Goal: a user of your own can log in to HTTPD on TK5 Update 6. RAKF 2.1.1 keeps
+a hash of each password in the table #cmd("USERS"), not the password. Do not
+add a line by hand as for RAKF 1.2.x (TK5 before Update 6): a line with a password in columns 19 to 26
+is loaded without a message, and the login gets 401. Add the user with the TSO
+command #cmd("ADDUSER"), run by a user with the SPECIAL authority such as
+#cmd("HERC01"), for example in a batch job under #cmd("IKJEFT01"):
+
+#screen(raw(read("../ex/ug-install/tk5u6-adduser.txt")))
+
+The user can log in after #cmd("S RAKFUSER") has loaded the table and written
+#cmd("RAKFUIDS4  USER TABLE UPDATED"). A profile is defined with
+#cmd("RDEFINE") and #cmd("PERMIT") as shown above, and loaded with
+#cmd("S RAKFPROF").
 
 == The Document Root Disk <ug-install-webroot>
 
@@ -1254,8 +1284,8 @@ Read the lines in order:
     (@ug-install-auth).],
   [#cmd("HTTPD004I")], [The identity of the task now: #cmd("HTTPD/USER").
     Without this line the task runs as the inherited account.],
-  [#cmd("RAKF0004")], [On TK5 (RAKF 1.2.x) and MVS/CE (RAKF 2.0.0), and only in
-    4.5.1 and later: the server tests the security system once, with a logon that must
+  [#cmd("RAKF0004")], [On TK5 before Update 6 (RAKF 1.2.x), TK5 Update 6 (RAKF
+    2.1.1) and MVS/CE (RAKF 2.0.0), and only in 4.5.1 and later: the server tests the security system once, with a logon that must
     fail (see below and @ug-security-open).],
   [#cmd("HTTPD036I")], [One line for each #cmd("MOD=") route.],
   [#cmd("HTTPD054I")], [The server listens on the port.],
@@ -1273,13 +1303,14 @@ be 4.6.0.
 
 *The line from RAKF.* Since 4.5.1 the server tests the security system once at
 the start. It logs on the user #cmd("HTTPPRB") with a password that cannot be
-right. A system that checks refuses the logon. On TK5 (RAKF 1.2.x) and MVS/CE (RAKF 2.0.0) the
-refusal writes #cmd("RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB") to the
+right. A system that checks refuses the logon. On TK5 (RAKF 1.2.x before
+Update 6, RAKF 2.1.1 with Update 6) and MVS/CE (RAKF 2.0.0) the refusal writes #cmd("RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB") to the
 console, between #cmd("HTTPD004I") and the first #cmd("HTTPD036I"), as the
 capture shows. The line is expected, and no user #cmd("HTTPPRB") needs to
 exist. The capture comes from TK5 Update 6. A first install of 4.6.0 on a
 throwaway MVS/CE system showed the same line in the same place. If the server writes #cmd("HTTPD042W") instead, the security software
-has accepted the test logon. On RAKF 1.2.x this happens when the user table is
+has accepted the test logon. On RAKF 1.2.x (TK5 before Update 6) this happens
+when the user table is
 missing or was rejected at the IPL (@ug-security-open). The server then
 refuses every login until the security software runs correctly and HTTPD has
 been restarted. Routes that need no login still answer.
@@ -1465,7 +1496,7 @@ The display modules are not reachable. Nothing names them until you add a
       task is not defined in RAKF, or the logon failed
       (@ug-install-rakfsetup).],
     [#cmd("HTTPD042W") at the start, and every login gets 401], [RAKF 1.2.x
-      accepts any user ID, because its user table is missing or was rejected.
+      (TK5 before Update 6) accepts any user ID, because its user table is missing or was rejected.
       Correct the tables, IPL, and restart HTTPD (@ug-security-open).],
     [#cmd("HTTPD425W") or #cmd("HTTPD426W") at the start], [A route names a
       resource that has no profile (@ug-install-rakfsetup).],
