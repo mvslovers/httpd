@@ -445,6 +445,12 @@ sources = ["test/tstrealm.c", "src/httprlm.c"]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstpchk.c", "src/httppchk.c"]
 
+# httppc(): which requests reach a module, a file or the login handler.
+[test.TSTROUTE]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h -> host only
+sources = ["test/tstroute.c", "src/httppchk.c", "src/httpracf.c"]
+
 # A static path of 256 characters or more is refused, not cut (issue #501):
 # http_open(), httpget() and <!--#include-->.  Host only.
 [test.TSTPATH]

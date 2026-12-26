@@ -7,13 +7,12 @@
 #include <mbtcheck.h>
 
 static void
-want(const char *path, const char *pgmroute, int plain)
+want(const char *path, int plain)
 {
     char    msg[120];
 
-    snprintf(msg, sizeof(msg), "\"%s\" (module route %s) -> %d",
-             path, pgmroute ? pgmroute : "none", plain);
-    CHECK_EQ(httppchk(path, pgmroute), plain, msg);
+    snprintf(msg, sizeof(msg), "\"%s\" -> %d", path, plain);
+    CHECK_EQ(httppchk(path), plain, msg);
 }
 
 int
@@ -45,23 +44,11 @@ main(void)
     printf("=== HTTPD plain request path tests ===\n");
 
     for (n = 0; n < sizeof(plain) / sizeof(plain[0]); n++) {
-        want(plain[n], NULL, 1);
+        want(plain[n], 1);
     }
     for (n = 0; n < sizeof(other) / sizeof(other[0]); n++) {
-        want(other[n], NULL, 0);
+        want(other[n], 0);
     }
-
-    /* a module route given as a path takes its own */
-    want("/zosmf/restfiles/fs//u/x", "/zosmf/*", 1);
-    want("/zosmf/restfiles/fs//u/x", "/zosmf/restfiles/*", 1);
-    want("/app/./x/../y", "/app/*", 1);
-
-    /* an extension route does not */
-    want("//x.lua", "*.lua", 0);
-    want("/a/./x.rexx", "*.rexx", 0);
-    want("x.lua", "*.lua", 0);
-    want("/a/x.lua", "*.lua", 1);
-    want("/a//x", "*hello", 0);
 
     /* the login page's own files */
     for (n = 0; n < sizeof(own) / sizeof(own[0]); n++) {
