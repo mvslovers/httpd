@@ -10,7 +10,7 @@ HTTPD is an HTTP web server for MVS 3.8j, originally by Mike Rayborn (v3.3.x). V
 
 The server's primary role is hosting CGI modules (especially mvsMF) that provide REST APIs for MVS. It also serves static files from the UFS filesystem via UFSD.
 
-**Current version:** 4.6.0 (on `main`; `[project] version` in `mbt.toml`)
+**Current version:** 4.7.0-dev (on `main`; `[project] version` in `mbt.toml`)
 **Maintenance branch:** `v3.3.x` (from commit dd07c1b, for fixes to Mike Rayborn's version)
 
 ## Read when relevant
@@ -291,10 +291,11 @@ repo (`tests/test.sh` and friends) — integration, not a substitute for the abo
 
 ## SMP FMID
 
-`[smp] prefix = "THTP"` in mbt.toml: mbt 3 derives the FMID from the version
-(4.6.0 → `THTP460`). 4.6.0 writes its predecessors out, `delete = ["THTP451",
-"THTP450"]`: the derived value would name `THTP450` only, and 4.5.1 (`THTP451`)
-owns the modules. Review that line with every version bump. Rules,
+`[smp] prefix = "THTP"` in mbt.toml: mbt 3 derives the FMID and the predecessor
+it deletes from the version (4.7.0-dev → `THTP470`, deleting `THTP460`). Check
+that with every version bump: after a patch release the derived value misses the
+release that owns the modules, and `delete` has to be written out, as 4.6.0 did
+for `THTP451`. Rules,
 the burned list and the per-release install record are in the root's `smp.md`.
 Each release adds its id to the removal job in `docs/installation.md` section 12,
 which names every id ever spent. A test package needs a throwaway id **and**

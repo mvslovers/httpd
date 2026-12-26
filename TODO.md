@@ -11,11 +11,10 @@ stops. `CLAUDE.md` forbids a task list in itself because a copy of a tracker is
 wrong the first time someone closes something, and the only defence that works
 is to hold nothing worth going stale.
 
-*Last reconciled against the tracker: 2026-12-25, against `origin/main` 2ac7e8d, while 4.6.0 is
-prepared (#546: version 4.6.0, FMID `THTP460` deleting `THTP451` and `THTP450`; it is the change
-that carries this edit and has no row). #546 is closed; #550
-(`HTTPD042W` with libc370 2.29.2), fixed by the change that carries this line, has no row. Open in 4.7.0
-and not ranked here yet: #504, #505, #507, #511, #514, #521, #523, #530, #535 and #540. Open in
+*Last reconciled against the tracker: 2026-12-26, against `origin/main` 51b003d. 4.6.0 is
+released (tag `v4.6.0`; its FMID `THTP460` is spent), and `main` is 4.7.0-dev (#561; it is the
+change that carries this edit and has no row). Open in 4.7.0 and not ranked here yet: #504, #505,
+#507, #511, #514, #521, #523, #530, #535, #540, #553, #555, #557 and #558. Open in
 4.8.0: #176, #271, #322, #323, #350, #392, #393, #413 and #524. #370 is closed.
 The ranked order is unchanged.
 The notes of the earlier reconciles, back to 2026-08-24, are in the history of this file
