@@ -475,6 +475,12 @@ rent = false          # mbtcheck.h keeps file-static counters
 mvs = false           # stands in for httpd.h -> host only
 sources = ["test/tstroute.c", "src/httppchk.c", "src/httpracf.c"]
 
+# httpcred(): the page the user gets after a form login (issue #568).  Host only.
+[test.TSTLOGIN]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h -> host only
+sources = ["test/tstlogin.c", "src/httppchk.c", "src/httpesc.c", "src/httpsrdr.c"]
+
 # A static path of 256 characters or more is refused, not cut (issue #501):
 # http_open(), httpget() and <!--#include-->.  Host only.
 [test.TSTPATH]
