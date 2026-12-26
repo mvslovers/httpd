@@ -248,6 +248,15 @@ of a file. So a text file in the image has to be in IBM-1047. The tool
 #cmd("ufsd-utils") writes the files of a text type in that code page
 (@ug-static-image). The chapter @ug-config tells how to set #cmd("CODEPAGE").
 
+#idx("HTTPLUA")#idx("code page", "Lua scripts")
+The rule for static files does not apply to a Lua script. HTTPLUA reads a
+script as it is stored and does not translate it. The script, and each module
+that it loads with #cmd("require"), must be in the code page CP037.
+#cmd("ufsd-utils cp"), with or without #cmd("-t"), does not store it like that.
+How to store a script, and which #cmd("CODEPAGE") its output needs, is in
+"Putting a script into UFS" in the README of HTTPLUA
+(github.com/mvslovers/httplua).
+
 === Server Side Includes <ug-static-ssi>
 
 #idx("SSI")
