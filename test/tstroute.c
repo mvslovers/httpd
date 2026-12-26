@@ -230,7 +230,6 @@ refused(const char *path, int code)
     unsigned    n;
 
     for (n = 0; n < sizeof(methods) / sizeof(methods[0]); n++) {
-        /* a form route answers with its login page */
         request(methods[n], path);
         snprintf(msg, sizeof(msg), "\"%s\" method %d -> %d",
                  path, (int)methods[n], code);

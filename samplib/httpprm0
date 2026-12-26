@@ -53,8 +53,10 @@
 # A misspelled mode is NOT public: the line asked for a gate and the value does
 # not build one, so the route is refused (HTTPD411E) and the server does not
 # start.  AUTH=NONE is how a route is published on purpose.
-# /login, /logout and the login-page assets stay reachable in every mode so an
-# AUTH=FORM challenge can render.
+# /login and /logout stay reachable in every mode.  The login page files
+# (/login.<ext>, /favicon.<ext>) can be read without a login on a LOC= route,
+# so an AUTH=FORM challenge can render; on a MOD= route they need the login
+# of that route.
 #
 # --- Storage lifetime for modules (no configuration) ---
 # Every MOD= module runs with its heap in a request subpool: when the module
