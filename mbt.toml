@@ -2,7 +2,7 @@ schema = 3
 
 [project]
 name = "httpd"
-version = "4.6.0"
+version = "4.7.0-dev"
 kind = "application"
 
 [toolchain]
@@ -830,12 +830,6 @@ extra = ["build/webroot/httpd-webroot.img"]
 # needs an explicit fmid = "THTP421" with delete = ["THTP420"], and that id
 # LISTed free on the stands first like any other.
 prefix = "THTP"  # FMID follows from the version
-# Written out for 4.6.0: the derived value names THTP450 only, but 4.5.1
-# (THTP451) owns the modules, and SMP would then install nothing over it.
-# Review this line with the next version bump: left as it is, 4.7.0 would not
-# delete THTP460.  THTP460 was free on 2026-12-25 in a throwaway TK5 system
-# (LIST CDS and ACDS, RC 04 NOT FOUND, EBB1102 found by the same job).
-delete = ["THTP451", "THTP450"]
 
 # Empty despite the [dependencies] entry on ufsd, which is a *build* time one:
 # libufs is linked statically, so nothing of ufsd has to be installed for the
