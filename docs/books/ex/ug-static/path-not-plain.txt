@@ -1,0 +1,11 @@
+$ curl -i --path-as-is http://localhost:8080/docs//index.html
+HTTP/1.1 400 Bad Request
+Date: Fri, 25 Dec 2026 14:50:02 GMT
+Server: HTTPD Server
+X-Powered-By: MVSLOVERS
+Connection: close
+Cache-Control: no-store
+Content-Type: text/plain
+Transfer-Encoding: chunked
+
+400 Bad Request

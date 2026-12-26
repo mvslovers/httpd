@@ -13,11 +13,13 @@ in the package.
 
 **The release is accepted on the package the CI builds, never on one built
 locally.** `release.yml` runs mbt's reusable `release3.yml`, which installs
-the newest mbt 3 release at the time of the run and packages with it. The
-pin `[toolchain] mbt = "3.0"` is satisfied by any 3.0.x, so an older local
-mbt does not switch and builds a package of its own. That is how it went
-wrong twice: the candidates were packaged locally by an mbt whose install
-job still ran the `ACCEPT`; the published packages (mbt 3.0.1,
+the newest mbt 3 release at the time of the run. That one switches to the
+version `[toolchain] mbt` names and packages with it: the pin `"3.2"` means
+3.2.x, even when a newer line has been released, so a new line takes a change
+of the pin. A local mbt that satisfies the pin does not switch, so an older
+3.2.x still builds a package of its own. That is how it went wrong twice,
+under the pin `"3.0"`: the candidates were packaged locally by an mbt whose
+install job still ran the `ACCEPT`; the published packages (mbt 3.0.1,
 mvslovers/mbt#328) have an install job that ends after the `APPLY` and a
 separate accept job, `httpd-<version>-accept.jcl` (job `HTTPDACC`: `GUARD`,
 `ACCEPT`, `CLEANUP`), and nobody had compared the guides with them.

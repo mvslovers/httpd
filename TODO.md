@@ -11,13 +11,11 @@ stops. `CLAUDE.md` forbids a task list in itself because a copy of a tracker is
 wrong the first time someone closes something, and the only defence that works
 is to hold nothing worth going stale.
 
-*Last reconciled against the tracker: 2026-10-28, against `origin/main` 75f2f80, while 4.5.0 is
-prepared (#454: the installation guide for FMID `THTP450`, which is the change that carries this
-edit and has no row). Two issues are open in milestone 4.5.0: #452 (docs, its PR #453 is merged)
-and #454. Every other open issue is in 4.6.0: #176, #271, #322, #323, #350, #370, #392, #393, #400,
-#413 and #421; #350 and #370 moved there from 4.5.0. Everything struck below is closed in 4.5.0.
-`main` was 4.5.0-dev; with the release of 4.5.0 (tag `v4.5.0`, cut from `release-4.5.x`, which spends
-`THTP450`) it is 4.6.0-dev, FMID `THTP460` deleting `THTP450`.
+*Last reconciled against the tracker: 2026-12-26, against `origin/main` 51b003d. 4.6.0 is
+released (tag `v4.6.0`; its FMID `THTP460` is spent), and `main` is 4.7.0-dev (#561; it is the
+change that carries this edit and has no row). Open in 4.7.0 and not ranked here yet: #504, #505,
+#507, #511, #514, #521, #523, #530, #535, #540, #553, #555, #557 and #558. Open in
+4.8.0: #176, #271, #322, #323, #350, #392, #393, #413 and #524. #370 is closed.
 The ranked order is unchanged.
 The notes of the earlier reconciles, back to 2026-08-24, are in the history of this file
 (`git log -p TODO.md`). Two standing facts they carried: libc370 2.5.0's stdio lock skip leaves
@@ -33,19 +31,19 @@ mvslovers/mbt#163.*
 |---|---|---|---|
 | — | ~~#258~~ | ~~`type:research` — cleanup-only recovery WTOs flood the console~~ | **Done in this repo** — the three `abendrpt(ESTAE_CREATE, …)` calls pass `ABRPT_QUIET_TERM` (libc370 2.26.0, #712/#714); the pin moves to 2.26.0; milestone 4.5.0 |
 | — | ~~#319~~ | ~~install — make the `HASPCKPT`/`HASPACE1` DDs optional (libc370 2.24.0 `jesopen()`)~~ | **Done** — the sample PROC comments the DDs out, the guides say when to uncomment; measured without the DDs on mvsMF 1.4.0-dev and accepted (PR #387); milestone 4.5.0 |
-| — | #271 | `IEF722I INVALID PASSWORD` on mvsMF job submit until restart | parked, milestone 4.6.0: the network-outage path does not reproduce; a stale cached password reproduces the symptom (`test/live/submit-password.py`) but no password was changed at the reporting site, so it does not explain the incident. Waits on a new occurrence with console log and dump saved before the restart |
-| — | #413 | hardening — a cached credential keeps a changed RACF password until max-age | **a decision** between re-verify, downstream-refusal marking and documentation only; milestone 4.6.0 |
-| — | #322 | hygiene, explicitly not a bug — `PREALLOC`, step 1 of the closed #198 (step 2 landed as PR #305) | milestone 4.6.0; not yet ranked |
-| — | #323 | `type:research` — would serialising identity-switching requests be an acceptable interim for #176 | a written recommendation, time-boxed; milestone 4.6.0 |
-| — | #350 | unexplained request stalls of 25-150 s under soak load, in both `RESIDENT` modes | measured on MVS/CE (`tests/soak.py`, `tests/soak-stalls.py`): none at 1 and 3 clients, 0.2-1.4 % of requests over 5 s at 6-9 clients while the guest CPU is saturated, no link to keep-alive or to host CPU pressure; the board dropped the quiet-host run (the shared host is never quiet); the server-side trace (`TRACE=n`, `/.dsrv?target=TRACE`, `tests/soak-trace.py`; `internals/request-trace.md`) is in 4.5.0 (PR #424) and attributes each stall to a worker and a phase; the cause is not found, so there is no fix; milestone 4.6.0, not yet ranked |
-| — | #370 | acceptance of `RESIDENT=YES` on TK5 Update 6 | a TK5 Update 6 system, expected at the end of the year; `RESIDENT=YES` was accepted for 4.4.0 on MVS/CE and TK5 Update 5, and 4.5.0 is cut before Update 6; milestone 4.6.0, not yet ranked |
+| — | #271 | `IEF722I INVALID PASSWORD` on mvsMF job submit until restart | parked, milestone 4.8.0: the network-outage path does not reproduce; a stale cached password reproduces the symptom (`test/live/submit-password.py`) but no password was changed at the reporting site, so it does not explain the incident. Waits on a new occurrence with console log and dump saved before the restart |
+| — | #413 | hardening — a cached credential keeps a changed RACF password until max-age | **a decision** between re-verify, downstream-refusal marking and documentation only; milestone 4.8.0 |
+| — | #322 | hygiene, explicitly not a bug — `PREALLOC`, step 1 of the closed #198 (step 2 landed as PR #305) | milestone 4.8.0; not yet ranked |
+| — | #323 | `type:research` — would serialising identity-switching requests be an acceptable interim for #176 | a written recommendation, time-boxed; milestone 4.8.0 |
+| — | #350 | unexplained request stalls of 25-150 s under soak load, in both `RESIDENT` modes | measured on MVS/CE (`tests/soak.py`, `tests/soak-stalls.py`): none at 1 and 3 clients, 0.2-1.4 % of requests over 5 s at 6-9 clients while the guest CPU is saturated, no link to keep-alive or to host CPU pressure; the board dropped the quiet-host run (the shared host is never quiet); the server-side trace (`TRACE=n`, `/.dsrv?target=TRACE`, `tests/soak-trace.py`; `internals/request-trace.md`) is in 4.5.0 (PR #424) and attributes each stall to a worker and a phase; the cause is not found, so there is no fix; milestone 4.8.0, not yet ranked |
+| — | ~~#370~~ | ~~acceptance of `RESIDENT=YES` on TK5 Update 6~~ | **Done** — accepted on TK5 Update 6 with HTTPD 4.5.1 and mvsMF 1.4.1 under 30 minutes of load; the one request that timed out matches #350 |
 | — | ~~#376~~ | ~~`samplib/httpprm0` comment says the REST API module checks nothing itself, true only for older module levels~~ | **Done** — the comment now states the behaviour per mvsMF level; milestone 4.5.0 |
 | — | ~~#377~~ | ~~docs — `REGION` sizing for setups with many parallel module requests~~ | **Done** — the passage is in the Reference ("The region") and in the installation guide (PR #389, follow-up PR #402); milestone 4.5.0 |
 | — | ~~#382~~ | ~~docs — ML07 HTTPD User's Guide and Reference, Read the Docs, PDFs on the release~~ | **Done** — the books landed with PR #390; what the acceptance left over is #395 and #405 |
 | — | ~~#383~~ | ~~build — require ufsd 1.5.2 (libufs), libc370 stays at 2.25.1~~ | **Done** — `mbt test --mvs` stays part of the 4.5.0 release acceptance |
 | — | ~~#391~~ | ~~`SET MA` / `SET MI` without a number passes NULL to `strtoul`~~ | **Done** — both commands answer `HTTPD149I` and change nothing, also for a negative number; milestone 4.5.0 |
-| — | #392 | comment and declaration errors in `httpcgi.h` and `samplib/httpd` | milestone 4.6.0, not yet ranked |
-| — | #393 | message catalog — texts and comments that disagree with the code | milestone 4.6.0, not yet ranked |
+| — | #392 | comment and declaration errors in `httpcgi.h` and `samplib/httpd` | milestone 4.8.0, not yet ranked |
+| — | #393 | message catalog — texts and comments that disagree with the code | milestone 4.8.0, not yet ranked |
 | — | ~~#394~~ | ~~diagnostic and display code — unchecked sizes and unescaped output~~ | **Done** — the title buffers are bounded, `/.dm` escapes its title and chunk rule, `GET /abend` is gone, URL decoding no longer cuts the path, a large `POST` to a module route is left unread for the module (PR #419, docs in the Reference); what it left over is #426 (struck below) and #431; milestone 4.5.0 |
 | — | ~~#395~~ | ~~`docs/installation.md` (the package README) — statements that do not match the release~~ | **Done** — corrected against the 4.5.0 release (PR #417, follow-up PR #420); milestone 4.5.0 |
 | — | ~~#399~~ | ~~`HEAD` on a static file — the 501 answer carries a chunked body on a keep-alive connection~~ | **Done** — `HEAD` now answers with the headers a `GET` would send and no body (PR #427); the live check that the connection stays usable is PR #432; milestone 4.5.0 |
@@ -56,8 +54,10 @@ mvslovers/mbt#163.*
 | — | ~~#426~~ | ~~`/.dmtt` writes trace table entries unescaped into a `text/html` page~~ | **Done** — in HTML mode (`d=0`) the five characters `< > & " '` are escaped, `d=1` stays plain text; the display modules `/.dm`, `/.dsrv` and `/.dmtt` no longer send `Access-Control-Allow-Origin`, and the text/plain answers and the `/.dsrv` pages send `X-Content-Type-Options: nosniff` (PR #428, docs in the Reference); milestone 4.5.0 |
 | — | ~~#440~~ | ~~a slow reader of a large static file pins a worker and the worker later abends~~ | **Done** — the buffer shift after a partial send is fixed, and a stalled reader is given up after the 10 s no-progress budget (PR #446); milestone 4.5.0 |
 | — | ~~#501~~ | ~~a static file path too long for UFS is cut at 255 characters, and the shorter name is opened~~ | **Done** — `http_open()` refuses a document root plus path of 256 characters or more, so the answer is 404; host test `TSTPATH`; milestone 4.6.0 |
+| — | ~~#535~~ | ~~a query or form parameter named `STRING` replaces `QUERY_STRING` / `POST_STRING` with its value~~ | **Done** — such a parameter, in any case, gets no variable of its own, so the two hold what was received; host test `TSTQSTR`; milestone 4.7.0 |
 | — | slow-reader limit | follow-up to #440 — a limit on the whole response, or a minimum rate for slow readers, covering static and chunked bodies together, with a configuration keyword | **a board decision**; no issue filed yet, the Product Owner decides whether and for which milestone |
 | — | `ssi_include()` give-up | follow-up to #440 — a give-up inside a file included by SSI is lost when `ssi_include()` returns (`src/httpfile.c`, label `quit:`) | a follow-up fix; no issue filed yet, the Product Owner decides whether and for which milestone |
+| — | ~~#481~~ | ~~config — every start with the shipped `HTTPPRM0` writes an `HTTPD026W` with an empty text~~ | **Done** — a record of blanks only is skipped like an empty line; the split of a record is in `src/httpprml.c` (test `TSTPRML`); milestone 4.6.0 |
 | — | #176 | security, the heaviest by a wide margin | **RAKF** — see *Deferred* |
 
 **v4.1.0 shipped on 2026-09-14**, carrying #259 and #269 (PR #267). No source

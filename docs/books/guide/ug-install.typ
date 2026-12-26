@@ -9,26 +9,27 @@ by SMP Release 4, the SMP that comes with MVS 3.8j, not SMP/E. SMP keeps a
 record of what was installed. So there is a defined way to replace it with the
 next release (@ug-upgrade) and a defined way to take it out (@ug-remove).
 
-The captures in this chapter come from a first install of release 4.5.1 on a
+The captures in this chapter come from a first install of release 4.6.0 on a
 TK5 system, with exceptions that the text names. The package was built from the
-source of 4.5.1 before the release was published, so the build stamp in the
+source of 4.6.0 before the release was published, so the build stamp in the
 start-up banner is not the one of the published package
 (@ug-install-start).
 
-The captures of the allocation job, the install job, the accept job and the SMP
-lists were taken on 2026-11-08 on a throwaway TK5 container (SMP 4,
-#cmd("HMASMP LVL 04.48")). The package was a test build of the 4.5.1 source by
-mbt 3.0.1 on a workstation, with the FMID #cmd("THTP451") deleting
-#cmd("THTP450"). It was not the package that the CI builds for the release,
-which did not exist yet. In that run every step of the install job and of the
-accept job ended with return code 0000, the APPLY and the ACCEPT each copied
-five modules, and the SMP record showed the FMID #cmd("THTP451") as applied and
-then as accepted. The captures of the single steps DELOLD, RECV1, RECV2, RECV,
-APPLYCHK and APPLY, of the upload, of the stop, of the IEHLIST and of the start
-are older. They come from a first install with the one-job package of 4.5.1;
-a comparison with the new run found the same messages, and the differences
-that the text names (times, the names of the XMIT data sets, one line of
-DELOLD). The RAKF captures come from MVS/CE.
+The captures of the upload, the submit, the allocation job, the install job,
+the SMP lists, the start and the accept job were taken on 2026-12-25 on a
+throwaway TK5 Update 6 container (SMP 4, #cmd("HMASMP LVL 04.48")). The
+#cmd("HTTPD.LINKLIB") and #cmd("HTTPD.SAMPLIB") that Update 6 comes with were
+deleted first, so the system had no HTTPD libraries. The package was a
+test build of the 4.6.0 source by mbt 3.2.0 on a workstation, with the FMID
+#cmd("THTP460") deleting #cmd("THTP451") and #cmd("THTP450"). It was not the
+package that the CI builds for the release, which did not exist yet. In that
+run every step of the install job and of the accept job ended with return code
+0000, the APPLY and the ACCEPT each copied five modules, and the SMP record
+showed the FMID #cmd("THTP460") as applied and then as accepted. The capture of
+the allocation job on a system that was still running HTTPD is older. It comes
+from the one-job package of 4.5.1. The RAKF captures come from MVS/CE. The
+captures of @ug-install-tk5u6 come from a throwaway TK5 Update 6 container on
+2026-12-25, with a test package built from the development source.
 
 The file names in your package carry the number of your release. The steps do
 not change from one release to the next.
@@ -56,6 +57,7 @@ what comes back and what can go wrong:
   (@ug-install-prereq).
 + Send the two XMIT files to MVS (@ug-install-upload).
 + Stop a running HTTPD, if there is one (@ug-install-stop).
++ On TK5 Update 6, set the shipped library aside (@ug-install-tk5u6).
 + Allocate the product data sets (@ug-install-alloc).
 + Edit and submit the install job (@ug-install-job), read the result
   (@ug-install-result) and verify the work (@ug-install-verify).
@@ -66,9 +68,11 @@ what comes back and what can go wrong:
 + When you have tried it, accept the SYSMOD with the accept job
   (@ug-install-accept).
 
-If this system already runs an older HTTPD, do not use this chapter. Use
-@ug-upgrade. The FMID of this release, #cmd("THTP451"), deletes #cmd("THTP450")
-and nothing else (@ug-upgrade-hops).
+If SMP installed an older HTTPD on this system, do not use this chapter. Use
+@ug-upgrade. TK5 Update 6 also has an HTTPD, but SMP did not install it: that is
+a first installation, and this chapter is the right one (@ug-install-tk5u6).
+The FMID of this release, #cmd("THTP460"), deletes #cmd("THTP451")
+and #cmd("THTP450") (@ug-upgrade-hops).
 
 == Downloading and Checking the Files <ug-install-download>
 
@@ -113,24 +117,24 @@ have no lines of their own: the checksum of the archive covers them.
 == What Is in the Package <ug-install-files>
 
 #idx("package", "contents")
-The package is the archive #cmd("httpd-4.5.1-dist.zip") (or
-#cmd("httpd-4.5.1-dist.tar.gz")). It has seven files. In their names, 4.5.1 is
+The package is the archive #cmd("httpd-4.6.0-dist.zip") (or
+#cmd("httpd-4.6.0-dist.tar.gz")). It has seven files. In their names, 4.6.0 is
 the release. The webroot image has no version in its name.
 
 #tab(caption: [The files of the installation package])[
   #table(columns: (2.7in, 1fr),
     [File], [What it is],
     [#cmd("README.md")], [The installation guide as a text file.],
-    [#cmd("httpd-4.5.1-load.xmit")], [The five load modules, in a form that
+    [#cmd("httpd-4.6.0-load.xmit")], [The five load modules, in a form that
       TSO RECEIVE reads. A little over 800,000 bytes.],
-    [#cmd("httpd-4.5.1-samplib.xmit")], [The sample library: the procedure of
+    [#cmd("httpd-4.6.0-samplib.xmit")], [The sample library: the procedure of
       the started task, a Parmlib member and the job that allocates the
       webroot disk. About 22,000 bytes.],
-    [#cmd("httpd-4.5.1-alloc.jcl")], [Allocates the two libraries that SMP
+    [#cmd("httpd-4.6.0-alloc.jcl")], [Allocates the two libraries that SMP
       installs into. Run it once, on a system that has no HTTPD.],
-    [#cmd("httpd-4.5.1-inst.jcl")], [The install job: TSO RECEIVE of both
+    [#cmd("httpd-4.6.0-inst.jcl")], [The install job: TSO RECEIVE of both
       XMIT files, then SMP RECEIVE and APPLY. It ends after the APPLY.],
-    [#cmd("httpd-4.5.1-accept.jcl")], [The accept job: SMP ACCEPT, then it
+    [#cmd("httpd-4.6.0-accept.jcl")], [The accept job: SMP ACCEPT, then it
       scratches the staging library. You submit it when you have tried the
       product (@ug-install-accept).],
     [#cmd("httpd-webroot.img")], [The webroot disk: a 1 MB file system image
@@ -239,14 +243,11 @@ skips the initialisation and the warning ("The HTTPPRM Keywords" in the
 _HTTPD Reference_).
 
 If you want static files, UFSD must run before HTTPD, as a started task of its
-own. HTTPD 4.5.1 is built against UFSD 1.5.2, as 4.5.0 was. A UFSD older than 1.5.0 is
-untested. The _UFSD User's Guide_ installs UFSD.
-
-HTTPD 4.6.0 needs UFSD 1.5.x, not UFSD 2.0. It is built against UFSD 1.5.2 or
-later, and the build refuses UFSD 2.0 and later. Install a UFSD of the 1.5 line
-if you want static files with HTTPD 4.6.0. The SYSMOD does not say so, because
-a prerequisite (#cmd("REQ")) of SMP4 means one exact level: the line is yours to
-check.
+own. HTTPD 4.6.0 needs UFSD 1.5.x, not UFSD 2.0. It is built against UFSD
+1.5.2 or later, and the build refuses UFSD 2.0 and later. Install a UFSD of the
+1.5 line if you want static files with HTTPD 4.6.0. The SYSMOD does not say so,
+because a prerequisite (#cmd("REQ")) of SMP4 means one exact level: the line is
+yours to check. The _UFSD User's Guide_ installs UFSD.
 
 === mvsMF Is Optional <ug-install-mvsmf>
 
@@ -386,8 +387,9 @@ into a data set that does not yet exist.
 == Stopping a Running HTTPD <ug-install-stop>
 
 #idx("stop")
-Goal: nothing has HTTPD's libraries open. Skip this task on a first
-installation.
+Goal: nothing has HTTPD's libraries open. Skip this task on a system where no
+HTTPD runs. On TK5 Update 6 you need it, although the installation is a first
+one.
 
 A running HTTPD has #cmd("HTTPD.LINKLIB") open through its #cmd("STEPLIB"),
 and the install job writes into it. A job that cannot get the library waits.
@@ -411,15 +413,113 @@ is gone. Wait for it before you go on. There is no
 The capture is older than the two-job package. It shows the allocation job of
 the one-job package of 4.5.1, run a second time on a system that already had
 the libraries. The two-job package was not run against a running HTTPD, so
-where exactly its jobs wait was not measured. Wait for #cmd("$HASP395 HTTPD
-ENDED") before you submit the install job in any case.
+where exactly its jobs wait was not measured. Wait for #cmd("$HASP395 HTTPD ENDED") before you submit the install job in any case.
+
+== Setting the Shipped HTTPD Aside on TK5 Update 6 <ug-install-tk5u6>
+
+#idx("TK5 Update 6")
+#idx("first installation")
+Goal: the HTTPD that TK5 Update 6 comes with is out of the way, and the
+installation can run as a first installation. Skip this task on every other
+system.
+
+Update 6 has HTTPD 4.5.1 installed, but not by SMP. A list of the SYSMOD and of
+the load module finds nothing:
+
+#screen(raw(read("../ex/ug-install/tk5u6-smp-list.txt")))
+
+So this is not an upgrade, and @ug-upgrade does not apply. You install the
+release that you want directly, without the releases in between.
+
+#tab(caption: [What TK5 Update 6 has, and what you do with it])[
+  #table(columns: (2.4in, 1fr),
+    [On the system], [What you do],
+    [#cmd("HTTPD.LINKLIB"), the five load modules], [Rename it to
+      #cmd("HTTPD.OLD.LINKLIB"), here.],
+    [#cmd("HTTPD.SAMPLIB")], [Nothing. The install job replaces it
+      (#cmd("DELOLD"), @ug-install-job). Rename it first if you changed a
+      member.],
+    [#cmd("SYS2.PROCLIB(HTTPD)")], [Keep it, see below.],
+    [#cmd("SYS2.SYSINLIB(HTTPPRM0)")], [Keep it. It is the Parmlib member of
+      this system.],
+    [RAKF: user #cmd("HTTPD"), profile #cmd("MVSMF.CONSOLE")], [Keep them. Skip
+      @ug-install-rakfsetup.],
+    [#cmd("HTTPD.WEBROOT.UFS"), mounted at #cmd("/www")], [Keep it. Skip
+      @ug-install-webroot.],
+    [#cmd("MVSMF.LINKLIB")], [Leave it. It is the library of mvsMF.],
+  )
+]
+
+*What you type.* First stop the server (@ug-install-stop). Then submit a job
+that renames the library with IDCAMS:
+
+#screen(```
+//HTTPDREN JOB (SYS),'HTTPD RENAME',
+//             CLASS=A,MSGCLASS=H,MSGLEVEL=(1,1),
+//             REGION=4096K
+//RENAME   EXEC PGM=IDCAMS
+//SYSPRINT DD  SYSOUT=*
+//SYSIN    DD  *
+  ALTER HTTPD.LINKLIB NEWNAME(HTTPD.OLD.LINKLIB)
+/*
+```)
+
+*What comes back.*
+
+#screen(raw(read("../ex/ug-install/tk5u6-rename.txt")))
+
+Now go on with @ug-install-alloc, with #cmd("TGTVOL=TK5RES") and
+#cmd("DLBVOL=TK5DLB"), and with the install job (@ug-install-job). Every step of
+the install job ends with 0000, the #cmd("APPLY") included: there is no previous
+level for SMP to delete.
+
+*Keep the procedure.* Do not copy the sample procedure over the one of Update 6.
+That one has the library of mvsMF in its #cmd("STEPLIB") and takes the Parmlib
+member from #cmd("SYS2.SYSINLIB") (shown without the comment lines):
+
+#screen(```
+//HTTPD    PROC M=HTTPPRM0,
+//            D='SYS2.SYSINLIB',
+//            STCUSER=HTTPD,
+//            STCGRP=USER
+//HTTPD    EXEC PGM=HTTPD,REGION=8M,TIME=1440,
+//            PARM='STCUSER=&STCUSER STCGROUP=&STCGRP'
+//STEPLIB  DD  DISP=SHR,DSN=HTTPD.LINKLIB
+//         DD  DISP=SHR,DSN=MVSMF.LINKLIB
+```)
+
+The sample has neither. The capture shows the sample procedure, copied to the
+name #cmd("HTTPDNEW") and started twice, the second time with the Parmlib data
+set of the system:
+
+#screen(raw(read("../ex/ug-install/tk5u6-sample-proc.txt")))
+
+The first start fails in the JCL, because TK5 has no #cmd("SYS2.PARMLIB"). The
+second one runs, but without mvsMF: a request under #cmd("/zosmf/") gets 503.
+The procedure that is on the system works unchanged with the new library.
+
+Then start HTTPD (@ug-install-start), and accept the SYSMOD when you have tried
+it (@ug-install-accept). Update 6 has no APF entry for HTTPD, so
+#cmd("HTTPD002I") says #cmd("AUTHORIZED BY SVC").
+
+*What can go wrong: the server is still running.* The allocation job then waits
+with #cmd("IEF099I") until HTTPD has ended (@ug-install-stop).
+
+*What can go wrong: you want the old server back.* As long as
+#cmd("HTTPD.OLD.LINKLIB") exists, stop HTTPD, swap the two names and start it
+again:
+
+#screen(raw(read("../ex/ug-install/tk5u6-back.txt")))
+
+SMP still records the new release then. Rename the libraries back before you run
+another SMP job for HTTPD.
 
 == Allocating the Product Data Sets <ug-install-alloc>
 
 #idx("allocation")
 Goal: the two libraries that SMP installs into exist and are cataloged. Run
-the allocation job #cmd("httpd-4.5.1-alloc.jcl") once, on a system that has no
-HTTPD yet. It allocates a program library with undefined records
+the allocation job #cmd("httpd-4.6.0-alloc.jcl") once, on a system that has no
+HTTPD from SMP yet. It allocates a program library with undefined records
 (#cmd("RECFM=U"), #cmd("BLKSIZE=15040")) for each of #cmd("HTTPD.LINKLIB") and
 #cmd("HTTPD.AHTTPLOD"). Each has 5 cylinders as primary space, 2 as secondary
 and 20 directory blocks. These two libraries are the data sets of this chapter
@@ -440,7 +540,7 @@ with two parameters:
 ]
 
 The defaults are the volumes of an MVS/CE system, as the header of the job
-says; that was not run here. *On TK5 write #cmd("TGTVOL=TK5RES") and
+says. On MVS/CE the job ran with the defaults, and both steps ended with 0000. *On TK5 write #cmd("TGTVOL=TK5RES") and
 #cmd("DLBVOL=TK5DLB")*, on the #cmd("EXEC") statement at the end of the job:
 
 #screen(```
@@ -450,8 +550,7 @@ says; that was not run here. *On TK5 write #cmd("TGTVOL=TK5RES") and
 Leave the #cmd("COND") as it is. On another system write the volumes that you
 want the libraries on. If the library is to be on the APF list, #cmd("TGTVOL")
 is the volume of the entry (@ug-install-auth). A volume that is not mounted
-does not fail the job, it holds it: the console shows #cmd("IEF238D ... REPLY
-DEVICE NAME OR 'CANCEL'"). Reply #cmd("CANCEL"), correct the volume and submit
+does not fail the job, it holds it: the console shows #cmd("IEF238D ... REPLY DEVICE NAME OR 'CANCEL'"). Reply #cmd("CANCEL"), correct the volume and submit
 the job again. The header of the job says so; that case was not run here.
 
 The job has two steps:
@@ -498,10 +597,10 @@ job log and the system messages show it:
 
 The job ends with return code 8. That is the right answer on a system that has
 the libraries, and it is why an upgrade skips this task. If you never installed
-HTTPD by SMP and the names exist, somebody else owns them (TK5 ships HTTPD 3.3
-in #cmd("HTTPD.LINKLIB")). SMP cannot replace what it does not own. The
-installation guide in the package, the file #cmd("README.md"), has the steps
-for moving such a library out of the way.
+HTTPD by SMP and the names exist, somebody else owns them (TK5 ships an HTTPD in
+#cmd("HTTPD.LINKLIB")). SMP cannot replace what it does not own. On TK5
+Update 6 follow @ug-install-tk5u6. For other such systems the installation guide
+in the package, the file #cmd("README.md"), has the steps.
 
 The job has no #cmd("DELETE") step on purpose. After the accept job the
 distribution library holds the accepted copy of every module. A rerun that
@@ -518,7 +617,7 @@ abend that follows reads like a full volume.
 
 #idx("install job")
 Goal: the install job runs with the names of your two XMIT data sets. Open
-#cmd("httpd-4.5.1-inst.jcl"). The only lines that you have to change are the
+#cmd("httpd-4.6.0-inst.jcl"). The only lines that you have to change are the
 two #cmd("RECEIVE") statements, in the steps #cmd("RECV1") and
 #cmd("RECV2"). They name the data sets that you sent. The capture is the
 difference between the shipped job and the edited one:
@@ -597,25 +696,18 @@ The return codes mean this:
 - *0008 or higher.* The step failed. The conditions stop the later steps, so
   the first step with a high code is the one to read.
 
-The messages of every step are in the job output. The steps in order. The
-captures of the steps are from the one-job package of 4.5.1 (see the start of
-this chapter). In the run with the two-job package the messages were the same;
-the times, the names of the XMIT data sets and, in #cmd("DELOLD"), the second
-delete differ. That run had no old #cmd("HTTPD.SAMPLIB") to delete, so the
-second delete also ended #cmd("NOT DELETED") with condition code 8, and the
-step still ended with 0.
+The messages of every step are in the job output. The steps in order:
 
 *DELOLD.* The step ends with 0000, although the capture looks like a failure:
 
 #screen(raw(read("../ex/ug-install/inst-delold.txt")))
 
-The first delete says #cmd("NOT DELETED") and ends with condition code 8,
-because #cmd("HTTPD.HTTPLOAD") does not exist yet. The statement
-#cmd("SET MAXCC=0") then makes the step end with 0. This is normal and not an
-error.
-The second delete found an old #cmd("HTTPD.SAMPLIB") on the system of the
-capture and deleted it (#cmd("IDC0550I")). Members that you edited in an old
-sample library are gone with it.
+Both deletes say #cmd("NOT DELETED") and end with condition code 8, because
+neither #cmd("HTTPD.HTTPLOAD") nor #cmd("HTTPD.SAMPLIB") exists yet. The
+statement #cmd("SET MAXCC=0") then makes the step end with 0. This is normal
+and not an error. On a system that has an old #cmd("HTTPD.SAMPLIB"), the second
+delete removes it. Members that you edited in an old sample library are gone
+with it.
 
 *RECV1 and RECV2.* TSO RECEIVE unpacks an XMIT file into a data set:
 
@@ -630,7 +722,8 @@ sample library has the same shape:
 
 *RECV.* SMP reads the SYSMOD from the inline data set and stores it. The
 output repeats the statements and ends with a return code. In it you see the
-function #cmd("THTP451"), the statement #cmd("++VER(Z038) DELETE(THTP450)"),
+function #cmd("THTP460"), the statement
+#cmd("++VER(Z038) DELETE(THTP451,THTP450)"),
 and one #cmd("++MOD") statement for each of the five modules.
 
 #screen(raw(read("../ex/ug-install/inst-smp-receive.txt")))
@@ -653,13 +746,13 @@ how many tracks and directory blocks of the library are still unused:
 
 The job stops here. There is no #cmd("ACCEPT") and no #cmd("CLEANUP") in it.
 
-The system of these captures had never had #cmd("THTP450"). The reports say
-#cmd("THTP450 DELETED") all the same: SMP lists the FMID that the statement
-#cmd("++VER DELETE") names, whether or not the system holds it. When the
-install job is done, the target zone of SMP holds #cmd("THTP450") as a mark with
-the line #cmd("DELBY = THTP451") (@ug-install-verify). The distribution zone
-gets its mark from the accept job. The return codes are the same as on a
-system that had it.
+The system of these captures had never had #cmd("THTP451") or
+#cmd("THTP450") installed by SMP. The reports say #cmd("THTP451 DELETED") and
+#cmd("THTP450 DELETED") all the same: SMP lists the FMIDs that the statement
+#cmd("++VER DELETE") names, whether or not the system holds them. When the
+install job is done, the target zone of SMP holds each of the two as a mark with
+the line #cmd("DELBY = THTP460") (@ug-install-verify). The distribution zone
+gets its marks from the accept job.
 
 *Between the two jobs.* The function is received and applied, and not
 accepted. This is the state in which you try the product:
@@ -672,9 +765,9 @@ accepted. This is the state in which you try the product:
       it still holds the previous release.], [The modules of this release.],
     [#cmd("HTTPD.HTTPLOAD")], [There.], [Scratched.],
     [#cmd("HTTPD.SAMPLIB")], [There.], [There.],
-    [#cmd("LIST CDS SYSMOD(THTP451)")], [#cmd("STATUS = REC  APP")],
+    [#cmd("LIST CDS SYSMOD(THTP460)")], [#cmd("STATUS = REC  APP")],
       [#cmd("STATUS = REC  APP  ACC")],
-    [#cmd("LIST ACDS SYSMOD(THTP451)")], [Not found.],
+    [#cmd("LIST ACDS SYSMOD(THTP460)")], [Not found.],
       [#cmd("STATUS = REC  APP  ACC  RGN")],
     [#cmd("RESTORE")], [Works on a first installation. Refused on an upgrade
       (#cmd("HMA2452")).], [Refused.],
@@ -709,9 +802,9 @@ the procedure #cmd("SMPAPP") with these control statements:
 //LISTCDS  EXEC SMPAPP
 //SMPCNTL  DD  *
  RESETRC .
- LIST CDS SYSMOD(THTP451) .
+ LIST CDS SYSMOD(THTP460) .
  LIST CDS LMOD(HTTPD) .
- LIST ACDS SYSMOD(THTP451) .
+ LIST ACDS SYSMOD(THTP460) .
 /*
 ```)
 
@@ -721,32 +814,34 @@ The output, for the state after the install job:
 
 Read the capture for five facts. The status is #cmd("REC  APP"): the SYSMOD
 is received and applied, and not accepted yet. The line #cmd("DELETE VER(001)")
-names the predecessor that the SYSMOD replaces. The line #cmd("MOD =") lists
-the five modules. And #cmd("LASTUPD = THTP451") for the load module
+names the predecessors that the SYSMOD replaces. The line #cmd("MOD =") lists
+the five modules. And #cmd("LASTUPD = THTP460") for the load module
 #cmd("HTTPD"), with #cmd("SYSTEM LIBRARY = LINKLIB"), says that the module in
 the load library comes from this level. The last list asks the distribution
 zone, and the entry is not there: the list ends with return code 4 and names
-#cmd("THTP451") among the entries that were not found. That is right until the
+#cmd("THTP460") among the entries that were not found. That is right until the
 accept job has run (@ug-install-accept).
 
 If the member list is short, or the status lacks #cmd("APP"), the install did
 not do its work, whatever the return codes said.
 
-*The predecessor.* The SYSMOD names #cmd("THTP450") as the FMID it deletes, so
-SMP keeps a mark for it, also on a system that never had it. A list of
-#cmd("SYSMOD(THTP450)") shows the type #cmd("FUNCTION") and the line
-#cmd("DELBY = THTP451"), with no status and no modules. Ask for it in the CDS
-with #cmd("LIST CDS SYSMOD(THTP450)") and in the ACDS with
-#cmd("LIST ACDS SYSMOD(THTP450)"). After the install job the CDS has the mark
-and the ACDS has not (not found, return code 4). After the accept job both
-zones have it. The mark is not a sign of an old release on the system.
+*The predecessors.* The SYSMOD names #cmd("THTP451") and #cmd("THTP450") as
+the FMIDs it deletes, so SMP keeps a mark for each, also on a system that never
+had them. A list of #cmd("SYSMOD(THTP451)") or #cmd("SYSMOD(THTP450)") shows
+the type #cmd("FUNCTION") and the line #cmd("DELBY = THTP460"), with no status
+and no modules. Ask for it in the CDS with #cmd("LIST CDS SYSMOD(THTP451)") and
+in the ACDS with #cmd("LIST ACDS SYSMOD(THTP451)"). After the install job the
+CDS has the marks and the ACDS has not. After the accept job both zones have
+them. A mark is not a sign of an old release on the system.
 
 == The Procedure and the Parmlib Member <ug-install-proc>
 
 #idx("procedure")
 #idx("PARMLIB")
 Goal: the procedure #cmd("HTTPD") is in a procedure library of the started
-tasks, and a Parmlib member exists for it. The sample library has both. Copy
+tasks, and a Parmlib member exists for it. The sample library has both. TK5
+Update 6 has both already: keep them, and do not copy the samples over them
+(@ug-install-tk5u6). Copy
 the procedure with IEBGENER:
 
 #screen(```
@@ -870,12 +965,14 @@ does not start.
 Goal: RAKF knows the identity of the started task and the profiles that the
 shipped routes name. This task has two parts, and the first matters more.
 
-Which RAKF do you have? TK4- and TK5 have RAKF 1.2.x. MVS/CE has RAKF 2.0.0.
-The two differ in what you type:
+Which RAKF do you have? TK4- and TK5 before Update 6 have RAKF 1.2.x. MVS/CE
+has RAKF 2.0.0. TK5 Update 6 has RAKF 2.1.1, with the user and the profile of
+the shipped routes already defined: skip this task there (@ug-install-tk5u6).
+RAKF 1.2.x and 2.0.0 differ in what you type:
 
 #tab(caption: [RAKF 1.2.x and 2.0.0])[
   #table(columns: (1.6in, 1fr, 1fr),
-    [], [RAKF 1.2.x (TK4-, TK5)], [RAKF 2.0.0 (MVS/CE)],
+    [], [RAKF 1.2.x (TK4-, older TK5)], [RAKF 2.0.0 (MVS/CE)],
     [Password in the table USERS], [Required], [Blank],
     [Where the password is kept], [In clear text, in
       #cmd("SYS1.SECURE.CNTL(USERS)")], [Not in the table],
@@ -978,12 +1075,12 @@ allowed, the check of the resource does nothing, and only the check of
 HTTPD425W NO PROFILE FOR FACILITY:MVSMF.CONSOLE -- /zosmf/restconsoles/* NOT GATED
 ```)
 
-With the shipped member this is what a system without the profile prints. Until
-the profile exists, every user who can log in may issue operator commands
-through mvsMF up to 1.3.0. From mvsMF 1.4.0 on, mvsMF checks the same profile
-itself and refuses every user until it exists, so the warning then concerns
-only this route. Define it. A start without the message does not prove that the profile is
-right. It proves only that the message is not there, so look at the table.
+With the shipped member this is what a system without the profile prints.
+#cmd("RES=") on an mvsMF route needs mvsMF 1.4.0 or later. From that level on,
+mvsMF checks the same profile itself and refuses every user until it exists, so
+the warning then concerns only this route. Define it. A start without the
+message does not prove that the profile is right. It proves only that the
+message is not there, so look at the table.
 
 From HTTPD 4.5.0 the keyword #cmd("RES_NOPROFILE=DENY") turns the permissive
 reading into a refusal. Once the profiles are defined and the start prints no
@@ -1010,7 +1107,7 @@ the group of the people who may issue operator commands with care. READ on the
 console profile means every operator command, and nothing narrows it per
 command.
 
-On TK5 these commands do not exist, and the member
+With RAKF 1.2.x these commands do not exist, and the member
 #cmd("SYS1.SECURE.CNTL(PROFILES)") is edited by hand. The columns are fixed:
 the class in 1 to 8, the resource in 9 to 52, the group in 53 to 60 and the
 permission in 61 to 66. The universal line of a profile has a blank group and
@@ -1053,6 +1150,7 @@ Goal: UFSD has a file system mounted at the path of #cmd("DOCROOT"), and the
 file system holds the welcome page. Skip the task if you do not use static
 files, and if you already have a webroot disk that you serve. The data set
 #cmd("HTTPD.WEBROOT.UFS") is very likely that disk, and no upgrade touches it.
+TK5 Update 6 has it, mounted at #cmd("/www").
 
 The package carries the disk as a file, #cmd("httpd-webroot.img"). It is a
 1 MB file system image with 256 blocks of 4096 bytes, and it holds one page,
@@ -1166,17 +1264,12 @@ Read the lines in order:
     document root.],
 )
 
-The member used in the capture had three mvsMF routes. The shipped member has
-four active routes, so a start with it shows the lines for the routes that
-you have.
+The member of the capture is the shipped one, with its four mvsMF routes.
 
-*The build stamp.* The capture comes from a package that was built from the
-source of 4.5.1 on a developer machine before the release was published. Its
-stamp is replaced by #cmd("nnnnnnn") in the capture, and the capture leaves out
-the line #cmd("HTTPD006W BUILT FROM A MODIFIED WORKING TREE"), which a build
-from a modified working tree writes after #cmd("HTTPD005I"). A start of the published
-package was not captured for this book. The version in your own
-#cmd("HTTPD000I") must be 4.5.1.
+*The build stamp.* The capture comes from the test package of 4.6.0, built
+before the release was published. Its stamp is replaced by #cmd("nnnnnnn") in
+the capture, so yours differs. The version in your own #cmd("HTTPD000I") must
+be 4.6.0.
 
 *The line from RAKF.* Since 4.5.1 the server tests the security system once at
 the start. It logs on the user #cmd("HTTPPRB") with a password that cannot be
@@ -1184,8 +1277,8 @@ right. A system that checks refuses the logon. On TK5 (RAKF 1.2.x) and MVS/CE (R
 refusal writes #cmd("RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB") to the
 console, between #cmd("HTTPD004I") and the first #cmd("HTTPD036I"), as the
 capture shows. The line is expected, and no user #cmd("HTTPPRB") needs to
-exist. The capture comes from TK5. A first install of 4.5.1 on a throwaway
-MVS/CE system showed the same line in the same place. If the server writes #cmd("HTTPD042W") instead, the security software
+exist. The capture comes from TK5 Update 6. A first install of 4.6.0 on a
+throwaway MVS/CE system showed the same line in the same place. If the server writes #cmd("HTTPD042W") instead, the security software
 has accepted the test logon. On RAKF 1.2.x this happens when the user table is
 missing or was rejected at the IPL (@ug-security-open). The server then
 refuses every login until the security software runs correctly and HTTPD has
@@ -1235,7 +1328,7 @@ and not accepted (@ug-install-result).
 
 *Accepting is the step without a way back.* Before it, SMP can still take the
 function out with #cmd("RESTORE") (@ug-remove). After it, it cannot. That is
-why the accept is a job of its own, #cmd("httpd-4.5.1-accept.jcl"), and not the
+why the accept is a job of its own, #cmd("httpd-4.6.0-accept.jcl"), and not the
 end of the install job: the decision is yours, and it comes after you have seen
 the server run. Nothing in the job needs editing. It names the same data sets
 as the install job.
@@ -1245,12 +1338,12 @@ The job has four steps:
 #tab(caption: [The steps of the accept job])[
   #table(columns: (1.1in, 1fr),
     [Step], [What it does],
-    [#cmd("GUARD")], [#cmd("LIST CDS SYSMOD(THTP451)"): looks for the function
+    [#cmd("GUARD")], [#cmd("LIST CDS SYSMOD(THTP460)"): looks for the function
       in the target zone. It ends with 0 when the function is there and with 4
       when it is not.],
     [#cmd("NOTAPPL")], [Runs only when #cmd("GUARD") ended with a code above 0.
       It ends with 8, so that the job fails in a place that says why.],
-    [#cmd("ACCEPT")], [#cmd("ACCEPT S(THTP451) DIS(WRITE)"): copies the
+    [#cmd("ACCEPT")], [#cmd("ACCEPT S(THTP460) DIS(WRITE)"): copies the
       modules into #cmd("HTTPD.AHTTPLOD"). On an upgrade it deletes the modules
       of the previous release from it first.],
     [#cmd("CLEANUP")], [Scratches the staging library #cmd("HTTPD.HTTPLOAD").
@@ -1259,7 +1352,7 @@ The job has four steps:
 ]
 
 *The gate is the SMP record, not the return code of the install job.* The
-#cmd("GUARD") asks SMP whether #cmd("THTP451") is applied. That is why the job
+#cmd("GUARD") asks SMP whether #cmd("THTP460") is applied. That is why the job
 also works after an upgrade, where the #cmd("APPLY") of the install job ends
 with 0004 (@ug-upgrade), and why it stops where it should: when the function is
 not applied, the job ends with 8 in #cmd("NOTAPPL"), nothing is accepted and
@@ -1275,8 +1368,7 @@ output of #cmd("GUARD") shows the status that it looked at:
 #screen(raw(read("../ex/ug-install/accept-guard.txt")))
 
 The output of #cmd("ACCEPT") has five #cmd("HMA2380") lines with
-#cmd("LIBRARY=AHTTPLOD"), and it ends with #cmd("HMA2270 ACCEPT PROCESSING
-SUCCESSFULLY COMPLETED"):
+#cmd("LIBRARY=AHTTPLOD"), and it ends with #cmd("HMA2270 ACCEPT PROCESSING SUCCESSFULLY COMPLETED"):
 
 #screen(raw(read("../ex/ug-install/accept-smp.txt")))
 
@@ -1308,12 +1400,11 @@ changes. The accept job runs once per release.
 
 #screen(raw(read("../ex/ug-install/accept-second.txt")))
 
-*Which package this was measured with.* The accept job, its #cmd("GUARD"), the
-second run and the two states of @ug-install-result were measured on a throwaway
-TK5 container with a test package built by mbt 3.0.1 from the source of this
-release (@ug-install). The package that the CI builds for the release did not
-exist yet. HTTPD was not started between the two jobs in that run, so the start
-and the first requests were not measured in the state "applied, not accepted".
+*Which package this was measured with.* The accept job, its #cmd("GUARD") and
+the second run were measured on a throwaway TK5 Update 6 container with a test
+package built by mbt 3.2.0 from the source of this release (@ug-install). The
+package that the CI builds for the release did not exist yet. The job after a
+#cmd("RESTORE") comes from the same container.
 
 == What HTTPD Serves After the Install <ug-install-serves>
 
@@ -1347,14 +1438,17 @@ The display modules are not reachable. Nothing names them until you add a
     [A job waits with #cmd("IEF099I")], [A running HTTPD has the library. Stop
       it with #cmd("P HTTPD") (@ug-install-stop).],
     [The allocation job ends with 8 and #cmd("ALLOC") did not run], [The
-      names exist. Nothing was allocated (@ug-install-alloc).],
+      names exist. Nothing was allocated (@ug-install-alloc). On TK5 Update 6
+      see @ug-install-tk5u6.],
+    [TK5 Update 6: #cmd("IEF453I ... JCL ERROR") at the start, or
+      #cmd("HTTPD908E") for mvsMF], [The sample procedure replaced the one of
+      the system (@ug-install-tk5u6).],
     [The allocation job holds with #cmd("IEF238D")], [A volume is not mounted.
       Reply #cmd("CANCEL"), correct #cmd("TGTVOL") or #cmd("DLBVOL") and submit
       again (@ug-install-alloc).],
     [The accept job ends with 8 in #cmd("NOTAPPL")], [The SYSMOD is not applied
       (@ug-install-accept).],
-    [The accept job ends with a JCL error, #cmd("HTTPLOAD - DATA SET NOT
-      FOUND")], [The accept job has run before. Nothing is left to accept
+    [The accept job ends with a JCL error, #cmd("HTTPLOAD - DATA SET NOT FOUND")], [The accept job has run before. Nothing is left to accept
       (@ug-install-accept).],
     [The RECEIVE step ends with a return code that is not zero], [The XMIT
       file was sent in text mode, or its record format is not FB 80

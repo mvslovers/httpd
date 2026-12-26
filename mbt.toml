@@ -2,12 +2,12 @@ schema = 3
 
 [project]
 name = "httpd"
-version = "4.6.0-dev"
+version = "4.7.0-dev"
 kind = "application"
 
 [toolchain]
 # mbt: the mbt 3 release line this project is built with; a newer installed
-# mbt switches to a matching 3.0.x by itself.
+# mbt switches to a matching 3.2.x by itself.
 #
 # cc370 and libc370 pin what release.yml (mbt's release3.yml) builds the
 # published artifacts against; build.yml deliberately keeps floating on main so
@@ -35,8 +35,12 @@ kind = "application"
 # login as the account the server itself runs under can no longer hand a
 # credential the address space's own ACEE -- the one cred_free() would release.
 # stc_identity() reads the old ACEE with racf_get_acee() and logs the STC user
-# on with a user of its own, and sec_probe() expects a refusal, so neither is
-# affected.  A pin below 2.29.2 still builds; it lacks the guard.
+# on with a user of its own, so the guard does not reach it on a system that
+# checks passwords.  The name check does reach the open system (RAKF 1.2.x
+# without its tables, libc370 2.28.0 on): stc_identity() keeps the inherited
+# identity (HTTPD004W RC=8), and sec_probe() asks a second time as STC, the
+# only name that system's ACEE carries (httpd#550).  A pin below 2.29.2 still
+# builds; it lacks the guard.
 #
 # libc370 2.26.0: abendrpt() takes ABRPT_QUIET_TERM (mvslovers/libc370#712), and
 # __linkds() and __linkdsx() use it themselves (#714).  The three
@@ -106,7 +110,7 @@ kind = "application"
 # 2.5.0 stdio skips the stream's ENQ until cthread_create() has made a thread
 # (mvslovers/libc370#453); HTTPD's socket thread and worker pool are created
 # that way, so the server's streams lock as before.
-mbt = "3.0"
+mbt = "3.2"
 cc370 = "1.6.3"
 libc370 = "2.29.2"
 
@@ -389,6 +393,13 @@ sources = ["test/tstunam.c", "credentials/src/credunam.c"]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstracf.c", "src/httpracf.c"]
 
+# httpprml() splits one Parmlib record into keyword and value; a blank record
+# is skipped, not reported (issue #481).  Free of httpd.h -> DUAL (host + MVS);
+# helper source listed for the host link.
+[test.TSTPRML]
+rent = false          # mbtcheck.h keeps file-static counters
+sources = ["test/tstprml.c", "src/httpprml.c"]
+
 # httpnobd() "does this response carry a message body" decision (issue #399):
 # a response to HEAD, 1xx, 204 and 304 never does, so httpprtv() must not
 # frame it as chunked.  Free of httpd.h -> DUAL (host + MVS); helper source
@@ -428,12 +439,31 @@ sources = ["test/tstthrd.c", "src/httpthrd.c"]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstrealm.c", "src/httprlm.c"]
 
+# httppchk() / httpexem(): decisions about a decoded request path.  Free of
+# httpd.h -> DUAL (host + MVS); helper source listed for the host link.
+[test.TSTPCHK]
+rent = false          # mbtcheck.h keeps file-static counters
+sources = ["test/tstpchk.c", "src/httppchk.c"]
+
+# httppc(): which requests reach a module, a file or the login handler.
+[test.TSTROUTE]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h -> host only
+sources = ["test/tstroute.c", "src/httppchk.c", "src/httpracf.c"]
+
 # A static path of 256 characters or more is refused, not cut (issue #501):
 # http_open(), httpget() and <!--#include-->.  Host only.
 [test.TSTPATH]
 rent = false          # mbtcheck.h keeps file-static counters
 mvs = false           # stands in for httpd.h and UFS -> host only
 sources = ["test/tstpath.c", "src/httpgive.c", "src/httpshft.c", "src/httpssi.c", "src/httpesc.c"]
+
+# A parameter named STRING leaves QUERY_STRING / POST_STRING alone (issue
+# #535).  Drives httppars() with a query and a form body.  Host only.
+[test.TSTQSTR]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h and the socket -> host only
+sources = ["test/tstqstr.c"]
 
 # No message in httpdmsg.h uses a conversion wtof() cannot do (issue #504).
 [test.TSTWTOF]
@@ -817,7 +847,7 @@ extra = ["build/webroot/httpd-webroot.img"]
 # in the derivation, and mbt refuses to spend THTP420 a second time.  A patch
 # needs an explicit fmid = "THTP421" with delete = ["THTP420"], and that id
 # LISTed free on the stands first like any other.
-prefix = "THTP"  # FMID and delete follow from the version
+prefix = "THTP"  # FMID follows from the version
 
 # Empty despite the [dependencies] entry on ufsd, which is a *build* time one:
 # libufs is linked statically, so nothing of ufsd has to be installed for the

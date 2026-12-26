@@ -34,14 +34,14 @@ shows what HTTPD made of the file (@ref-con).
 - The key may be in any case. HTTPD changes it to upper case. HTTPD does not
   change the case of a value. The tables below say where HTTPD compares a value
   without regard to case.
-- An empty line is ignored. A line is a comment if its first character after
-  the leading blanks is #cmd("\#") or #cmd("*"). A comment takes the whole
-  line. HTTPD knows no comment at the end of a line: the text after a value
+- A line that is empty or holds only blanks and tabs is ignored. A line is a
+  comment if its first character after the leading blanks is #cmd("#") or
+  #cmd("*"). A comment takes the whole line. HTTPD knows no comment at the end of a line: the text after a value
   belongs to the value.
 - HTTPD reads at most 255 characters of a line at a time. It takes the rest of
   a longer line as the next line. There is no continuation line.
-- A line without an equal sign gives the message #cmd("HTTPD026W") with the
-  first 40 characters of the line. HTTPD goes on.
+- Any other line without an equal sign gives the message #cmd("HTTPD026W")
+  with the first 40 characters of the line. HTTPD goes on.
 - A key that HTTPD does not know gives #cmd("HTTPD029W") with the key in upper
   case. HTTPD goes on.
 - HTTPD writes these messages to the console.
@@ -286,12 +286,10 @@ The rules of #cmd("RES_NOPROFILE"):
 #tab(caption: [Keywords of the routes and of the modules])[
   #table(columns: (1.55in, 0.8in, 1fr),
     [Keyword], [Default], [Rules],
-    [#cmd("MOD")], [none], [A route to a program: #cmd("MOD=program pattern
-      AUTH=mode RES=class:resource"). Each line adds one route. The whole syntax
+    [#cmd("MOD")], [none], [A route to a program: #cmd("MOD=program pattern AUTH=mode RES=class:resource"). Each line adds one route. The whole syntax
       is in @ref-route.],
     [#cmd("LOC")], [none], [A route without a program, for a path that HTTPD
-      serves as a static file but with a login: #cmd("LOC=pattern AUTH=mode
-      RES=class:resource"). See @ref-route.],
+      serves as a static file but with a login: #cmd("LOC=pattern AUTH=mode RES=class:resource"). See @ref-route.],
     [#cmd("RESIDENT")], [YES], [#cmd("YES") or #cmd("NO"), in any case. Text
       after the first blank is ignored. With #cmd("YES") HTTPD holds each module
       of a #cmd("MOD") route from the start to the end, so a request does not

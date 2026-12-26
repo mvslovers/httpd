@@ -291,7 +291,7 @@ EBCDIC.
   [#cmd("REQUEST_METHOD")], [The method.],
   [#cmd("REQUEST_URI")], [The URI as it was sent, with the query.],
   [#cmd("REQUEST_VERSION")], [The version of the request: #cmd("HTTP/1.0") or #cmd("HTTP/1.1"). HTTPD rejects any other with the status 505.],
-  [#cmd("REQUEST_PATH")], [The path of the URI, decoded, without the query.],
+  [#cmd("REQUEST_PATH")], [The path of the URI, decoded, without the query. A module on a pattern that begins with #cmd("/") gets the path as it came. A module on an extension route gets only a path in plain form (@ref-http-path).],
   [#cmd("QUERY_STRING")], [The text after the question mark of the URI, not decoded. The variable exists only if the URI has a query.],
   [#cmd("QUERY_name")], [One variable for each parameter of the query. The value is decoded, the name is not. A parameter without an equals sign has the value "".],
   [#cmd("HTTP_name")], [One variable for each header of the request, for example #cmd("HTTP_Host") or #cmd("HTTP_Content-Type"). The name is as the client sent it. The value follows the colon, without leading blanks. The header #cmd("Cookie") makes no #cmd("HTTP_Cookie"); see the next row.],
@@ -311,14 +311,15 @@ buffer, else the status is 414. A header with a name that has a character other
 than a token character, or a value with a control character, gets 400. So does
 a request with two #cmd("Host") headers. A request with a malformed
 #cmd("Content-Length") gets 400. HTTP/1.1 requests without a #cmd("Host")
-header get 400 too. A method other than GET, HEAD, PUT, POST and DELETE gets
-405. A request with #cmd("Expect: 100-continue") is answered by the server
+header get 400 too. A path that is not in plain form gets 400, unless the
+pattern of the route begins with #cmd("/") (@ref-http-path). A method other than GET, HEAD, PUT, POST and DELETE gets
+405\. A request with #cmd("Expect: 100-continue") is answered by the server
 (HTTP/1.1 only). None of these requests reaches the module.
 
 The body of a request is treated by the method.
 
 #deflist(width: 1.35in,
-  [POST], [HTTPD reads the body with one #cmd("recv") if the header #cmd("Content-Length") is present and the length is between 1 and 3999. It converts the body to EBCDIC with #cmd("http_atoe") and stores it in #cmd("POST_STRING"). If the header #cmd("Content-Type") is exactly #cmd("application/x-www-form-urlencoded"), in any case, it also splits the body into the fields #cmd("POST_name") and decodes the values. A body of 4000 bytes or more is not read. On a route without a program the status is 413 and the connection is closed. On a route with a program, the module runs after the authentication check, the body is still on the socket, and the connection closes after the response. A request without a body, or with a chunked body, has no #cmd("POST_STRING"). A request with a body and no #cmd("Content-Type") is not read either.],
+  [POST], [HTTPD reads the body with one #cmd("recv") if the header #cmd("Content-Length") is present and the length is between 1 and 3999. It converts the body to EBCDIC with #cmd("http_atoe") and stores it in #cmd("POST_STRING"). If the media type in the header #cmd("Content-Type") is #cmd("application/x-www-form-urlencoded"), in any case and with or without parameters such as #cmd("charset"), it also splits the body into the fields #cmd("POST_name") and decodes the values. A body of 4000 bytes or more is not read. On a route without a program the status is 413 and the connection is closed. On a route with a program, the module runs after the authentication check, the body is still on the socket, and the connection closes after the response. A request without a body, or with a chunked body, has no #cmd("POST_STRING"). A request with a body and no #cmd("Content-Type") is not read either.],
   [PUT], [HTTPD does not read the body. The module reads it from the socket in #cmd("httpc->socket").],
   [DELETE, GET, HEAD], [HTTPD does not read a body.],
 )

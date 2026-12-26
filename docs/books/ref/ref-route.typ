@@ -153,11 +153,20 @@ of them goes to the login code of HTTPD whatever the routes say and whatever
 the method is, and no policy applies. The match ignores the case of the letters
 and needs the whole path. Do not give a route to these two paths.
 
-The paths that match #cmd("/login.*") and #cmd("/favicon.*") are exempt from
-the policy for the methods GET and HEAD, so that the login page can load its
-own parts. The case of the letters counts here. The route still applies: HTTPD
-only skips the check of the login. A #cmd("MOD") route that claims such a path
-runs its module without a login.
+The paths #cmd("/login.")#var("ext") and #cmd("/favicon.")#var("ext") directly
+under #cmd("/") are exempt from the policy for the methods GET and HEAD, so
+that the login page can load its own parts. #var("ext") holds no slash, so a
+path such as #cmd("/docs/login.css") is not exempt. The case of the letters
+counts here. The route still applies: HTTPD only skips the check of the login.
+A #cmd("MOD") route that claims such a path runs its module without a login.
+
+=== The Form of the Path
+
+#idx("plain form", "path")
+A #cmd("MOD") route whose pattern begins with #cmd("/") gets every path that
+the pattern matches, and its module decides what the path means. For every
+other request, with a #cmd("LOC") route, an extension route or no route, the
+path has to be in plain form. Otherwise HTTPD answers 400 (@ref-http-path).
 
 == Routes with an Extension <ref-route-ext>
 
@@ -177,6 +186,11 @@ the module. No other route gets this variable from HTTPD.
 The pattern is a wildcard pattern, so the match is case sensitive: #cmd("*.rexx")
 does not match #cmd("/a/b.REXX"). The position in the table counts as for any
 other route.
+
+#idx("HTTPLUA")#idx("HTTPREXX")
+The server modules HTTPLUA 1.0.0 and HTTPREXX 1.0.0 run only the file that
+#cmd("SCRIPT_FILENAME") names. On a route that is not an extension route they
+answer with the status 404.
 
 == The Login Mode of a Route <ref-route-auth>
 
@@ -262,10 +276,8 @@ same way, for the methods GET, HEAD, PUT, POST and DELETE.
       a login attempt: the fields #cmd("userid") and #cmd("password") of the
       body are the user. A request with another method gets status 200 and a
       text that says #cmd("Invalid REQUEST_METHOD").],
-    [#cmd("BASIC")], [Status 401 with the headers #cmd("WWW-Authenticate: Basic
-      realm=\"name\""), #cmd("Cache-Control: no-store") and
-      #cmd("Content-Type: text/plain"). The body is the line #cmd("401
-      Unauthorized"). The name is the value of #cmd("REALM") (@ref-prm). If the
+    [#cmd("BASIC")], [Status 401 with the headers #cmd("WWW-Authenticate: Basic realm=\"name\""), #cmd("Cache-Control: no-store") and
+      #cmd("Content-Type: text/plain"). The body is the line #cmd("401 Unauthorized"). The name is the value of #cmd("REALM") (@ref-prm). If the
       request has the header #cmd("X-CSRF-ZOSMF-HEADER"), whatever its value,
       HTTPD leaves out the #cmd("WWW-Authenticate") header.],
     [#cmd("TOKEN")], [The same as #cmd("BASIC"), but HTTPD never sends the
@@ -430,11 +442,15 @@ Three rules help:
 - A route with the mode #cmd("NONE") and a general pattern, as in
   #cmd("LOC=/* AUTH=NONE"), claims every path that is not claimed above it. It
   is a good last line. As a first line it hides all that follows.
-- A pattern that ends in #cmd("/*") does not claim the directory itself. Add a
-  plain-path route for it.
-- The login page lives in the document tree. Its paths #cmd("/login.*") are
-  exempt (@ref-route-pat), so a #cmd("LOC=/* AUTH=FORM") route still lets the
-  page load.
+- A pattern that ends in #cmd("/*") covers the directory path with the slash,
+  #cmd("/pub/") for #cmd("/pub/*"), and with it the index file. It does not
+  cover #cmd("/pub"). HTTPD serves no directory for that path.
+- The index file of a directory follows its own route (@ref-http-index). A
+  plain-path route for #cmd("/pub/") with a login, above #cmd("LOC=/pub/*"),
+  makes #cmd("/pub/") answer 404.
+- The login page lives in the document tree. Its own files, such as
+  #cmd("/login.css"), are exempt (@ref-route-pat), so a
+  #cmd("LOC=/* AUTH=FORM") route still lets the page load.
 
 == Resident Modules <ref-route-res>
 

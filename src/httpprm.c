@@ -10,6 +10,7 @@
 #include "httpd.h"
 #include "httpdmsg.h"       /* operator message catalog                    */
 #include "httprlm.h"        /* realm default + REALM gate (#191, #193)     */
+#include "httpprml.h"       /* one record -> keyword + value (#481)        */
 #include "httpracf.h"      /* httpracv() -- RES_NOPROFILE value (#351)    */
 #include "httpxlat.h"
 #include <unistd.h>          /* sleep()                                      */
@@ -96,7 +97,6 @@ static void report_login_retired(HTTPD *httpd, const char *value);
 static void report_tzoffset_retired(HTTPD *httpd);
 static int  do_bind(HTTPD *httpd);
 static int  close_stale_port(int port, int skip);
-static char *trim(char *s);
 
 __asm__("\n&FUNC    SETC 'http_prm_read'");
 /* http_prm_read() - defaults, then DD:HTTPPRM over the top of them.
@@ -316,27 +316,6 @@ set_defaults(HTTPD *httpd)
 }
 
 /* ====================================================================
-** Trim leading and trailing whitespace in place
-** ================================================================= */
-static char *
-trim(char *s)
-{
-    char *end;
-
-    while (*s == ' ' || *s == '\t')
-        s++;
-    if (*s == '\0')
-        return s;
-
-    end = s + strlen(s) - 1;
-    while (end > s && (*end == ' ' || *end == '\t' || *end == '\n'
-           || *end == '\r'))
-        *end-- = '\0';
-
-    return s;
-}
-
-/* ====================================================================
 ** Parse a single configuration line
 ** ================================================================= */
 static void
@@ -346,25 +325,13 @@ parse_line(HTTPD *httpd, char *line)
     char *key;
     char *value;
 
-    p = trim(line);
-
-    /* skip empty lines and comments */
-    if (*p == '\0' || *p == '#' || *p == '*')
+    switch (httpprml(line, &key, &value)) {
+    case HTTP_PRML_SKIP:            /* blank line or comment */
         return;
-
-    /* find '=' separator */
-    key = p;
-    value = strchr(p, '=');
-    if (!value) {
-        wtof(MSG_CFG_BAD_LINE, p);
+    case HTTP_PRML_BAD:             /* no '=' separator */
+        wtof(MSG_CFG_BAD_LINE, key);
         return;
     }
-
-    *value = '\0';
-    value++;
-
-    key   = trim(key);
-    value = trim(value);
 
     /* convert key to uppercase */
     for (p = key; *p; p++)
