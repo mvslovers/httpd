@@ -205,6 +205,13 @@
  *  how many read errors the interval held back (#346). */
 #define MSG_UFS_READ_ERROR	"HTTPD045E UFS READ ERROR RC=%d, RESPONSE ABORTED: %.40s, %u SUPPRESSED"
 
+/** HTTPD046E UFSD refused to set the identity of a UFS session, or could not
+ *  be reached for it.  %d is the UFSD return code (84: HTTPD is not
+ *  authorized to set one; -1: UFSD not reachable, or of another release).  No
+ *  file is read or written under an identity that is not known: the request
+ *  goes on without a UFS session.  Written once per start (#507). */
+#define MSG_UFS_IDENT_FAILED	"HTTPD046E UFS SESSION IDENTITY NOT SET, RC=%d, FILE ACCESS REFUSED"
+
 /** HTTPD047E without the key no credential can be sealed; login is dead */
 #define MSG_CREDKEY_FAILED	"HTTPD047E UNABLE TO INITIALIZE SERVER CREDENTIAL KEY, RC=%d"
 

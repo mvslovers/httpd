@@ -1244,8 +1244,8 @@ HTTPD.
 *What can go wrong.* #cmd("UFSD062E") at the mount: the block size is not
 4096, or the file was sent in text mode. A #cmd("404") on every request: the
 mount point is not the document root, for example #cmd("/WWW") against
-#cmd("/www"). A start with #cmd("HTTPD044W"): UFSD is not running (see
-@ug-install-ufsd).
+#cmd("/www"). A start with #cmd("HTTPD044W"): UFSD is not reachable, or is
+of another release than the server (see @ug-install-ufsd).
 
 == Starting HTTPD <ug-install-start>
 
@@ -1500,8 +1500,8 @@ The display modules are not reachable. Nothing names them until you add a
       Correct the tables, IPL, and restart HTTPD (@ug-security-open).],
     [#cmd("HTTPD425W") or #cmd("HTTPD426W") at the start], [A route names a
       resource that has no profile (@ug-install-rakfsetup).],
-    [#cmd("HTTPD044W") at the start], [UFSD is not running
-      (@ug-install-ufsd).],
+    [#cmd("HTTPD044W") at the start], [UFSD is not reachable, or is of
+      another release than the server (@ug-install-ufsd).],
     [#cmd("UFSD062E") at the mount], [The webroot data set has not the block
       size 4096, or the image was sent in text mode (@ug-install-webroot).],
     [#cmd("HTTPD020W") at the start], [The DD #cmd("HTTPPRM") is missing

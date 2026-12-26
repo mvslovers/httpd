@@ -12,6 +12,40 @@ enum ctype {
     CTYPE_TEXT
 };
 
+/* UFSD answered the open with "not you": the user of the request has no right
+   to the file (EACCES) or the session may not do it at all (EPERM).  That is
+   a 403, not a missing file (#507). */
+static int
+open_denied(HTTPC *httpc, const UCHAR *path)
+{
+    int urc;
+
+    /* http_open() turns a path with ".." or one that does not fit away
+       before it asks UFSD, so the last code of the session is not this
+       open's */
+    if (!httpc->ufs || strstr(path, "..") ||
+        strlen(httpc->httpd->docroot) + strlen(path) >= UFS_PATH_MAX)
+        return 0;
+    urc = ufs_last_rc(httpc->ufs);
+    return urc == UFSD_RC_EACCES || urc == UFSD_RC_PERM;
+}
+
+static int
+forbidden(HTTPC *httpc)
+{
+    int rc;
+
+    rc = http_resp(httpc, 403);
+    if (rc) return rc;
+    rc = http_printf(httpc, "Cache-Control: no-store\r\n");
+    if (rc) return rc;
+    rc = http_printf(httpc, "Content-Type: text/plain\r\n");
+    if (rc) return rc;
+    rc = http_printf(httpc, "\r\n");
+    if (rc) return rc;
+    return http_printf(httpc, "403 Forbidden\n");
+}
+
 /* an index file of a module route is not sent as a static file, and one under
    a route with a policy of its own is served only as a request of that route */
 static int
@@ -34,6 +68,7 @@ httpget(HTTPC *httpc)
     const HTTPM *mime;
     FILE        *fp;
     int 		len;
+    int         denied = 0;
     UCHAR       buf[300];
 
     http_enter("httpget()\n");
@@ -65,6 +100,7 @@ httpget(HTTPC *httpc)
         open_path = path;
         fp = http_open(httpc, path, mime);
         if (fp || httpc->ufp) goto okay;
+        if (open_denied(httpc, open_path)) denied = 1;
     }
     else {
         /* path is client-controlled and bounded only by CBUFSIZE (4000),
@@ -82,6 +118,7 @@ httpget(HTTPC *httpc)
             open_path = buf;
             fp = http_open(httpc, buf, mime);
             if (fp || httpc->ufp) goto okay;
+            if (open_denied(httpc, open_path)) denied = 1;
         }
 
         strcpy(&buf[len], "default.html");
@@ -90,7 +127,15 @@ httpget(HTTPC *httpc)
             open_path = buf;
             fp = http_open(httpc, buf, mime);
             if (fp || httpc->ufp) goto okay;
+            if (open_denied(httpc, open_path)) denied = 1;
         }
+    }
+
+    /* a file the user may not read: 403, whatever the other candidates said */
+    if (denied) {
+        rc = forbidden(httpc);
+        httpc->state = CSTATE_DONE;
+        goto quit;
     }
 
     /* file not found */

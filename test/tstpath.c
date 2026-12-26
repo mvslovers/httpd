@@ -46,6 +46,10 @@ typedef struct ufsfile {
 } UFSFILE;
 typedef struct { unsigned filesize; } UFSDLIST;
 
+#define UFSD_RC_NOFILE      28              /* values of ufsdrc.h */
+#define UFSD_RC_EACCES      72
+#define UFSD_RC_PERM        84
+
 typedef struct httpm {
     const char  *ext;
     const char  *type;
@@ -80,6 +84,7 @@ typedef struct httpc {
     int         ssilevel;
     FILE        *fp;
     UFSFILE     *ufp;
+    UFS         *ufs;
     UCHAR       buf[CBUFSIZE];
     int         len;
     int         pos;
@@ -109,6 +114,7 @@ static struct { char name[512]; const char *data; } files[MAXFILES];
 static int      nfiles;
 static int      fopen_calls;
 static UFS      fakeufs;
+static int      last_rc;
 
 static void
 add_file(const char *name, const char *data)
@@ -143,13 +149,18 @@ ufs_fopen(UFS *ufs, const char *path, const char *mode)
     (void)mode;
     fopen_calls++;
     n = find_file(path);
-    if (n < 0) return NULL;
+    last_rc = 0;
+    if (n < 0)              last_rc = UFSD_RC_NOFILE;
+    else if (!files[n].data) last_rc = UFSD_RC_EACCES;
+    if (last_rc) return NULL;
     fp = calloc(1, sizeof(UFSFILE));
     if (!fp) return NULL;
     fp->name = files[n].name;
     fp->data = files[n].data;
     return fp;
 }
+
+static int ufs_last_rc(const UFS *ufs) { (void)ufs; return last_rc; }
 
 static int
 ufs_stat(UFS *ufs, const char *path, UFSDLIST *out)
@@ -307,7 +318,12 @@ static int http_resp_internal_error(HTTPC *httpc) { return http_resp(httpc, 500)
 static int http_send_binary(HTTPC *httpc) { (void)httpc; return 0; }
 static int http_send_text(HTTPC *httpc)   { (void)httpc; return 0; }
 static int http_send_pause(HTTPC *httpc, int *stall) { (void)httpc; (void)stall; return -1; }
-static UFS *http_get_ufs(HTTPC *httpc)    { (void)httpc; return &fakeufs; }
+static UFS *
+http_get_ufs(HTTPC *httpc)
+{
+    httpc->ufs = &fakeufs;
+    return httpc->ufs;
+}
 static void http_xlate(UCHAR *buf, int len, const UCHAR *tbl) { (void)buf; (void)len; (void)tbl; }
 static void http_etoa(UCHAR *buf, int len) { (void)buf; (void)len; }
 static unsigned array_count(void *a) { (void)a; return 0; }
@@ -343,6 +359,7 @@ reset(const char *docroot)
     nfiles      = 0;
     nroutes     = 0;
     fopen_calls = 0;
+    last_rc     = 0;
     status      = 0;
     outlen      = 0;
     out[0]      = 0;
@@ -520,6 +537,44 @@ index_route(void)
     get_index(1, 1, "default", "a module's index file is passed over");
 }
 
+/* a file UFSD refuses (data NULL) is 403, not 404 (#507) */
+static void
+refused(void)
+{
+    char    path[512];
+
+    reset("/www");
+    add_file("/www/priv.txt", NULL);
+    get("/priv.txt");
+    CHECK_EQ(status, 403, "a refused file is 403");
+
+    reset("/www");
+    add_file("/www/g/index.html", NULL);
+    get("/g/");
+    CHECK_EQ(status, 403, "a refused index file is 403");
+
+    reset("/www");
+    add_file("/www/g/index.html", NULL);
+    add_file("/www/g/default.html", "default");
+    get("/g/");
+    CHECK_EQ(status, 200, "the next index file is served past a refused one");
+
+    /* http_open() turns these away without asking UFSD: the code of an
+       earlier open must not answer for them */
+    reset("/www");
+    last_rc = UFSD_RC_EACCES;
+    httpc.ufs = &fakeufs;
+    get("/../priv.txt");
+    CHECK_EQ(status, 404, "a path with .. is 404 after a refusal");
+
+    reset("/www");
+    last_rc = UFSD_RC_EACCES;
+    httpc.ufs = &fakeufs;
+    mkpath(path, 300, ".txt");
+    get(path);
+    CHECK_EQ(status, 404, "a path that does not fit is 404 after a refusal");
+}
+
 /* serve a page that includes path; the result is in out[] */
 static void
 include(const char *path)
@@ -553,6 +608,7 @@ main(void)
 
     trailing_slash();
     index_route();
+    refused();
 
     reset("/www");
     mkpath(path, 251, ".txt");

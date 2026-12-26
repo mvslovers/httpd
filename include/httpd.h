@@ -106,10 +106,13 @@ struct httpd {
 #define HTTPD_FLAG_QUIESCE  0x40    /* ... don't accept new request */
 #define HTTPD_FLAG_SHUTDOWN 0x80    /* ... shutdown now             */
 
-	UCHAR		unused_2d;			/* 2D (was: the global LOGIN
+	UCHAR		ufsid_msg;			/* 2D HTTPD046E was written, 0/1
+									   (#507); was the global LOGIN
 									   bitmask, retired in #105 --
 									   AUTH= per route is the only
-									   authentication policy now) */
+									   authentication policy now.  A
+									   byte of its own: flag is
+									   written by other threads */
 
 	volatile UCHAR client;			/* 2E client options			*/
 #define HTTPD_CLIENT_INMSG	0x80	/* ... client timeout messagep 	*/
@@ -671,6 +674,7 @@ extern HTTPROUTE *http_add_route(HTTPD *httpd, const char *pgm, const char *path
 extern int http_process_route(HTTPC *httpc, HTTPROUTE *route)           asm("HTTPPCGI");
 extern unsigned char *http_xlate(unsigned char *, int, const unsigned char *) asm("HTTPXLAT");
 extern UFS *http_get_ufs(HTTPC *)                                          asm("HTTPGUFS");
+extern void http_drop_ufs(HTTPC *)                                         asm("HTTPDUFS");
 extern void *http_cgictx_get(HTTPD *, const char *, unsigned)              asm("HTTPGCTX");
 extern UCHAR *http_get_userid(HTTPC *, UCHAR *out, unsigned outlen)         asm("HTTPGUID");
 extern ACEE *http_get_acee(HTTPC *)                                        asm("HTTPGACE");
