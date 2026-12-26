@@ -511,8 +511,9 @@ So the status line cannot tell the three apart. These are the causes to check.
 
   #screen(raw(read("../ex/ug-security/console-session.txt")))
 
-  A wrong password for a known user does not appear on the console. The
-  password of the client is not logged.
+  With RAKF 2 (MVS/CE, and TK5 Update 6), a wrong password for a known user
+  does not appear on the console (@ug-security-limits). The password of the
+  client is not logged.
 - *The client has another address.* The login is bound to the address of the
   client. A user that logged in from another address does not count. A client
   behind a proxy or a gateway that changes the address between two requests
