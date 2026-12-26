@@ -2586,8 +2586,10 @@ allocation job. The package is the one of the 4.4.0 release, **a one-job
 package**: its install job accepted as well. Every step of that job ends
 `CC 0000`, and it reports ten `HMA2380` lines, one for each of the five modules
 in `HTTPD.LINKLIB` and in `HTTPD.AHTTPLOD`. With the package of this release
-the install job reports the five of `LINKLIB` and the accept job the five of
-`AHTTPLOD`:
+the install job reports the five of `HTPLINK` (the DD name of
+`HTTPD.LINKLIB`) and the accept job the five of `AHTTPLOD`. The two lines below
+are from the 4.4.0 run, which is why they show `LIBRARY=LINKLIB` and
+`THTP440`:
 
 ```
 HMA2380    COPY SUCCESSFUL - MOD=HTTPD - LMOD=HTTPD - LIBRARY=LINKLIB - SYSMOD=THTP440 - RETURN CODE=00

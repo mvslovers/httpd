@@ -61,9 +61,9 @@ LINKLIB = "HTTPD.LINKLIB"
 mbt writes it as a `//HMASMP.LINKLIB` statement ahead of the others into the
 `APPLY CHECK`, `APPLY` and `ACCEPT` steps (mbt 3.2.0 or later). **The table is
 for the move of the DD name only and is removed after it.** It stays as long as
-`delete` names a release installed through `LINKLIB` (4.6.0 or older); the
-release after 4.7.0 deletes `THTP470` and drops it. The DD name itself does not
-change again.
+`delete` names a release installed through `LINKLIB` (4.6.0 or older) and goes
+once the list names none. A patch release 4.7.1 whose `delete` names `THTP470`
+and `THTP460` still needs it. The DD name itself does not change again.
 
 Without the table the upgrade looks successful and is not: measured on MVS/CE
 with stand-in members of the five module names in `SYS1.LINKLIB`, the `APPLY`
