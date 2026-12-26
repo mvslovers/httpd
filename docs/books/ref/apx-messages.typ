@@ -315,7 +315,7 @@ rest of this range reports the start of the listener.
       [The hint that follows #cmd("HTTPD025W").]),
     ..r("HTTPD026W UNRECOGNIZED CONFIGURATION LINE: {line}",
       [A line of the configuration is not blank, is not a comment and has no
-      equal sign. The form is #cmd("KEYWORD=VALUE"). A comment starts with #cmd("\#") or
+      equal sign. The form is #cmd("KEYWORD=VALUE"). A comment starts with #cmd("#") or
       #cmd("*"). The text shows the first 40 characters of the line.],
       a: [The line is skipped. The server goes on.]),
     ..r("HTTPD026E SESSION_TIMEOUT ({minutes} MIN) <= CLIENT_TIMEOUT ({seconds} SEC), RAISE IT",

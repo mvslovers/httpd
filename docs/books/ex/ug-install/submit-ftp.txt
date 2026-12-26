@@ -3,19 +3,19 @@ Connected to mvs.example.org.
 220 MVS 3.8j FTPD Server
 ftp> user HERC01
 331 Send password please.
-Password: 
+Password:
 230 HERC01 is logged on.  Working directory is "HERC01.".
 Remote system type is MVS.
 ftp> progress off
 Progress bar off.
 ftp> quote site filetype=jes
 200 SITE command was accepted
-ftp> put httpd-4.5.1-inst.jcl httpd-4.5.1-inst.jcl
-local: httpd-4.5.1-inst.jcl remote: httpd-4.5.1-inst.jcl
-229 Entering Extended Passive Mode (|||2122|)
+ftp> put httpd-4.6.0-inst.jcl httpd-4.6.0-inst.jcl
+local: httpd-4.6.0-inst.jcl remote: httpd-4.6.0-inst.jcl
+229 Entering Extended Passive Mode (|||22000|)
 125 Sending Job to JES internal reader FIXrecfm 80
 250-It is known to JES as JOBnnnnn
 250 Transfer completed successfully.
-5914 bytes sent in 00:00 (80.83 KiB/s)
+6360 bytes sent in 00:00 (64.22 KiB/s)
 ftp> quit
 221 Quit command received. Goodbye.

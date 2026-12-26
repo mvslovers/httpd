@@ -1,57 +1,64 @@
-     DATE 26.303  TIME 23:28:05      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0001
- 
+     DATE 26.360  TIME 00:36:18      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0001
+
 HMA4240    HMASMP EXEC PARM = 'DATE=U'
- APPLY S(THTP451) CHECK .
- 
- 
-HMA4180    INLINE JCLIN PROCESSING SUCCESSFUL FOR SYSMOD=THTP451
- 
+ APPLY S(THTP460) CHECK .
+
+
+HMA4180    INLINE JCLIN PROCESSING SUCCESSFUL FOR SYSMOD=THTP460
+
 HMA2050    APPLY PROCESSING COMPLETED - HIGHEST RETURN CODE IS 00
-     DATE 26.303  TIME 23:28:22      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0002
- 
+     DATE 26.360  TIME 00:36:39      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0002
+
 SYSMOD STATUS REPORT FOR APPLY CHECK PROCESSING
- 
+
   NOTE:  '-' INDICATES THE REQUISITE SYSMOD CONDITION IS NOT SATISFIED
          '*' INDICATES THE NON SATISFIED REQUISITE SYSMOD CONDITION IS BYPASSED
- 
- 
+
+
 SYSMOD   STATUS    TYPE      FMID     REQUISITE AND SUPEDBY SYSMODS
- 
-THTP450  DELETED   FUNCTION  THTP450
- 
-THTP451  APPLIED   FUNCTION  THTP451
-     DATE 26.303  TIME 23:28:22      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0003
- 
+
+THTP450  DELETED   FUNCTION
+
+THTP451  DELETED   FUNCTION  THTP451
+
+THTP460  APPLIED   FUNCTION  THTP460
+     DATE 26.360  TIME 00:36:39      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0003
+
 ELEMENT SUMMARY REPORT FOR APPLY CHECK PROCESSING
- 
- 
+
+
 ELEM   ELEMENT   ELEM      CURRENT  CURRENT  MAC/SRC   DISTSRC   ASSEM    LOAD MOD  ---LMOD SYSLIB---  SYSMOD   SYSMOD
 TYPE   NAME      STATUS    FMID     RMID     SYSLIB    LIBRARY   NAMES                                 NAME     STATUS
- 
-MOD    ABEND0C1  APPLIED   THTP451  THTP451                               ABEND0C1  LINKLIB            THTP451  APPLIED
-                 NOT SEL                                                                               THTP450  DELETED
- 
-MOD    HTTPD     APPLIED   THTP451  THTP451                               HTTPD     LINKLIB            THTP451  APPLIED
-                 NOT SEL                                                                               THTP450  DELETED
- 
-MOD    HTTPDM    APPLIED   THTP451  THTP451                               HTTPDM    LINKLIB            THTP451  APPLIED
-                 NOT SEL                                                                               THTP450  DELETED
- 
-MOD    HTTPDMTT  APPLIED   THTP451  THTP451                               HTTPDMTT  LINKLIB            THTP451  APPLIED
-                 NOT SEL                                                                               THTP450  DELETED
- 
-MOD    HTTPDSRV  APPLIED   THTP451  THTP451                               HTTPDSRV  LINKLIB            THTP451  APPLIED
-                 NOT SEL                                                                               THTP450  DELETED
-     DATE 26.303  TIME 23:28:22      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0004
- 
+
+MOD    ABEND0C1  APPLIED   THTP460  THTP460                               ABEND0C1  LINKLIB            THTP460  APPLIED
+                 NOT SEL                                                                               THTP451  DELETED
+
+MOD    HTTPD     APPLIED   THTP460  THTP460                               HTTPD     LINKLIB            THTP460  APPLIED
+                 NOT SEL                                                                               THTP451  DELETED
+
+MOD    HTTPDM    APPLIED   THTP460  THTP460                               HTTPDM    LINKLIB            THTP460  APPLIED
+                 NOT SEL                                                                               THTP451  DELETED
+
+MOD    HTTPDMTT  APPLIED   THTP460  THTP460                               HTTPDMTT  LINKLIB            THTP460  APPLIED
+                 NOT SEL                                                                               THTP451  DELETED
+
+MOD    HTTPDSRV  APPLIED   THTP460  THTP460                               HTTPDSRV  LINKLIB            THTP460  APPLIED
+                 NOT SEL                                                                               THTP451  DELETED
+     DATE 26.360  TIME 00:36:39      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0004
+
 DELETED FUNCTION REPORT FOR  APPLY CHECK PROCESSING
- 
+
 SYSMOD          DELETED THE
 CAUSING THE     FOLLOWING SYSMODS
 DELETION        TYPE       SYSMOD
- 
-THTP451         FUNCTION   THTP450
- 
-     DATE 26.303  TIME 23:28:22      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0005
- 
+
+THTP451         FUNCTION   THTP450  PREVIOUSLY DELETED
+
+
+THTP460         FUNCTION   THTP450  PREVIOUSLY DELETED
+
+                FUNCTION   THTP451
+
+     DATE 26.360  TIME 00:36:39      HMASMP LVL 04.48 MESSAGES AND CONTROL STATEMENTS                        PAGE 0005
+
 HMA2050    HMASMP PROCESSING COMPLETED - HIGHEST RETURN CODE IS 00

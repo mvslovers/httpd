@@ -340,8 +340,8 @@ keyword is shown in upper case:
 
 #screen(raw(read("../ex/ug-config/warn-unknown-keyword.txt")))
 
-A line without an equals sign gives #cmd("HTTPD026W") with the first 40
-characters of the line:
+A line that is not blank, is not a comment and has no equals sign gives
+#cmd("HTTPD026W") with the first 40 characters of the line:
 
 #screen(raw(read("../ex/ug-config/warn-unrecognized-line.txt")))
 
@@ -646,7 +646,9 @@ user/group RC=n") at the start.
 At the start the server logs on as the user id of #cmd("STCUSER") and the group
 of #cmd("STCGROUP"), which the procedure passes in the PARM string. When the
 logon fails, the server writes #cmd("HTTPD004W") and keeps the identity that the
-task inherited. A cause is that the user id is not defined. The server goes on,
+task inherited. A cause is that the user id is not defined. With #cmd("RC=8")
+on RAKF 1.2.x, from HTTPD 4.6.0, the cause can also be a user table that is
+missing or invalid (@ug-trouble-open). The server goes on,
 and that is the danger: on a standard RAKF profile set the inherited account
 holds ALTER authority on every data set of the system. Define the user id and
 the group, then restart. #cmd("HTTPD003W") says that the server

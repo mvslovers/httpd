@@ -41,7 +41,7 @@ One placeholder is used throughout:
 
 | | |
 |---|---|
-| `<version>` | the release, e.g. `4.5.1` — it appears in every shipped file name |
+| `<version>` | the release, e.g. `4.6.0` — it appears in every shipped file name |
 
 It is already filled in inside the shipped jobs; you only need it to recognise
 which file is which.
@@ -56,28 +56,29 @@ that.
 comes with HTTPD 4.5.1, but SMP did not install it and does not know it, so the
 upgrade rules below do not apply. Follow [TK5 Update 6](#tk5-update-6).
 
-**Upgrading from 4.5.0 needs nothing uninstalled first.** This release's
-SYSMOD (FMID `THTP451`) carries `DELETE(THTP450)`, so SMP deletes the 4.5.0
-modules from
-`HTTPD.LINKLIB` and copies the new ones into it during the same APPLY, and
-ownership of each module moves with them. You stop the server (step 5), skip
-step 4 because the libraries are already there, and submit the install job. It
-ends after the APPLY: the accept job, which you submit when you have tried the
-new level, is a job of its own ([step 10a](#10a-accept-the-sysmod)).
+**Upgrading from 4.5.0 or 4.5.1 needs nothing uninstalled first.** This
+release's SYSMOD (FMID `THTP460`) carries `DELETE(THTP451,THTP450)`, so SMP
+deletes the modules of either release from `HTTPD.LINKLIB` and copies the new
+ones into it during the same APPLY, and ownership of each module moves with
+them. You stop the server (step 5), skip step 4 because the libraries are
+already there, and submit the install job. It ends after the APPLY: the accept
+job, which you submit when you have tried the new level, is a job of its own
+([step 10a](#10a-accept-the-sysmod)).
 
-**Coming from an older release, go through each release in turn.** This
-release deletes `THTP450` and nothing else. On a 4.4.0 system the modules still
-belong to `THTP440`, and a SYSMOD that does not own a module cannot replace it:
-SMP selects none of them, copies nothing, and every step still ends `RC 00`. So
-4.4.0 upgrades to 4.5.0 first, with the 4.5.0 package, and then to this
-release; a 4.3.0 system goes through 4.4.0 and 4.5.0, a 4.2.0 system through
-4.3.0, 4.4.0 and 4.5.0, and a 4.1.0 system through 4.2.0, 4.3.0, 4.4.0 and
-4.5.0, in the same way. The skip from 4.4.0 straight to 4.5.1 was run: on a
-system at 4.4.0 the package of 4.5.1 ended `RC 00` in every step with no
-`HMA2380` line at all, and the banner still showed 4.4.0. A 4.0.x system
-starts with 4.1.0, the release that crosses from `THTP400` and the one move to the unversioned dataset
-names — [section 12a](#12a-upgrading-from-40x) has that order, done with the
-**4.1.0** package — then 4.2.0, 4.3.0, 4.4.0 and 4.5.0, then this release.
+**Coming from an older release, go through the releases in turn.** This release
+deletes `THTP451` and `THTP450` and nothing else. On a 4.4.0 system the modules
+still belong to `THTP440`, and a SYSMOD that does not own a module cannot
+replace it: SMP selects none of them, copies nothing, and every step still ends
+`RC 00`. So 4.4.0 upgrades to 4.5.0 first, with the 4.5.0 package, and then to
+this release; a 4.3.0 system goes through 4.4.0 and 4.5.0, a 4.2.0 system
+through 4.3.0, 4.4.0 and 4.5.0, and a 4.1.0 system through 4.2.0, 4.3.0, 4.4.0
+and 4.5.0, in the same way. The rule was run with a skip from 4.4.0 straight to
+4.5.1: on a system at 4.4.0 the package of 4.5.1 ended `RC 00` in every step
+with no `HMA2380` line at all, and the banner still showed 4.4.0. A 4.0.x
+system starts with 4.1.0, the release that crosses from `THTP400` and the one
+move to the unversioned dataset names — [section 12a](#12a-upgrading-from-40x)
+has that order, done with the **4.1.0** package — then 4.2.0, 4.3.0, 4.4.0 and
+4.5.0, then this release.
 
 The webroot disk is never touched by any of this: it holds your content, not
 ours. See step 9.
@@ -241,10 +242,12 @@ storage request. A start without UFSD prints no message about it. If every
 request for a file gets `404`, check that UFSD runs and that the image is
 mounted at the `DOCROOT` (step 9).
 
-HTTPD 4.5.1 is built against `libufs` 1.5.2 (UFSD 1.5.2). Running it against a
-UFSD older than 1.5.0 has not been tested; from 1.5.0 on, `ufs_ferror()` reports
-a read error reliably, which the response to a failed file read relies on. This
-is a note, not a prerequisite: the SYSMOD declares none.
+HTTPD 4.6.0 needs UFSD 1.5.x, not UFSD 2.0. It is built against `libufs` 1.5.2
+(UFSD 1.5.2) or later, and the build refuses UFSD 2.0 and later. Running it
+against a UFSD older than 1.5.0 has not been tested; from 1.5.0 on,
+`ufs_ferror()` reports a read error reliably, which the response to a failed
+file read relies on. This is a note, not a prerequisite: the SYSMOD declares
+none, because a `REQ` of SMP 4 means one exact level.
 
 Note that `HTTPD001I` reads `READY - SERVING /www` with or without UFSD: it
 names the **configured** document root, not a working filesystem, so it is no
@@ -547,8 +550,8 @@ parameters:
 | `TGTVOL` | `HTTPD.LINKLIB`, the target library SMP installs into | `MVSRES` |
 | `DLBVOL` | `HTTPD.AHTTPLOD`, the distribution library the accept job fills | `SMP000` |
 
-The defaults are the volumes of an MVS/CE system (so the header of the job says;
-that was not run here). **On TK5 write `TGTVOL=TK5RES` and `DLBVOL=TK5DLB`**,
+The defaults are the volumes of an MVS/CE system, as the header of the job says;
+on MVS/CE the job ran with them, both steps RC 0. **On TK5 write `TGTVOL=TK5RES` and `DLBVOL=TK5DLB`**,
 on the `EXEC ALLOC` statement at the end of the job:
 
 ```
@@ -830,9 +833,9 @@ the function is applied and not accepted, and the staging library
 output:
 
 ```
-HMA3930    SYSMOD THTP451 SUCCESSFULLY RECEIVED
+HMA3930    SYSMOD THTP460 SUCCESSFULLY RECEIVED
 HMA2240    SUCCESSFULLY DELETED LMOD HTTPD ON LINKLIB LIBRARY
-HMA2380    COPY SUCCESSFUL - MOD=HTTPD - LMOD=HTTPD - LIBRARY=LINKLIB - SYSMOD=THTP451 - RETURN CODE=00
+HMA2380    COPY SUCCESSFUL - MOD=HTTPD - LMOD=HTTPD - LIBRARY=LINKLIB - SYSMOD=THTP460 - RETURN CODE=00
 ```
 
 There is one `HMA2380` line **per module** — five of them, each on a single
@@ -857,8 +860,8 @@ received and applied, not accepted.
 | `HTTPD.AHTTPLOD` | empty on a first installation; on an upgrade it still holds the **previous** release | the new release's modules |
 | `HTTPD.HTTPLOAD` (staging) | there | scratched |
 | `HTTPD.SAMPLIB` | there | there |
-| `LIST CDS SYSMOD(THTP451)` | `STATUS = REC APP` | `STATUS = REC APP ACC` |
-| `LIST ACDS SYSMOD(THTP451)` | not found | `STATUS = REC APP ACC RGN` |
+| `LIST CDS SYSMOD(THTP460)` | `STATUS = REC APP` | `STATUS = REC APP ACC` |
+| `LIST ACDS SYSMOD(THTP460)` | not found | `STATUS = REC APP ACC RGN` |
 | `RESTORE` | works on a first installation, refused on an upgrade | refused |
 | `REJECT` | do not: it removes the SYSMOD from the SMP library of received SYSMODs and the accept job then fails | refused |
 
@@ -1550,8 +1553,8 @@ against the archive you downloaded, never against one you rebuilt.
 A healthy start ends in `HTTPD001I … READY`:
 
 ```
-HTTPD000I HTTPD <version> (A69A370) STARTING
-HTTPD005I LIBC370 2.26.0 (3AA3B28)
+HTTPD000I HTTPD <version> (xxxxxxx) STARTING
+HTTPD005I LIBC370 2.29.2 (70E450F)
 HTTPD002I AUTHORIZED BY SVC (MODULE KEY 8)
 HTTPD004I STC IDENTITY SET TO HTTPD/USER VIA RACINIT
 RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB
@@ -1560,8 +1563,10 @@ HTTPD036I MODULE MVSMF REGISTERED FOR /zosmf/services/authenticate
 HTTPD036I MODULE MVSMF REGISTERED FOR /zosmf/restconsoles/*
 HTTPD036I MODULE MVSMF REGISTERED FOR /zosmf/*
 HTTPD054I LISTENING ON ANY PORT 8080
-HTTPD061I STARTING SOCKET THREAD    TCB(9CD9D0) TASK(10CFC8) STACKSIZE(32768)
-HTTPD061I STARTING WORKER(11ED48)   TCB(9CD420) TASK(120FC8) STACKSIZE(65536)
+HTTPD061I STARTING SOCKET THREAD    TCB(9ADBE0) TASK(170FC8) STACKSIZE(32768)
+HTTPD061I STARTING WORKER(0EE0E8)   TCB(9A0EB8) TASK(184FC8) STACKSIZE(65536)
+HTTPD061I STARTING WORKER(10FF88)   TCB(9A0C68) TASK(195FC8) STACKSIZE(65536)
+HTTPD061I STARTING WORKER(10FF08)   TCB(9A0938) TASK(1A6FC8) STACKSIZE(65536)
 HTTPD001I HTTPD <version> READY - SERVING /www
 ```
 
@@ -1588,7 +1593,7 @@ between `HTTPD004I` and the first `HTTPD036I`. No user `HTTPPRB` has to exist, a
 server writes `HTTPD042W` instead, it refuses every login until the security
 software runs correctly and HTTPD has been restarted; routes that need no login
 still answer. That warning was not produced when this guide was written. Both
-starts were measured on throwaway containers with a package build of 4.5.1, not
+starts were measured on throwaway containers with a package build of 4.6.0, not
 on a real system.
 
 The two build stamps identify exactly what is running: `HTTPD000I` gives the
@@ -1707,13 +1712,13 @@ The job runs four steps:
 
 | Step | What it does |
 |------|--------------|
-| `GUARD` | `LIST CDS SYSMOD(THTP451)`: looks for the function in the target zone. Ends RC 0 when it is there, RC 4 when it is not |
+| `GUARD` | `LIST CDS SYSMOD(THTP460)`: looks for the function in the target zone. Ends RC 0 when it is there, RC 4 when it is not |
 | `NOTAPPL` | runs only when `GUARD` ended above RC 0 and ends RC 8, to make the job fail in a place that says why |
-| `ACCEPT` | `ACCEPT S(THTP451) DIS(WRITE)`: copies the modules into `HTTPD.AHTTPLOD`, and on an upgrade deletes the previous release's from it |
+| `ACCEPT` | `ACCEPT S(THTP460) DIS(WRITE)`: copies the modules into `HTTPD.AHTTPLOD`, and on an upgrade deletes the previous release's from it |
 | `CLEANUP` | scratches `HTTPD.HTTPLOAD`, the staging library, now spent. Runs only when `GUARD` and `ACCEPT` both ended RC 0 |
 
 **The gate is the SMP inventory, not the return code of the install job.** `GUARD`
-asks SMP whether `THTP451` is applied. That is why it works after an upgrade,
+asks SMP whether `THTP460` is applied. That is why it works after an upgrade,
 where the install job's `APPLY` ends `COND CODE 0004` (see
 [step 6](#6-install)), and why it stops where it should: when the function is not
 applied (the `APPLYCHK` failed, the install job never ran, or a `RESTORE` took
@@ -1730,8 +1735,8 @@ before them. `CLEANUP` prints `IDC0550I ENTRY (A) HTTPD.HTTPLOAD DELETED`. If th
 cause and submit the job again.
 
 Then check the result the way the install job's was checked: `LIST CDS
-SYSMOD(THTP451)` now says `STATUS = REC APP ACC`, and `LIST ACDS
-SYSMOD(THTP451)` finds the function, `STATUS = REC APP ACC RGN`, with the five
+SYSMOD(THTP460)` now says `STATUS = REC APP ACC`, and `LIST ACDS
+SYSMOD(THTP460)` finds the function, `STATUS = REC APP ACC RGN`, with the five
 modules.
 
 **Submitting the accept job a second time ends in a JCL error, and that is
@@ -1741,15 +1746,13 @@ DD: `IEF212I … HTTPLOAD - DATA SET NOT FOUND`, `IEF453I … JOB FAILED - JCL
 ERROR`, and `ACCEPT` and `CLEANUP` are flushed. Nothing was accepted again,
 nothing changed. The accept job runs once per release.
 
-> **Which package this was measured with.** No package built by the CI with the
-> separate accept job exists yet. The accept job, its `GUARD`, the second run and
-> the two states in the table of step 6 were measured on a throwaway TK5
-> container (SMP4 `HMASMP LVL 04.48`) with packages built by mbt 3.0.1 from the
-> source of this release and given the ids `THTP450` and `THTP451`, `THTP451`
-> deleting `THTP450`. HTTPD was not started between the two jobs in that run, so
-> the start and the first requests (steps 7 to 10) were not measured in the state
-> "applied, not accepted". The volume defaults of step 4 for MVS/CE are as the
-> job's header states them; they were not run on MVS/CE either.
+> **Which package this was measured with.** The package that the CI builds for
+> this release did not exist when this was measured. The accept job, its `GUARD`,
+> the second run and the two states in the table of step 6 were measured on
+> throwaway TK5 containers (SMP4 `HMASMP LVL 04.48`) with a test package built
+> by mbt 3.2.0 from the source of this release. On an upgrade HTTPD was started
+> between the two jobs and came up; requests to it in the state "applied, not
+> accepted" were not measured.
 
 ---
 
@@ -1799,7 +1802,7 @@ What this release put on the system:
 
 | | |
 |---|---|
-| FMID | `THTP451` |
+| FMID | `THTP460` |
 | Load modules | `HTTPD`, `HTTPDSRV`, `HTTPDM`, `HTTPDMTT`, `ABEND0C1` |
 | Target library | `HTTPD.LINKLIB` |
 | Distribution library | `HTTPD.AHTTPLOD` |
@@ -1813,7 +1816,8 @@ What this release put on the system:
 
 > **Did you install a development build of `main`?** Its FMID is the one of the
 > release that `main` is heading for. A build of 4.5.0-dev carried `THTP450`,
-> which the job in step 2 names as well as the `THTP451` of this release; a
+> which the job in step 2 names as well as the `THTP451` of 4.5.1 and the
+> `THTP460` of this release; a
 > development build of a later release carries an id that the job does not
 > name. Read
 > [the section on development builds](#you-installed-a-development-build-with-a-later-fmid)
@@ -1840,6 +1844,26 @@ follows the job.
 //             REGION=4096K
 //UCLIN   EXEC SMPAPP
 //SMPCNTL  DD  *
+ UCLIN CDS .
+  DEL SYSMOD(THTP460) MOD(HTTPD) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
+  DEL SYSMOD(THTP460) MOD(HTTPDSRV) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
+  DEL SYSMOD(THTP460) MOD(HTTPDM) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
+  DEL SYSMOD(THTP460) MOD(HTTPDMTT) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
+  DEL SYSMOD(THTP460) MOD(ABEND0C1) .
+ ENDUCL .
+ RESETRC .
  UCLIN CDS .
   DEL SYSMOD(THTP451) MOD(HTTPD) .
  ENDUCL .
@@ -1921,6 +1945,10 @@ follows the job.
  ENDUCL .
  RESETRC .
  UCLIN CDS .
+  DEL SYSMOD(THTP460) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
   DEL SYSMOD(THTP451) .
  ENDUCL .
  RESETRC .
@@ -1946,6 +1974,26 @@ follows the job.
  RESETRC .
  UCLIN CDS .
   DEL SYSMOD(THTP400) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP460) MOD(HTTPD) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP460) MOD(HTTPDSRV) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP460) MOD(HTTPDM) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP460) MOD(HTTPDMTT) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP460) MOD(ABEND0C1) .
  ENDUCL .
  RESETRC .
  UCLIN ACDS .
@@ -2009,6 +2057,10 @@ follows the job.
  ENDUCL .
  RESETRC .
  UCLIN ACDS .
+  DEL SYSMOD(THTP460) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
   DEL SYSMOD(THTP451) .
  ENDUCL .
  RESETRC .
@@ -2040,6 +2092,7 @@ follows the job.
 //LIST    EXEC SMPAPP
 //SMPCNTL  DD  *
  RESETRC .
+ LIST CDS  SYSMOD(THTP460) .
  LIST CDS  SYSMOD(THTP451) .
  LIST CDS  SYSMOD(THTP450) .
  LIST CDS  SYSMOD(THTP440) .
@@ -2047,6 +2100,7 @@ follows the job.
  LIST CDS  SYSMOD(THTP420) .
  LIST CDS  SYSMOD(THTP410) .
  LIST CDS  SYSMOD(THTP400) .
+ LIST ACDS SYSMOD(THTP460) .
  LIST ACDS SYSMOD(THTP451) .
  LIST ACDS SYSMOD(THTP450) .
  LIST ACDS SYSMOD(THTP440) .
@@ -2058,8 +2112,8 @@ follows the job.
 //
 ```
 
-**Why every `DEL` has a block of its own.** The job holds 49 `DEL` statements,
-27 against the CDS and 22 against the ACDS. Each one stands in its own
+**Why every `DEL` has a block of its own.** The job holds 61 `DEL` statements,
+33 against the CDS and 28 against the ACDS. Each one stands in its own
 `UCLIN`/`ENDUCL` pair, and a `RESETRC .` follows every `ENDUCL .`. Three
 facts of SMP 4 make that necessary (measured on TK5 with SMP 4,
 `HMASMP LVL 04.48`):
@@ -2086,18 +2140,23 @@ that a system does not hold, so its `UCLIN` step ends RC 08 and the `LIST` step
 RC 04 on the systems measured. Neither number says whether the removal worked; the
 stanzas of the `LIST` in step 3 do.
 
-The 49-statement job as printed was run on an MVS/CE system with SMP 4
-(`HMASMP LVL 04.48`) that held the released `THTP450`, after 4.4.0 and 4.5.0
-had been installed in turn over `THTP430`. It held `THTP450` with its five
-modules, and the tombstones `THTP440` and `THTP430`; it held no entry for
-`THTP451`, `THTP420`, `THTP410` or `THTP400`. The `UCLIN` step ended RC 08:
-31 statements reported `HMA2550 UPDATE COMPLETE`, and 18 reported `HMA2532` and
-`HMA2560`, nine in each zone. They are the five
-`DEL SYSMOD(THTP451) MOD(...)` blocks, `DEL SYSMOD(THTP451)`, and
-`DEL SYSMOD(THTP420)`, `THTP410` and `THTP400`. There was no `HMA2293`. The
-`LIST` step ended RC 04, and all 14 statements answered `NOT FOUND`. This is
-a system at 4.5.0: its modules belong to `THTP450`, so the `THTP450` blocks do
-the work and the `THTP451` ones find nothing.
+The 61-statement job as printed was run on two TK5 systems with SMP 4
+(`HMASMP LVL 04.48`), with a test package of 4.6.0. On both, the `UCLIN` step
+ended RC 08, there was no `HMA2293`, the `LIST` step ended RC 04, and all 16
+statements answered `NOT FOUND`.
+
+- A system that took 4.6.0 as its first install, accepted: 31 statements
+  reported `HMA2550 UPDATE COMPLETE`, 10 reported `HMA2532` (`THTP400` to
+  `THTP440`, which it never held, in both zones) and 20 reported `HMA3572`.
+  Those 20 are the `DEL SYSMOD(...) MOD(...)` blocks of `THTP451` and
+  `THTP450`: the tombstones exist and list no module
+  (`HMA3572 ** MOD ... TO BE DELETED FROM ENTRY DOES NOT EXIST`).
+- A system that had been upgraded from 4.3.0 release by release to 4.6.0: 37
+  `HMA2550`, 4 `HMA2532` (`THTP400` and `THTP410` in each zone) and 20
+  `HMA3572`.
+
+On the upgraded system the libraries were then scratched and allocated again,
+and the released package of 4.5.0 installed with RC 0000 in every step.
 
 Running the 33-statement form of this job (the form that named `THTP430` as
 the newest id, with no `MOD` blocks of a second id) on a system that held
@@ -2110,21 +2169,10 @@ it gave RC 08 again with no `HMA2550` and no `HMA2293`, and the same `LIST`.
 RC 04, not found. Before it they list all five, and the CDS load module
 entries show `SYSTEM LIBRARY = LINKLIB`.
 
-**A system that holds `THTP451`.** The job as printed was run on a TK5 system
-that held `THTP451`, installed from the package of 4.5.1 as an upgrade from
-4.5.0. The modules belong to `THTP451` and `THTP450` is a tombstone, so the
-five `DEL SYSMOD(THTP450) MOD(...)` blocks per zone fail, ten in all. They
-report `HMA3572`, not `HMA2532`: the tombstone exists, and it lists no module
-(`HMA3572 ** MOD ... TO BE DELETED FROM ENTRY DOES NOT EXIST`). The `UCLIN`
-step ended RC 08 and the `LIST` step RC 04. The job reported `HMA2550` 35
-times, `HMA2532` 4 times and `HMA3572` 10 times, and there was no `HMA2293`.
-Afterwards all 14 `LIST` answers of step 3 and all 15 answers of the `LIST`
-statements for the modules said not found, so the removal was complete.
-Scratching the libraries, allocating them again and installing the same package
-ended RC 0000 in every step, with ten `HMA2380` lines and the banner of 4.5.1,
-and `THTP450` was a tombstone again.
-
-**What was not measured.** A system at 4.4.0 or older was not run either: its
+**What was not measured.** The 61-statement job was not run on a system whose
+modules belong to 4.5.1 or 4.5.0. The form that this guide printed for 4.5.1 was,
+and the blocks for `THTP451` and `THTP450` are the same ones. A system at 4.4.0
+or older was not run: its
 modules belong to an id that no `MOD` block names, and whether `DEL MOD` and
 `DEL SYSMOD` alone remove them cleanly is not known. The `DEL SYSMOD(THTP450)
 MOD(...)` blocks were also run on systems that held `THTP450` as a development
@@ -2152,7 +2200,7 @@ both zones:
 THE FOLLOWING SELECTED ENTRIES WERE NOT FOUND OR WERE NOT ELIGIBLE
 FOR PROCESSING
  TYPE        NAME
- SYSMOD      THTP451
+ SYSMOD      THTP460
 ```
 
 with `HIGHEST RETURN CODE IS 04`. **RC 04 and an empty list means the FMID is
@@ -2172,18 +2220,18 @@ came through: `THTP450` listed as `TYPE = FUNCTION` with `DELBY = THTP451` and
 nothing else. A system that took 4.5.1 as a first install carries one as well:
 the SYSMOD of 4.5.1 holds `DELETE(THTP450)`, so `THTP450` is a tombstone there
 too, in the CDS and in the ACDS, and likewise `THTP440` on a first install of
-4.5.0. `LIST` answers **RC 00** for those, not RC 04, so the
+4.5.0. A first install of 4.6.0 carries two, `THTP451` and `THTP450`, both with
+`DELBY = THTP460`. `LIST` answers **RC 00** for those, not RC 04, so the
 "RC 04 + empty list = free" rule above reads them as occupied — which is
 correct, the ids are spent and can never be reused.
 
-**Tombstones accumulate, one per upgrade.** A system that went 4.0.x → 4.1.0 →
-4.2.0 → 4.3.0 → 4.4.0 → 4.5.0 → 4.5.1 carries six: `THTP400 DELBY=THTP410`,
-`THTP410 DELBY=THTP420`, `THTP420 DELBY=THTP430`, `THTP430 DELBY=THTP440`,
-`THTP440 DELBY=THTP450` and `THTP450 DELBY=THTP451`. A job that names only the
-release you are removing and its immediate predecessor leaves the older one
-standing for good. That is why the job above names **every id HTTPD has ever
-spent** — `THTP451`, `THTP450`, `THTP440`, `THTP430`, `THTP420`, `THTP410`,
-`THTP400` — rather than the ones this system happens to have seen.
+**Tombstones accumulate.** A system that went 4.0.x → 4.1.0 → 4.2.0 → 4.3.0 →
+4.4.0 → 4.5.0 → 4.5.1 → 4.6.0 carries seven, one for each id from `THTP400` to
+`THTP451`. A job that names only the release you are removing and its immediate
+predecessor leaves the older ones standing for good. That is why the job above
+names **every id HTTPD has ever spent** — `THTP460`, `THTP451`, `THTP450`,
+`THTP440`, `THTP430`, `THTP420`, `THTP410`, `THTP400` — rather than the ones this
+system happens to have seen.
 
 `DEL SYSMOD` does work on a tombstone: on a system holding `THTP430` and the
 tombstone `THTP420`, the job above removed both ids from both zones, measured on
@@ -2230,9 +2278,10 @@ Those are yours to delete — unmount the disk before you scratch it.
 
 Between the install job and the accept job the function is applied and not
 accepted, and SMP still offers more than `UCLIN` there, with a catch each way.
-Everything below was measured on a throwaway TK5 container with packages built
-by mbt 3.0.1 (see the note in [step 10a](#10a-accept-the-sysmod)), `HMASMP LVL
-04.48`.
+Everything below was measured on throwaway TK5 containers with a test package of
+4.6.0 built by mbt 3.2.0 (`HMASMP LVL 04.48`), unless the text names another.
+The answer to a `REJECT` that has nothing left to do (`HMA2462`) after a
+`RESTORE` or a `REJECT` comes from runs with the 4.5.1 package.
 
 **`RESTORE` works on a first installation.** With the install job's `APPLY`
 behind you and the accept job not run:
@@ -2246,12 +2295,12 @@ behind you and the accept job not run:
 //HMASMP.HTTPLOAD DD  DISP=SHR,DSN=HTTPD.HTTPLOAD
 //HMASMP.AHTTPLOD DD  DISP=SHR,DSN=HTTPD.AHTTPLOD
 //SMPCNTL  DD  *
- RESTORE S(THTP451) DIS(WRITE) .
+ RESTORE S(THTP460) DIS(WRITE) .
 /*
 ```
 
 It ends RC 0 with five `HMA2240 SUCCESSFULLY DELETED LMOD … ON LINKLIB LIBRARY`
-and `HMA2270 RESTORE PROCESSING SUCCESSFULLY COMPLETED FOR SYSMOD THTP451`. The
+and `HMA2270 RESTORE PROCESSING SUCCESSFULLY COMPLETED FOR SYSMOD THTP460`. The
 function is gone from the CDS and the five modules from `HTTPD.LINKLIB`. It is
 gone from the SMP library of received SYSMODs too, so a `REJECT` afterwards has
 nothing to do (`HMA2462 … NOT FOUND ON SMPPTS LIBRARY`, RC 12), and you do not
@@ -2265,38 +2314,40 @@ nothing is accepted.
 accepted, the same job ends RC 12 and changes nothing:
 
 ```
-HMA2452 ** SYSMOD THTP451 SELECTED FOR RESTORE DELETES SYSMODS
-HMA3703 ** RESTORE PROCESSING TERMINATED BECAUSE FUNCTION SYSMOD THTP451 FAILED
+HMA2452 ** SYSMOD THTP460 SELECTED FOR RESTORE DELETES SYSMODS
+HMA3703 ** RESTORE PROCESSING TERMINATED BECAUSE FUNCTION SYSMOD THTP460 FAILED
 ```
 
 So the new level cannot be taken out through SMP and the old one put back. The
 way out is the removal job of this section, and then an installation of the
 release you want.
 
-**Do not `REJECT` between the two jobs.** It is not refused. `REJECT S(THTP451)`
-ends RC 4 with `HMA4081 SYSMOD THTP451 NOT APPLIED OR NOT ACCEPTED`, and it
+**Do not `REJECT` between the two jobs.** It is not refused. `REJECT S(THTP460)`
+ends RC 4 with `HMA4081 SYSMOD THTP460 NOT APPLIED OR NOT ACCEPTED`, and it
 deletes the SYSMOD from the SMP library of received SYSMODs while the CDS still
-holds it applied. The accept job then fails: `GUARD` ends RC 0, `ACCEPT` ends RC 12
-with `HMA4012 ** SYSMOD THTP451 SELECTED FOR ACCEPT NOT FOUND ON SMPPTS
+holds it applied. The accept job then fails: `GUARD` ends RC 0, `ACCEPT` ends
+RC 12 with `HMA4012 ** SYSMOD THTP460 SELECTED FOR ACCEPT NOT FOUND ON SMPPTS
 LIBRARY`, and `CLEANUP` does not run. A second `REJECT` answers `HMA2462`, RC 12.
-The way out is the removal job below and a fresh install job; that exact
-sequence was not run.
+The way out is the removal job of step 2 and a fresh install job. It was run on a
+first installation: the `UCLIN` step ended RC 08 and the `LIST` step RC 04, and
+after the scratch of the libraries the allocation job, the install job and the
+accept job ran through.
 
-**The removal job works in this state, too.** The 49-statement job of step 2 was
-run on a TK5 system that held `THTP451` applied over an accepted `THTP450`: the
-`UCLIN` step ended RC 08 (30 statements `HMA2550`, 14 `HMA2532`, five `HMA3572`
-for the `THTP450` blocks of the CDS, where `THTP450` is a tombstone, and no
-`HMA2293`), the `LIST` step RC 04, and all 14 answers of step 3 said not found.
-Then scratch the libraries as step 4 says, **including `HTTPD.HTTPLOAD`**, which
-the accept job would have scratched.
+**The removal job works on an upgrade in this state, too.** The 49-statement
+form of the job, printed for 4.5.1, was run on a TK5 system that held `THTP451`
+applied over an accepted `THTP450`: the `UCLIN` step ended RC 08 (30 statements
+`HMA2550`, 14 `HMA2532`, five `HMA3572` for the `THTP450` blocks of the CDS,
+where `THTP450` is a tombstone, and no `HMA2293`), the `LIST` step RC 04, and
+all 14 of its answers said not found. Then scratch the libraries as step 4 says,
+**including `HTTPD.HTTPLOAD`**, which the accept job would have scratched.
 
 > The `RESTORE`/`REJECT` behaviour of an accepted function was measured on
 > 2026-08-14 against an accepted FMID from a package built by this same generator, on an MVS/CE system
 > running SMP 4 level 04.48. It is a property of SMP 4 and of accepting a
 > function SYSMOD, not of any one product. It was measured again on
-> 2026-11-08 on a TK5 container, with the accept job of the 4.5.1 test package
-> behind it: `RESTORE S(THTP451)` ended RC 12 with `HMA2452 ** SYSMOD THTP451
-> SELECTED FOR RESTORE HAS BEEN ACCEPTED` and `HMA3703`, and `REJECT S(THTP451)`
+> 2026-12-25 on a TK5 container, with the accept job of the 4.6.0 test package
+> behind it: `RESTORE S(THTP460)` ended RC 12 with `HMA2452 ** SYSMOD THTP460
+> SELECTED FOR RESTORE HAS BEEN ACCEPTED` and `HMA3703`, and `REJECT S(THTP460)`
 > ended RC 12 with `HMA2462`. A `RESTORE` job that still names the `HTTPLOAD`
 > DD ends in a JCL error before SMP starts, because the accept job scratched
 > that library; leave the DD out. The `UCLIN` job above, in its
@@ -2304,9 +2355,9 @@ the accept job would have scratched.
 > on a system holding `THTP430` and the tombstone `THTP420`; the 37-statement
 > form was run on a TK5 system holding `THTP450`, `THTP440`, `THTP430` and
 > `THTP420`, and on systems holding a development build under `THTP450`; the
-> 49-statement form of step 2 was run on an MVS/CE system holding the released
-> `THTP450`, and step 2 has its figures. The same
-> 49-statement form was run on a TK5 system holding `THTP451` as well. On the
+> 49-statement form was run on an MVS/CE system holding the released `THTP450`
+> and on a TK5 system holding `THTP451`; the 61-statement form of step 2 has its
+> figures above. On the
 > first system the `UCLIN` step ended RC 08 from four `HMA2532` (`THTP400` and
 > `THTP410`, in each zone), 33 statements ended `HMA2550`, there was no
 > `HMA2293`, and the `LIST` step ended RC 04 with all six ids not found in the
@@ -2316,8 +2367,9 @@ the accept job would have scratched.
 ### You installed a development build with a later FMID
 
 A development build of `main` is packaged under the FMID of the release that
-`main` is heading for. A build of 4.5.0-dev carried `THTP450` and a build of
-4.5.1-dev carries `THTP451`, which the job in step 2 names. A development build
+`main` is heading for. A build of 4.5.0-dev carried `THTP450`, a build of
+4.5.1-dev `THTP451` and a build of 4.6.0-dev `THTP460`, all of which the job in
+step 2 names. A development build
 of a later release carries a later id, which the job does not name. If you
 installed such a package by SMP, the system holds an id that the job in step 2
 does not remove.
@@ -2328,9 +2380,10 @@ id is `THTP440`, on systems that held the development build `THTP450`.
 
 - For a 4.5.0-dev build under `THTP450`, the three changes listed below are in
   the job of step 2 already. Run it as printed. The same holds for a 4.5.1-dev
-  build under `THTP451`, which was not run.
+  build under `THTP451` and a 4.6.0-dev build under `THTP460`, which were not
+  run.
 - For a development build of a later release, read `THTP450` below as the id of
-  that build and `THTP440` as `THTP451`. This reading was not measured.
+  that build and `THTP440` as `THTP460`. This reading was not measured.
 
 **What the job of step 2 does on such a system.** Measured with SMP 4
 (`HMASMP LVL 04.48`) on two systems. The TK5 system held 4.3.0 and 4.4.0,
@@ -2425,12 +2478,12 @@ HTTPD     LASTUPD         = THTP450  TYPE=ADD
           LMOD            = HTTPD
 ```
 
-`FMID = THTP451` is this release, and `FMID = THTP450` the one before it or a
-development build that carries its id. The job of step 2 as printed names both.
-An id later than `THTP451` means that you are in the right section. `THTP400`,
-`THTP410`, `THTP420`, `THTP430` and `THTP440` are releases that the job of
-step 2 removes, and this section is not yours either. Measured is `THTP450` as a
-development build; an id later than `THTP451` was not run.
+`FMID = THTP460` is this release, and `FMID = THTP451` or `THTP450` an earlier
+one or a development build that carries its id. The job of step 2 as printed
+names all three. An id later than `THTP460` means that you are in the right
+section. `THTP400`, `THTP410`, `THTP420`, `THTP430` and `THTP440` are releases
+that the job of step 2 removes, and this section is not yours either. Measured is
+`THTP450` as a development build; an id later than `THTP460` was not run.
 
 Run the steps above with three changes to the job of step 2, in both zones:
 
@@ -2439,14 +2492,14 @@ Run the steps above with three changes to the job of step 2, in both zones:
    block `DEL SYSMOD(THTP440) .`, in each zone, which is where it stood in the
    job that was run. Each zone has one more block, so the job as printed for
    4.4.0 grew from 35 to 37 `DEL` statements, 21 against the CDS and 16 against
-   the ACDS. For a later release the job printed in step 2 grows from 49 to 51,
-   28 against the CDS and 23 against the ACDS.
+   the ACDS. For a later release the job printed in step 2 grows from 61 to 63,
+   34 against the CDS and 29 against the ACDS.
 2. In the five `DEL SYSMOD(THTP440) MOD(...)` blocks, name `THTP450` in place of
    `THTP440`. The modules of such a system belong to the newest id. The block
    `DEL SYSMOD(THTP440) .` stays.
 3. Add `LIST CDS SYSMOD(THTP450) .` and `LIST ACDS SYSMOD(THTP450) .` to the
    `LIST` step, each ahead of the `THTP440` statement of its zone. It has twelve
-   statements then (sixteen for a later release), and every one of them must
+   statements then (eighteen for a later release), and every one of them must
    show its id as not found, as in step 3.
 
 **What the changed job does.** Measured on the TK5 system and the MVS/CE system
@@ -2537,15 +2590,15 @@ were installed from the SMP package and not deployed with `mbt deploy`.
   package after a 4.5.0-dev build.
 - The 4.5.0 package installed over a 4.5.0-dev build without the job of step 2
   in between. Run the job first.
-- The job of step 2 on a system that holds `THTP451`, and on one at 4.4.0 or
-  older. Step 2 says what is expected and what is not known.
+- The job of step 2 on a system whose modules belong to 4.5.1 or 4.5.0, and on
+  one at 4.4.0 or older. Step 2 says what is expected and what is not known.
 
 ---
 
 ## 12a. Upgrading from 4.0.x
 
 > **Do this with the 4.1.0 package, not this release's.** This release deletes
-> `THTP450` only, so on a 4.0.x system — where the modules belong to `THTP400` —
+> `THTP451` and `THTP450` only, so on a 4.0.x system — where the modules belong to `THTP400` —
 > its install selects nothing and copies nothing while every step ends `RC 00`.
 > Download 4.1.0 from the releases page, follow the steps below with it, and
 > confirm the 4.1.0 banner. Then upgrade to 4.2.0, 4.3.0, 4.4.0, 4.5.0 and this
@@ -2656,7 +2709,7 @@ nothing above touches it.
 | `RECV1`/`RECV2` fails, target exists | A previous release's `HTTPD.HTTPLOAD`/`HTTPD.SAMPLIB`, or something else allocated it. RECEIVE refuses to merge; scratch it and re-run |
 | `APPLY` RC 00, no `HMA2380` at all, library unchanged | The modules still belong to an FMID that this SYSMOD does not delete. Usually a release was skipped: see "Coming from an older release" above. `LIST CDS MOD(HTTPD)` names the owner in `FMID`/`RMID`. `NOT SEL` in the element summary is no sign either way, because a good upgrade prints it too. If the owner is the previous release, the SYSMOD's `++VER` is missing its `DELETE` — a packaging fault, not an operator one; report it |
 | `APPLY` ends `COND CODE 0004`, `HMA2461 … NOT FOUND ON SMPSCDS` | Normal on an upgrade: the deleted level has no backup entry. The install job ends there, and the accept job's `GUARD` asks the SMP inventory, not this return code |
-| Accept job ends `CC 0008`, `GUARD` RC 4, `NOTAPPL` RC 8, `ACCEPT` and `CLEANUP` not run | `THTP451` is not applied: the install job did not get as far as the `APPLY`, it never ran, or a `RESTORE` took the function out. Nothing was accepted and nothing scratched. Run the install job first ([step 10a](#10a-accept-the-sysmod)) |
+| Accept job ends `CC 0008`, `GUARD` RC 4, `NOTAPPL` RC 8, `ACCEPT` and `CLEANUP` not run | `THTP460` is not applied: the install job did not get as far as the `APPLY`, it never ran, or a `RESTORE` took the function out. Nothing was accepted and nothing scratched. Run the install job first ([step 10a](#10a-accept-the-sysmod)) |
 | Accept job ends `JOB FAILED - JCL ERROR`, `IEF212I … HTTPLOAD - DATA SET NOT FOUND` | The accept job was run before, and the staging library is gone. The function is accepted already; there is nothing to repeat |
 | Accept job: `GUARD` RC 0, `ACCEPT` RC 12, `HMA4012 … NOT FOUND ON SMPPTS LIBRARY` | A `REJECT` removed the SYSMOD between the two jobs. See [Applied, not accepted](#applied-not-accepted-before-the-accept-job) |
 | `APPLYCHK` ends non-zero, `APPLY` skipped | Read the SMP output — the check exists to stop before anything is written. A missing DD is the usual cause |

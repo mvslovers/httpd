@@ -457,7 +457,10 @@ The logon works in this order:
   without a password.
 + When the call works, the new ACEE becomes the resting identity of the address
   space, and the server writes #cmd("HTTPD004I"). When it fails, the server
-  writes #cmd("HTTPD004W") and keeps the identity that the task had.
+  writes #cmd("HTTPD004W") and keeps the identity that the task had. From
+  HTTPD 4.6.0 the call fails with #cmd("RC=8") also when the product hands back
+  another user than the one asked for, as RAKF 1.2.x does without a valid user
+  table.
 
 #tab(caption: [The messages for the identity])[
   #table(columns: (0.95in, 1fr),
@@ -771,15 +774,18 @@ install job does. The _HTTPD User's Guide_ explains how to install it, in
 === The FMID <ref-stc-fmid>
 
 The FMID of a release is #cmd("THTP") and three digits: the major version, the
-minor version and the patch version. HTTPD 4.4.0 is #cmd("THTP440"), and
-HTTPD 4.5.0 is #cmd("THTP450"). A release spends its FMID once, and the FMID is
+minor version and the patch version. HTTPD 4.5.0 is #cmd("THTP450"), and
+HTTPD 4.6.0 is #cmd("THTP460"). A release spends its FMID once, and the FMID is
 never used again. No component of the version may exceed 9, because a FMID has
 7 characters and no room for a second digit. A patch is a new function level and
 not a PTF on the old one. The package build makes no PTF.
 
 The build derives the FMID and the predecessor from the version in the project
 file. Version 4.5.0 gives #cmd("THTP450") and deletes #cmd("THTP440"). A patch
-release needs an explicit FMID.
+release needs an explicit FMID. A release that has to delete something else than
+the derived predecessor names it in the project file: 4.6.0 deletes
+#cmd("THTP451") and #cmd("THTP450"), because the derived value would name
+#cmd("THTP450") only.
 
 Each release deletes its predecessor. The SYSMOD carries a #cmd("++VER")
 statement with the operand #cmd("DELETE"), for example

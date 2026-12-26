@@ -378,7 +378,13 @@ an ACEE back for it accepts any user ID. The server then writes
 HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED
 ```)
 
-and goes on with the start. The server runs, and it refuses every login:
+and goes on with the start. From HTTPD 4.6.0 the logon of the started task
+fails in this state too. RAKF hands back the account #cmd("STC") and not the
+user that was asked for, so the server writes
+#cmd("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR HTTPD/USER RC=8") in place of
+#cmd("HTTPD004I"), and the task keeps the identity that it was started with.
+
+The server runs, and it refuses every login:
 
 - A Basic request with a user ID and a password gets 401, as for a wrong
   password.
@@ -408,6 +414,9 @@ Look at the console at the start. These lines say that RAKF has no valid table:
     [Message], [Meaning],
     [#cmd("HTTPD042W")], [HTTPD found that the product accepts any user ID.
       This is the sign that counts. The server writes it once, at the start.],
+    [#cmd("HTTPD004W")], [From HTTPD 4.6.0, with #cmd("RC=8"), in place of
+      #cmd("HTTPD004I"): the started task did not get its own user, and it
+      keeps the account #cmd("STC").],
     [#cmd("RAKF0001"), #cmd("RAKF0002")], [RAKF has no valid user table
       (#cmd("USERID TABLE INVALID OR MISSING")) and lets the task in
       (#cmd("STC ACCESS ALLOWED")). In the capture the pair appears twice: for
