@@ -4,13 +4,13 @@
 #include "httpd.h"
 #include "httpdmsg.h"
 #include "httpracf.h"
+#include "httppchk.h"
 
-static void resolve_credential(HTTPC *httpc);
 static void auth_gate(HTTPC *httpc, HTTPROUTE *route);
 static int  auth_required_response(HTTPC *httpc, UCHAR mode);
 static int  forbidden_response(HTTPC *httpc);
 static int  noprofile_response(HTTPC *httpc);
-static int  is_asset_exempt(const char *path);
+static void bad_path_response(HTTPC *httpc);
 
 /* http_process_client() */
 int
@@ -59,12 +59,18 @@ httppc(HTTPC *httpc)
 #endif
         /* resolve the client credential for this request into httpc->cred:
            Sec-Token / LtpaToken2 cookie, Bearer, or Basic (see
-           resolve_credential) */
-        resolve_credential(httpc);
+           http_resolve_credential) */
+        http_resolve_credential(httpc);
         if (HTTP_TRACING(httpc)) httptrc_mark(httpc, TM_CRED);
 
         /* find the route (MOD= CGI or LOC= static prefix) owning this path */
         route = path ? http_find_route(httpd, path) : NULL;
+
+        /* only a path in plain form goes on (httppchk.h) */
+        if (path && !httppchk(path)) {
+            bad_path_response(httpc);
+            goto check_done;
+        }
 
         /* /login and /logout are the auth UI endpoints: always dispatch them,
            in every mode, so an AUTH=FORM challenge can never lock itself out */
@@ -76,10 +82,12 @@ httppc(HTTPC *httpc)
 
         /* 2-stage gate (authenticate -> 401, authorize -> 403), applied
            uniformly to CGI and static routes before anything is served.
-           Login-page assets (/login.*, /favicon.*) stay reachable on a read
-           request so an AUTH=FORM challenge can load its own page. */
+           The login page's own files (httpexem()) stay reachable on a read
+           request so an AUTH=FORM challenge can load its page; a module
+           route gets no such exemption.  (/login and /logout themselves are
+           dispatched above.) */
         {
-            int exempt = is_asset_exempt(path) &&
+            int exempt = !(route && route->pgm) && httpexem(path) &&
                          (httpc->state == CSTATE_GET ||
                           httpc->state == CSTATE_HEAD);
             if (!exempt) {
@@ -163,112 +171,19 @@ quit:
 }
 
 /*
-** maxage_secs() - the configured hard credential max-age in seconds, 0 when
-** it is switched off (#118).  Parmlib carries it in minutes.
-*/
-static unsigned
-maxage_secs(HTTPD *httpd)
-{
-	return httpd ? (unsigned) httpd->cfg_session_maxage * 60 : 0;
-}
-
-/*
-** token_to_cred() - resolve a session-token string for this request (NULL on
-** a miss).  The decision is httptkcr()'s; this adds the configured max-age.
-*/
-static CRED *
-token_to_cred(HTTPC *httpc, const char *b64)
-{
-	return httptkcr(b64, maxage_secs(httpc->httpd));
-}
-
-/*
-** resolve_credential() - set httpc->cred from the request, trying each
-** credential source in turn (cred_find_by_token()/cred_login() refresh
-** cred->last, M2, so activity keeps the session alive):
-**   1. Sec-Token cookie                       (form / POST login)
-**   2. LtpaToken2 cookie                       (z/OSMF token; mvsMF's authenticate
-**                                               endpoint hands back our token)
-**   3. Authorization: Bearer <token>           (optional; the z/OSMF standard is
-**                                               the LtpaToken2 cookie above)
-**   4. Authorization: Basic <b64(user:pass)>   (find-or-create; a token hit
-**      reuses the cached CRED+ACEE, so no per-request racf_login)
+** bad_path_response() - the request path is not in plain form.  400 and close,
+** as httppars() answers a request it cannot take.
 */
 static void
-resolve_credential(HTTPC *httpc)
+bad_path_response(HTTPC *httpc)
 {
-	char	*authhdr;
-
-	httpc->cred = NULL;
-
-	/* 1. Sec-Token cookie */
-	httpc->cred = token_to_cred(httpc, http_get_env(httpc, "HTTP_Cookie-Sec-Token"));
-	if (httpc->cred) return;
-
-	/* 2. LtpaToken2 cookie (our token under the z/OSMF cookie name) */
-	httpc->cred = token_to_cred(httpc, http_get_env(httpc, "HTTP_Cookie-LtpaToken2"));
-	if (httpc->cred) return;
-
-	authhdr = http_get_env(httpc, "HTTP_Authorization");
-	if (!authhdr) return;
-
-	/* 3. Authorization: Bearer <token> */
-	if (http_cmpn(authhdr, "Bearer ", 7) == 0) {
-		httpc->cred = token_to_cred(httpc, authhdr + 7);
-		return;
-	}
-
-	/* 4. HTTP Basic auth: Authorization: Basic <base64(user:pass)> */
-	if (http_cmpn(authhdr, "Basic ", 6) == 0) {
-		size_t	dlen = 0;
-		char	*dec = base64_decode(authhdr + 6, strlen(authhdr + 6), &dlen);
-
-		if (dec) {
-			char	creds[256];
-			char	*colon;
-			size_t	n = dlen;
-
-			/* base64_decode() does not NUL-terminate; copy bounded + terminate.
-			   The decoded user:pass is ASCII on the wire -> translate to EBCDIC. */
-			if (n >= sizeof(creds)) n = sizeof(creds) - 1;
-			memcpy(creds, dec, n);
-			creds[n] = 0;
-			free(dec);
-			http_atoe(creds, n);
-
-			colon = strchr(creds, ':');
-			if (colon) {
-				*colon = 0;
-
-				/* A Basic client carries its password on every request, so the
-				   max-age cannot log it out -- what the limit buys here is
-				   REVALIDATION, and cred_login() applies it: past the limit it
-				   drops the cached credential and checks the password against
-				   RACF again (#118). */
-				if (!httpc->httpd->sec_open &&   /* start probe: HTTPD042W */
-				    !http_stcuser(creds)) {
-					httpc->cred = cred_login(httpc->addr,
-					                         (UCHAR *)creds, (UCHAR *)(colon + 1),
-					                         maxage_secs(httpc->httpd));
-				}
-			}
-			memset(creds, 0, sizeof(creds));   /* scrub the password */
-		}
-	}
-}
-
-/*
-** is_asset_exempt() - login-page assets that must load even when a wildcard
-** route would otherwise gate them, so an AUTH=FORM challenge can render its
-** page.  (/login and /logout themselves are dispatched before the gate.)
-*/
-static int
-is_asset_exempt(const char *path)
-{
-	if (!path) return 0;
-	if (__patmat(path, "/login.*"))   return 1;
-	if (__patmat(path, "/favicon.*")) return 1;
-	return 0;
+	httpc->keepalive = 0;
+	http_resp(httpc, 400);
+	http_printf(httpc, "Cache-Control: no-store\r\n");
+	http_printf(httpc, "Content-Type: text/plain\r\n");
+	http_printf(httpc, "\r\n");
+	http_printf(httpc, "400 Bad Request\n");
+	httpc->state = CSTATE_DONE;
 }
 
 /*
@@ -357,7 +272,7 @@ auth_gate(HTTPC *httpc, HTTPROUTE *route)
 **   FORM    -> the interactive HTML login form
 ** Always ends with httpc->state == CSTATE_DONE so the pipeline stops.
 **
-** None of this decides which credentials are ACCEPTED -- resolve_credential()
+** None of this decides which credentials are ACCEPTED -- http_resolve_credential()
 ** has already tried every source before the route was even looked up.  A
 ** TOKEN route still authenticates a plain `curl -u user:pass` exactly like a
 ** BASIC one; it just never advertises that it would.

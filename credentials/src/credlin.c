@@ -131,10 +131,14 @@ cred_login(unsigned addr, unsigned char *userid, unsigned char *password,
 		}
 	}
 
-	/* attempt to login via racf interface.  On failure RAKF already writes its
-	   own RAKF0004 audit message, so we do NOT log here -- an httpd message
-	   would only duplicate it, and logging the attempted password (pass) would
-	   leak a plaintext credential to the console/SYSLOG (issue #116). */
+	/* attempt to login via racf interface.  A refusal is deliberately NOT
+	   logged here: where RAKF writes its own RAKF0004 audit message an httpd
+	   message would only repeat it (issue #116), and any client could fill the
+	   console by sending wrong passwords.  RAKF does not cover every refusal:
+	   RAKF 2.x writes nothing for a wrong password of an existing user (issue
+	   #553), so that attempt leaves no console message at all.  The attempted
+	   password (pass) must never be logged: that would leak a plaintext
+	   credential to the console/SYSLOG (#116). */
 	acee = racf_login(user, pass, 0, &rc);
 	if (!acee) {
 		goto cleanup;

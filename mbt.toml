@@ -2,12 +2,12 @@ schema = 3
 
 [project]
 name = "httpd"
-version = "4.6.0-dev"
+version = "4.7.0-dev"
 kind = "application"
 
 [toolchain]
 # mbt: the mbt 3 release line this project is built with; a newer installed
-# mbt switches to a matching 3.0.x by itself.
+# mbt switches to a matching 3.2.x by itself.
 #
 # cc370 and libc370 pin what release.yml (mbt's release3.yml) builds the
 # published artifacts against; build.yml deliberately keeps floating on main so
@@ -35,8 +35,12 @@ kind = "application"
 # login as the account the server itself runs under can no longer hand a
 # credential the address space's own ACEE -- the one cred_free() would release.
 # stc_identity() reads the old ACEE with racf_get_acee() and logs the STC user
-# on with a user of its own, and sec_probe() expects a refusal, so neither is
-# affected.  A pin below 2.29.2 still builds; it lacks the guard.
+# on with a user of its own, so the guard does not reach it on a system that
+# checks passwords.  The name check does reach the open system (RAKF 1.2.x
+# without its tables, libc370 2.28.0 on): stc_identity() keeps the inherited
+# identity (HTTPD004W RC=8), and sec_probe() asks a second time as STC, the
+# only name that system's ACEE carries (httpd#550).  A pin below 2.29.2 still
+# builds; it lacks the guard.
 #
 # libc370 2.26.0: abendrpt() takes ABRPT_QUIET_TERM (mvslovers/libc370#712), and
 # __linkds() and __linkdsx() use it themselves (#714).  The three
@@ -106,7 +110,7 @@ kind = "application"
 # 2.5.0 stdio skips the stream's ENQ until cthread_create() has made a thread
 # (mvslovers/libc370#453); HTTPD's socket thread and worker pool are created
 # that way, so the server's streams lock as before.
-mbt = "3.0"
+mbt = "3.2"
 cc370 = "1.6.3"
 libc370 = "2.29.2"
 
@@ -143,18 +147,17 @@ include = ["credentials/include"]
 cflags = ["-Wno-error", "-Dasm(x)=", "-I", "test/host/include"]
 
 [dependencies]
-# 1.5.2 is the first level with the free-block fix (ufsd#169); libufs.h
-# and ufsdrc.h are unchanged from 1.5.1.
-# Capped below UFSD 2.0: the 2.x line changes libufs and is not built against
-# yet. Lift the cap when this project is built against UFSD 2.0. The bound is
-# 2.0.0-dev, not 2.0.0: 2.0.0-dev and 2.0.0-rcN sort below 2.0.0.
-"mvslovers/ufsd" = ">=1.5.2, <2.0.0-dev"
+# libufs 2.0: the identity of a session is set with ufs_setuser() and
+# ufs_setids(), which 1.x does not have. The floor names the pre-release
+# because mbt takes one only when the range does; 3.0 is excluded until this
+# project is built against it.
+"mvslovers/ufsd" = ">=2.0.0-rc1, <3.0.0-dev"
 "mvslovers/crypto370" = ">=1.0.1"
 
 # -- The webroot disk (issue #252) --------------------------------
-# mbt/init.lua turns static/ into build/webroot/httpd-webroot.img through the
-# mbt-ufs plugin, before `mbt package` and `mbt dist`; docs/installation.md
-# carries the operator's side.  The image is built under build/ and NOT under
+# mbt/init.lua turns static/ into build/webroot/httpd-webroot.img with its own
+# task, before `mbt package` and `mbt dist`; docs/installation.md carries the
+# operator's side.  The image is built under build/ and NOT under
 # dist/: the release workflow publishes dist/* as Release assets, so an image
 # there would appear beside the versioned artifacts under a name carrying no
 # version at all.  It ships inside the archive instead ([distribution] extra).
@@ -162,8 +165,13 @@ cflags = ["-Wno-error", "-Dasm(x)=", "-I", "test/host/include"]
 # ufsd-utils is pinned rather than taken from PATH: `create` stamps an owner
 # and a timestamp into the image, so the version that builds a release
 # artifact is part of what is shipped.
+#
+# The image is disk format 2, which is all UFSD 2.0 mounts.  ufsd-utils writes
+# format 2 from 2.0.0 on; 1.x writes format 1, so mbt/init.lua passes
+# `--format 2` and a 1.x pin fails the build instead of shipping a disk UFSD
+# refuses.
 [tools]
-ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "1.0.1" }
+ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "2.0.0" }
 
 # mbt-stc: `mbt run restart -- HTTPD` compresses HTTPD.DEV.LINKLIB and restarts
 # HTTPD. A deploy replaces members in place (IEBCOPY, DISP=SHR) and every
@@ -171,7 +179,6 @@ ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "1.0.1" }
 # library free -- so it runs while the server is stopped. Without it nothing
 # compresses this library, and deploys fill it up.
 [plugins]
-"mvslovers/mbt-ufs" = "^0.1"
 "mvslovers/mbt-stc" = "^0.1"
 
 # -- Internal autocall archive ------------------------------------
@@ -342,6 +349,13 @@ sources = ["test/tstssi.c", "src/httpssi.c", "src/httpesc.c"]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstbody.c", "src/httpbody.c"]
 
+# httpform() "is this Content-Type a form body" (issue #400): parameters such
+# as "; charset=UTF-8" do not change the type.  Free of httpd.h -> DUAL (host +
+# MVS); helper source listed for the host link.
+[test.TSTFORM]
+rent = false          # mbtcheck.h keeps file-static counters
+sources = ["test/tstform.c", "src/httpform.c"]
+
 # httplkrc() turns a LINK's outcome into http_link()'s code; S806 (module not
 # found) is told apart from every other LINK failure (issue #320).  Free of
 # httpd.h -> DUAL (host + MVS); helper source listed for the host link.
@@ -403,6 +417,13 @@ sources = ["test/tstunam.c", "credentials/src/credunam.c"]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstracf.c", "src/httpracf.c"]
 
+# httpprml() splits one Parmlib record into keyword and value; a blank record
+# is skipped, not reported (issue #481).  Free of httpd.h -> DUAL (host + MVS);
+# helper source listed for the host link.
+[test.TSTPRML]
+rent = false          # mbtcheck.h keeps file-static counters
+sources = ["test/tstprml.c", "src/httpprml.c"]
+
 # httpnobd() "does this response carry a message body" decision (issue #399):
 # a response to HEAD, 1xx, 204 and 304 never does, so httpprtv() must not
 # frame it as chunked.  Free of httpd.h -> DUAL (host + MVS); helper source
@@ -442,6 +463,37 @@ sources = ["test/tstthrd.c", "src/httpthrd.c"]
 rent = false          # mbtcheck.h keeps file-static counters
 sources = ["test/tstrealm.c", "src/httprlm.c"]
 
+# httppchk() / httpexem(): decisions about a decoded request path.  Free of
+# httpd.h -> DUAL (host + MVS); helper source listed for the host link.
+[test.TSTPCHK]
+rent = false          # mbtcheck.h keeps file-static counters
+sources = ["test/tstpchk.c", "src/httppchk.c"]
+
+# httppc(): which requests reach a module, a file or the login handler.
+[test.TSTROUTE]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h -> host only
+sources = ["test/tstroute.c", "src/httppchk.c", "src/httpracf.c"]
+
+# A static path of 256 characters or more is refused, not cut (issue #501):
+# http_open(), httpget() and <!--#include-->.  Host only.
+[test.TSTPATH]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h and UFS -> host only
+sources = ["test/tstpath.c", "src/httpgive.c", "src/httpshft.c", "src/httpssi.c", "src/httpesc.c"]
+
+# A parameter named STRING leaves QUERY_STRING / POST_STRING alone (issue
+# #535).  Drives httppars() with a query and a form body.  Host only.
+[test.TSTQSTR]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h and the socket -> host only
+sources = ["test/tstqstr.c"]
+
+# No message in httpdmsg.h uses a conversion wtof() cannot do (issue #504).
+[test.TSTWTOF]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # reads include/httpdmsg.h -> host only
+
 # credid_enc()/credid_dec() round-trip + flag survival across a repeat read of a
 # stored CRED (issue #109: http_get_userid() garbage on a cache-hit read).
 # blowfish_encrypt/decrypt are crent370 (MVS) -> MVS-only test (test-mvs); the
@@ -478,6 +530,12 @@ host = false                     # crent370 SVCs are MVS-only -> test-mvs
 # CRED_SESSION_MAX bounds one client.  MVS-only (blowfish + RACF SVCs, needs APF
 # like TSTGUID); http_new_session/cred_ resolve from the [internal] archive.
 [test.TSTSESS]
+rent = false          # mbtcheck.h keeps file-static counters
+host = false                     # blowfish_* + RACF SVCs are MVS-only -> test-mvs
+
+# A token presented from another address is no credential (issue #517).  MVS-only
+# (blowfish + RACF SVCs); the logon part needs APF like TSTGUID.
+[test.TSTFADR]
 rent = false          # mbtcheck.h keeps file-static counters
 host = false                     # blowfish_* + RACF SVCs are MVS-only -> test-mvs
 
@@ -613,7 +671,7 @@ target = "HTTPD.DEV.LINKLIB"
 #
 #   load modules -> XMIT -> staging HTTPLOAD -> SMP ++MOD -> HTTPD.LINKLIB
 #   samplib/     -> XMIT -> TSO RECEIVE                   -> HTTPD.SAMPLIB
-#   static/      -> UFS370 image -> IND$FILE              -> HTTPD.WEBROOT.UFS
+#   static/      -> UFS image    -> IND$FILE              -> HTTPD.WEBROOT.UFS
 #
 # The webroot disk (issue #252) rides neither of the first two, and not because
 # of a gap in the tooling: SMP has no element type for a DSORG=PS/RECFM=U image
@@ -621,8 +679,8 @@ target = "HTTPD.DEV.LINKLIB"
 # and refuses to merge into an existing one -- a first-install-only transport
 # for something an operator updates.  So it travels as a plain file in the
 # archive (`extra` below) and goes up over IND$FILE, which needs nothing on the
-# target beyond a 3270 session.  The mbt-ufs plugin builds it (mbt/init.lua,
-# which carries the why); docs/installation.md has the operator's side.
+# target beyond a 3270 session.  mbt/init.lua builds it (the
+# task carries the why); docs/installation.md has the operator's side.
 #
 # SMP *copies* the host-bound modules rather than re-binding them (a COPY-style
 # ++JCLIN is what says so), which is what keeps HTTPD's ac = 1 and every custom
@@ -813,7 +871,7 @@ extra = ["build/webroot/httpd-webroot.img"]
 # in the derivation, and mbt refuses to spend THTP420 a second time.  A patch
 # needs an explicit fmid = "THTP421" with delete = ["THTP420"], and that id
 # LISTed free on the stands first like any other.
-prefix = "THTP"  # FMID and delete follow from the version
+prefix = "THTP"  # FMID follows from the version
 
 # Empty despite the [dependencies] entry on ufsd, which is a *build* time one:
 # libufs is linked statically, so nothing of ufsd has to be installed for the

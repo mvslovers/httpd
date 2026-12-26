@@ -291,13 +291,13 @@ EBCDIC.
   [#cmd("REQUEST_METHOD")], [The method.],
   [#cmd("REQUEST_URI")], [The URI as it was sent, with the query.],
   [#cmd("REQUEST_VERSION")], [The version of the request: #cmd("HTTP/1.0") or #cmd("HTTP/1.1"). HTTPD rejects any other with the status 505.],
-  [#cmd("REQUEST_PATH")], [The path of the URI, decoded, without the query.],
+  [#cmd("REQUEST_PATH")], [The path of the URI, decoded, without the query. From HTTPD 4.7.0 on a module receives it only in plain form (@ref-http-path).],
   [#cmd("QUERY_STRING")], [The text after the question mark of the URI, not decoded. The variable exists only if the URI has a query.],
-  [#cmd("QUERY_name")], [One variable for each parameter of the query. The value is decoded, the name is not. A parameter without an equals sign has the value "".],
+  [#cmd("QUERY_name")], [One variable for each parameter of the query. The value is decoded, the name is not. A parameter without an equals sign has the value "". A parameter named #cmd("STRING") gets none (see below).],
   [#cmd("HTTP_name")], [One variable for each header of the request, for example #cmd("HTTP_Host") or #cmd("HTTP_Content-Type"). The name is as the client sent it. The value follows the colon, without leading blanks. The header #cmd("Cookie") makes no #cmd("HTTP_Cookie"); see the next row.],
   [#cmd("HTTP_Cookie-name")], [One variable for each cookie. A cookie without an equals sign has the value "".],
   [#cmd("POST_STRING")], [The body of a POST request (see below).],
-  [#cmd("POST_name")], [One variable for each field of a form body (see below).],
+  [#cmd("POST_name")], [One variable for each field of a form body (see below). A field named #cmd("STRING") gets none.],
   [#cmd("SERVER_ADDR")], [The address of the server end of the connection.],
   [#cmd("SERVER_PORT")], [The port of the server end of the connection.],
   [#cmd("SERVER_PROTOCOL")], [Always #cmd("HTTP/1.1"), also for an HTTP/1.0 request.],
@@ -305,20 +305,29 @@ EBCDIC.
   [#cmd("SCRIPT_FILENAME")], [The document root and the request path. HTTPD sets it only for a route whose path begins with #cmd("*."), for example #cmd("*.lua"). If it cannot set the variable, the request fails with the status 500 and the module does not run.],
 )]
 
+#idx("parameters", "named STRING")
+A parameter of the query or a field of a form body with the name
+#cmd("STRING"), in any case, gets no variable of its own. Its variable would be
+#cmd("QUERY_STRING") or #cmd("POST_STRING"). These two hold the query and the
+body as received, and a module that needs the value of such a parameter takes it
+from there. The parameter counts towards the limit of 256. Before HTTPD 4.7.0,
+its value replaced #cmd("QUERY_STRING") or #cmd("POST_STRING").
+
 A request with more than 256 parameters in the query or in a form body gets
 the status 400 and the connection is closed. The request line must fit in the
 buffer, else the status is 414. A header with a name that has a character other
 than a token character, or a value with a control character, gets 400. So does
 a request with two #cmd("Host") headers. A request with a malformed
 #cmd("Content-Length") gets 400. HTTP/1.1 requests without a #cmd("Host")
-header get 400 too. A method other than GET, HEAD, PUT, POST and DELETE gets
-405. A request with #cmd("Expect: 100-continue") is answered by the server
+header get 400 too. A path that is not in plain form gets 400, from HTTPD 4.7.0
+on for every route (@ref-http-path). A method other than GET, HEAD, PUT, POST and DELETE gets
+405\. A request with #cmd("Expect: 100-continue") is answered by the server
 (HTTP/1.1 only). None of these requests reaches the module.
 
 The body of a request is treated by the method.
 
 #deflist(width: 1.35in,
-  [POST], [HTTPD reads the body with one #cmd("recv") if the header #cmd("Content-Length") is present and the length is between 1 and 3999. It converts the body to EBCDIC with #cmd("http_atoe") and stores it in #cmd("POST_STRING"). If the header #cmd("Content-Type") is exactly #cmd("application/x-www-form-urlencoded"), in any case, it also splits the body into the fields #cmd("POST_name") and decodes the values. A body of 4000 bytes or more is not read. On a route without a program the status is 413 and the connection is closed. On a route with a program, the module runs after the authentication check, the body is still on the socket, and the connection closes after the response. A request without a body, or with a chunked body, has no #cmd("POST_STRING"). A request with a body and no #cmd("Content-Type") is not read either.],
+  [POST], [HTTPD reads the body with one #cmd("recv") if the header #cmd("Content-Length") is present and the length is between 1 and 3999. It converts the body to EBCDIC with #cmd("http_atoe") and stores it in #cmd("POST_STRING"). If the media type in the header #cmd("Content-Type") is #cmd("application/x-www-form-urlencoded"), in any case and with or without parameters such as #cmd("charset"), it also splits the body into the fields #cmd("POST_name") and decodes the values. A body of 4000 bytes or more is not read. On a route without a program the status is 413 and the connection is closed. On a route with a program, the module runs after the authentication check, the body is still on the socket, and the connection closes after the response. A request without a body, or with a chunked body, has no #cmd("POST_STRING"). A request with a body and no #cmd("Content-Type") is not read either.],
   [PUT], [HTTPD does not read the body. The module reads it from the socket in #cmd("httpc->socket").],
   [DELETE, GET, HEAD], [HTTPD does not read a body.],
 )
@@ -651,7 +660,7 @@ UFS  *http_get_ufs(HTTPC *httpc);
 ```)
 
 #deflist(width: 1.35in,
-  [#cmd("http_open")], [Opens a file of the document root. *It always returns NULL.* Look at #cmd("httpc->ufp") to see whether the open worked: it is not NULL if it did. The function refuses a path that contains #cmd("..") and cuts a path to 255 bytes. If #cmd("mime") is NULL, it calls #cmd("http_mime") itself. It opens the file as binary if the type is binary and as text if not. It sets #cmd("httpc->ssi") to 1 for the types #cmd("text/html") and #cmd("text/x-server-parsed-html") and to 0 for the others. The file name is the document root with the path appended.],
+  [#cmd("http_open")], [Opens a file of the document root. *It always returns NULL.* Look at #cmd("httpc->ufp") to see whether the open worked: it is not NULL if it did. The function refuses a path that contains #cmd(".."). It does not open a file if the document root and the path together are 256 characters or longer. The UFS library that HTTPD is built with opens no name of more than 251 characters, so 251 is the limit that applies. If #cmd("mime") is NULL, it calls #cmd("http_mime") itself. It opens the file as binary if the type is binary and as text if not. It sets #cmd("httpc->ssi") to 1 for the types #cmd("text/html") and #cmd("text/x-server-parsed-html") and to 0 for the others. The file name is the document root with the path appended.],
   [#cmd("http_send_text"), #cmd("http_send_binary"), #cmd("http_send_file")], [Send the open file in steps. One call reads a piece of the file into #cmd("httpc->buf"), sends what it can and returns 0. Call it again and again until #cmd("httpc->state") is #cmd("CSTATE_DONE"). The state becomes #cmd("CSTATE_DONE") at the end of the file, and also when the send fails or the UFS read fails. The text form translates the data from IBM-1047 to ASCII, the binary form sends it as it is. #cmd("http_send_text") is #cmd("http_send_file(httpc, 0)") and #cmd("http_send_binary") is #cmd("http_send_file(httpc, 1)"). The function processes server side includes if #cmd("httpc->ssi") is 1: #cmd("<!--#echo var=\"X\" -->"), #cmd("<!--#include file=\"x\" -->"), the form with #cmd("virtual") and #cmd("<!--#printenv -->"). Send the headers before the first call. Do not close the file. #cmd("http_done") closes it. If a UFS read fails, the response ends: chunking and keep-alive go off and the server writes a console message.],
   [#cmd("http_get_ufs")], [Returns the UFS session of the client. It creates the session the first time. The session acts for the user the request was authenticated as, and for nobody (65534) if the request was not; the server sets nobody again after every request. It returns NULL if the server has no UFS, or if UFSD cannot be reached or will not set the identity (HTTPD046E).],
 )
@@ -755,6 +764,17 @@ The mode of the route (#cmd("AUTH="), see @ref-route) changes only the response
 to a client that has no credential. A route with #cmd("AUTH=NONE") passes the
 request without a credential. All functions in this group accept a client
 without a credential.
+
+#idx("login", "bound to the address")
+A session token is bound to the address of the client that it was issued to.
+From HTTPD 4.6.0 a token that comes from another address gives no credential,
+on every route. Unless a later source gives a credential (@ref-route), the
+request has none: #cmd("http_get_userid"), #cmd("http_get_acee") and
+#cmd("http_get_password") return NULL, #cmd("http_get_token") returns 0,
+#cmd("http_check_auth") returns -1, #cmd("http_logout") returns -1 and ends no
+session, and #cmd("http_new_session") returns #cmd("HTTP_SESSION_NONE").
+Before HTTPD 4.6.0, on a route that asks for no login, these functions work
+with the user of the token.
 
 #deflist(width: 1.35in,
   [#cmd("http_get_userid")], [Copies the userid of the client into #cmd("out") and returns #cmd("out"). A userid has at most 8 characters, so a buffer of 9 bytes holds it; in a smaller buffer the userid is cut. The function returns NULL, with an empty string in #cmd("out"), if the client has no credential. It returns NULL if #cmd("out") is NULL or #cmd("outlen") is 0.],

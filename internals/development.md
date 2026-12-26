@@ -19,7 +19,7 @@ This document covers building HTTPD from source, the server architecture, and th
 The build runs on the host; only `mbt deploy` and `mbt test --mvs` touch MVS.
 
 ```bash
-mbt deps                # fetch ufsd, crypto370, ufsd-utils and the mbt-ufs plugin
+mbt deps                # fetch ufsd, crypto370, ufsd-utils and the mbt-stc plugin
 mbt build --all         # load modules + the CGI library (build/httpd.a)
 mbt test                # build and run the host tests
 mbt test --mvs          # deploy the test modules and run the suite on MVS

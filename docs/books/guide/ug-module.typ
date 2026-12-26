@@ -165,14 +165,23 @@ chapter "The Server Module Interface".
   )
 ]
 
+#idx("parameters", "named STRING")
+There is one exception. A query parameter or a form field with the name
+#cmd("STRING"), in any case, gets no variable of its own. #cmd("QUERY_STRING")
+and #cmd("POST_STRING") keep the whole query and the whole body, and a module
+that needs the value of such a parameter takes it from there. This applies from
+HTTPD 4.7.0. At an earlier level, the value of such a parameter replaces the
+whole string.
+
 Test the result for NULL before you use it. HELLO does this for the
 parameter #cmd("name") and for the body.
 
 HTTPD reads the body of a POST only under conditions. The header
 #cmd("Content-Length") must be present with a length from 1 to 3999, and there
 must be a #cmd("Content-Type") header. Then the whole body is in
-#cmd("POST_STRING"), raw and not decoded. If the type is exactly
-#cmd("application/x-www-form-urlencoded"), the server also splits the body into
+#cmd("POST_STRING"), raw and not decoded. If the type is
+#cmd("application/x-www-form-urlencoded"), with or without a parameter such as
+#cmd("; charset=UTF-8"), the server also splits the body into
 the #cmd("POST_name") variables and decodes their values. A body of 4000 bytes
 or more is not read, and the module runs without #cmd("POST_STRING"). The
 module reads that body from the socket in #cmd("httpc->socket"), as it does for
@@ -212,7 +221,7 @@ A response has four parts, and a module sends them in this order.
 #cmd("http_resp") knows a list of status codes: 200, 201, 202, 204, 206, 301,
 302, 303, 304, 400, 401, 403, 404, 405, 409, 410, 412, 413, 414, 429, 500, 501,
 502, 503, 505 and 507. For any other code it writes #cmd("HTTPD909E") and sends
-500. #cmd("http_printf") formats its text in a buffer of 5120 bytes, converts it
+500\. #cmd("http_printf") formats its text in a buffer of 5120 bytes, converts it
 to ASCII and sends it. Text that is longer than 5119 bytes is cut, so send a
 long body in pieces. It returns 0, or -1 if the send failed.
 
@@ -444,8 +453,7 @@ Two rules go with it.
 - Every library in an authorized #cmd("STEPLIB") must be APF authorized. A
   library that is not authorized takes the authority away from the whole task,
   and the failure that follows does not name the cause. Where HTTPD is
-  authorized by its library (#cmd("HTTPD002I") says #cmd("AUTHORIZED BY
-  LIBRARY")), the development library needs its own entry, beside the one of
+  authorized by its library (#cmd("HTTPD002I") says #cmd("AUTHORIZED BY LIBRARY")), the development library needs its own entry, beside the one of
   the SMP library. MVS 3.8j reads the list at the IPL and has no dynamic APF,
   so the entry needs an IPL (@ug-install).
 - Use the development library only on a test system. It sits first in the

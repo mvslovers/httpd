@@ -146,8 +146,7 @@ shows
 HTTPD908E EXTERNAL PROGRAM REXX failed with U0801 ABEND
 ```)
 
-and the client gets status 503 with the text #cmd("External program REXX failed
-with U0801 ABEND"). The other requests of the server go on. A module that is
+and the client gets status 503 with the text #cmd("External program REXX failed with U0801 ABEND"). The other requests of the server go on. A module that is
 linked against a LIBC/370 older than 1.0.3 does not ask for the stack with a
 condition and abends #cmd("S80A") instead, from inside the system.
 #cmd("HTTPD904E") and #cmd("HTTPD999E") are the same shortage in the storage of
@@ -457,7 +456,10 @@ The logon works in this order:
   without a password.
 + When the call works, the new ACEE becomes the resting identity of the address
   space, and the server writes #cmd("HTTPD004I"). When it fails, the server
-  writes #cmd("HTTPD004W") and keeps the identity that the task had.
+  writes #cmd("HTTPD004W") and keeps the identity that the task had. From
+  HTTPD 4.6.0 the call fails with #cmd("RC=8") also when the product hands back
+  another user than the one asked for, as RAKF 1.2.x does without a valid user
+  table.
 
 #tab(caption: [The messages for the identity])[
   #table(columns: (0.95in, 1fr),
@@ -510,10 +512,12 @@ which resource a request is checked against, with the keyword #cmd("RES=")
       after the logon of the task and in the same supervisor state. A product
       that checks refuses it, and RAKF writes #cmd("RAKF0004"). If the
       product returns an ACEE, it accepts any user id. The server then
-      writes #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS
-      REFUSED") and refuses every logon of a client (below). There is no test
+      writes #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED") and refuses every logon of a client (below). There is no test
       when #cmd("HTTPD003W") skipped the logon of the task, and none later. The
-      user id #cmd("HTTPPRB") is reserved.],
+      user id #cmd("HTTPPRB") is reserved. From HTTPD 4.6.0, a refusal with
+      #cmd("RC=8") is followed by a second test logon, with the user id
+      #cmd("STC") and the same password. An ACEE for that one has the same
+      effect.],
     [Logon of a client, RACINIT with user id and password], [A route with
       #cmd("AUTH=BASIC"), #cmd("AUTH=FORM") or #cmd("AUTH=TOKEN") checks the
       user id and the password of the client. A form login that works gives
@@ -771,15 +775,18 @@ install job does. The _HTTPD User's Guide_ explains how to install it, in
 === The FMID <ref-stc-fmid>
 
 The FMID of a release is #cmd("THTP") and three digits: the major version, the
-minor version and the patch version. HTTPD 4.4.0 is #cmd("THTP440"), and
-HTTPD 4.5.0 is #cmd("THTP450"). A release spends its FMID once, and the FMID is
+minor version and the patch version. HTTPD 4.5.0 is #cmd("THTP450"), and
+HTTPD 4.6.0 is #cmd("THTP460"). A release spends its FMID once, and the FMID is
 never used again. No component of the version may exceed 9, because a FMID has
 7 characters and no room for a second digit. A patch is a new function level and
 not a PTF on the old one. The package build makes no PTF.
 
 The build derives the FMID and the predecessor from the version in the project
 file. Version 4.5.0 gives #cmd("THTP450") and deletes #cmd("THTP440"). A patch
-release needs an explicit FMID.
+release needs an explicit FMID. A release that has to delete something else than
+the derived predecessor names it in the project file: 4.6.0 deletes
+#cmd("THTP451") and #cmd("THTP450"), because the derived value would name
+#cmd("THTP450") only.
 
 Each release deletes its predecessor. The SYSMOD carries a #cmd("++VER")
 statement with the operand #cmd("DELETE"), for example

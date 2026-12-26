@@ -1,0 +1,11 @@
+$ curl -i http://localhost:8080/hello.txt/
+HTTP/1.1 404 Not Found
+Date: Fri, 25 Dec 2026 14:50:02 GMT
+Server: HTTPD Server
+X-Powered-By: MVSLOVERS
+Connection: keep-alive
+Cache-Control: no-store
+Content-Type: text/plain
+Transfer-Encoding: chunked
+
+404 document "/hello.txt/" not found

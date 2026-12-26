@@ -135,8 +135,7 @@ the other server, or give this one another #cmd("PORT").
 When the lock is free and the bind still fails, the server writes
 #cmd("HTTPD030E") with the return code and the error number of the call. If
 the error is EADDRINUSE, for example after a quick restart, the server waits
-and tries again. Each try gives #cmd("HTTPD030I EADDRINUSE, WAITING FOR TCPIP
-TO RELEASE HTTP PORT n"). The keywords #cmd("BIND_TRIES") and
+and tries again. Each try gives #cmd("HTTPD030I EADDRINUSE, WAITING FOR TCPIP TO RELEASE HTTP PORT n"). The keywords #cmd("BIND_TRIES") and
 #cmd("BIND_SLEEP") set the number of tries and the seconds between them. When
 no try works, the server writes #cmd("HTTPD030E") a second time and the start
 ends. Any other error of the bind ends the start with the second
@@ -271,9 +270,9 @@ common ones.
       #cmd("/www") and no routes. Add the DD, or correct the member name
       (@ug-trouble-nomember).],
     [#cmd("HTTPD023E")], [The value of #cmd("PORT") is not a number from 1 to
-      65535. The server keeps the earlier value or the default.],
-    [#cmd("HTTPD026W")], [A line is not a comment and has no equals sign. The
-      server skips it.],
+      65535\. The server keeps the earlier value or the default.],
+    [#cmd("HTTPD026W")], [A line is not blank, is not a comment and has no equals
+      sign. The server skips it.],
     [#cmd("HTTPD029W")], [The keyword is not known. The server skips the line.
       A typing error in a keyword gives this message.],
     [#cmd("HTTPD026E"), #cmd("HTTPD032E")], [The idle time or the maximum age
@@ -340,8 +339,8 @@ keyword is shown in upper case:
 
 #screen(raw(read("../ex/ug-config/warn-unknown-keyword.txt")))
 
-A line without an equals sign gives #cmd("HTTPD026W") with the first 40
-characters of the line:
+A line that is not blank, is not a comment and has no equals sign gives
+#cmd("HTTPD026W") with the first 40 characters of the line:
 
 #screen(raw(read("../ex/ug-config/warn-unrecognized-line.txt")))
 
@@ -446,7 +445,9 @@ and Limits" in the _HTTPD Reference_ has the full list.
     [Code], [Cause],
     [302], [A route with form login and no session. This is the login form
       working (@ug-trouble-form).],
-    [400], [The request is malformed: a bad request line, header or parameter.],
+    [400], [The request is malformed: a bad request line, header or parameter.
+      Or the path is not in plain form, for example with #cmd("//")
+      (@ug-static-path).],
     [401], [The route needs a login, and the request has none or a wrong one
       (@ug-trouble-401).],
     [403], [The user is known, but the resource check of the route denies the
@@ -510,12 +511,14 @@ So the status line cannot tell the three apart. These are the causes to check.
 
   #screen(raw(read("../ex/ug-security/console-session.txt")))
 
-  A wrong password for a known user does not appear on the console. The
-  password of the client is not logged.
+  With RAKF 2 (MVS/CE, and TK5 Update 6), a wrong password for a known user
+  does not appear on the console (@ug-security-limits). The password of the
+  client is not logged.
 - *The client has another address.* The login is bound to the address of the
   client. A user that logged in from another address does not count. A client
   behind a proxy or a gateway that changes the address between two requests
-  loses its login.
+  loses its login. From HTTPD 4.6.0 this also holds on a public route: a module
+  there sees no user for such a token.
 - *The login has ended.* HTTPD drops a login that is idle for
   #cmd("SESSION_TIMEOUT") minutes (default 30), and one that is older than
   #cmd("SESSION_MAXAGE") minutes (default 480). A client that sends user and
@@ -573,8 +576,7 @@ error of your configuration. "What the Server Asks of the Security Product"
 in the _HTTPD Reference_ describes the check.
 
 With #cmd("RES_NOPROFILE=DENY") in the member, the route is not silent. The
-start writes #cmd("HTTPD426W NO PROFILE FOR class:resource -- path REFUSES ALL
-REQUESTS"), and every logged-in user gets 403 with the body
+start writes #cmd("HTTPD426W NO PROFILE FOR class:resource -- path REFUSES ALL REQUESTS"), and every logged-in user gets 403 with the body
 #cmd("403 Forbidden: no RACF profile protects this resource"). That body is the
 difference from the 403 above: it says that no profile exists, not that the
 profile does not permit the user. Define the profile and run #cmd("RAKFPROF").
@@ -599,6 +601,9 @@ file that is not there, and a file that HTTPD cannot open, get the same answer:
 The body names the decoded path. If only one file is missing, check the name
 and the directory in the image. If every request for a file gets a 404, the
 cause is more likely the file system. @ug-trouble-static has the checks.
+
+A directory URL, with the slash at the end, also gets a 404 when its index file
+belongs to a route from which HTTPD does not send it (@ug-static-index).
 
 === 405 and 501, the Method <ug-trouble-method>
 
@@ -634,31 +639,30 @@ faults concern the server and its security product.
 #idx("HTTPD004W")
 #idx("HTTPD003W")
 #idx("STCUSER")
-*Symptom.* The console shows #cmd("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR
-user/group RC=n") at the start.
+*Symptom.* The console shows #cmd("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR user/group RC=n") at the start.
 
 At the start the server logs on as the user id of #cmd("STCUSER") and the group
 of #cmd("STCGROUP"), which the procedure passes in the PARM string. When the
 logon fails, the server writes #cmd("HTTPD004W") and keeps the identity that the
-task inherited. A cause is that the user id is not defined. The server goes on,
+task inherited. A cause is that the user id is not defined. With #cmd("RC=8")
+on RAKF 1.2.x, from HTTPD 4.6.0, the cause can also be a user table that is
+missing or invalid (@ug-trouble-open). The server goes on,
 and that is the danger: on a standard RAKF profile set the inherited account
 holds ALTER authority on every data set of the system. Define the user id and
 the group, then restart. #cmd("HTTPD003W") says that the server
 could not enter supervisor state and so skipped the logon. "The Identity of the
 Task" in "The Started Task and the Package" in the _HTTPD Reference_ has the
-steps. On the healthy start the line is #cmd("HTTPD004I STC IDENTITY SET TO
-user/group VIA RACINIT"), as the captures in this chapter show.
+steps. On the healthy start the line is #cmd("HTTPD004I STC IDENTITY SET TO user/group VIA RACINIT"), as the captures in this chapter show.
 
 === Every Login Is Refused, HTTPD042W <ug-trouble-open>
 
 #idx("HTTPD042W")#idx("HTTPPRB")#idx("RAKF0001")#idx("RAKF0004")
-*Symptom.* The console shows #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY
-USERID, ALL LOGINS REFUSED") at the start. Every login gets 401, also for
+*Symptom.* The console shows #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED") at the start. Every login gets 401, also for
 users that are defined and use the right password. The server serves the paths
 that need no login. Before the message the console shows #cmd("RAKF0001") and
-#cmd("RAKF0002") for the logon of the task and for the user ID
-#cmd("HTTPPRB"), and #cmd("RAKF0003") and #cmd("RAKF0009") if the profile
-table is missing as well.
+#cmd("RAKF0002") for the logon of the task and for the user IDs
+#cmd("HTTPPRB") and #cmd("STC"), and #cmd("RAKF0003") and #cmd("RAKF0009") if
+the profile table is missing as well.
 
 *Cause.* RAKF 1.2.x has no valid user table, for example because the load of
 #cmd("SYS1.SECURE.CNTL(USERS)") was rejected at the IPL (#cmd("RAKFUIDS2"),
@@ -726,8 +730,7 @@ badly. This is a route to a module that is not in any library:
 
 The body says #cmd("External program NOSUCH was not found"). The server also
 wrote #cmd("HTTPD908E EXTERNAL PROGRAM NOSUCH was not found") to the console.
-The start had already warned about this module with #cmd("HTTPD440W MODULE
-NOSUCH NOT FOUND AT STARTUP, NOT HELD") (see the capture in
+The start had already warned about this module with #cmd("HTTPD440W MODULE NOSUCH NOT FOUND AT STARTUP, NOT HELD") (see the capture in
 @ug-trouble-skip). The text after the module name is the reason, and it is the
 same for the client and for the operator.
 

@@ -1,10 +1,10 @@
                                         IEBCOPY MESSAGES AND CONTROL STATEMENTS                               PAGE 0001
                      COPY OUTDD=LINKLIB,INDD=HTTPLOAD
-                     SELECT MEMBER=((ABEND0C1,,R))          THTP451
-                     SELECT MEMBER=((HTTPD,,R))             THTP451
-                     SELECT MEMBER=((HTTPDM,,R))            THTP451
-                     SELECT MEMBER=((HTTPDMTT,,R))          THTP451
-                     SELECT MEMBER=((HTTPDSRV,,R))          THTP451
+                     SELECT MEMBER=((ABEND0C1,,R))          THTP460
+                     SELECT MEMBER=((HTTPD,,R))             THTP460
+                     SELECT MEMBER=((HTTPDM,,R))            THTP460
+                     SELECT MEMBER=((HTTPDMTT,,R))          THTP460
+                     SELECT MEMBER=((HTTPDSRV,,R))          THTP460
 IEB167I  FOLLOWING MEMBER(S)  COPIED  FROM INPUT DATA SET REFERENCED BY HTTPLOAD -
 IEB154I  ABEND0C1 HAS BEEN SUCCESSFULLY  COPIED
 IEB154I  HTTPD    HAS BEEN SUCCESSFULLY  COPIED

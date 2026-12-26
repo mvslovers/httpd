@@ -12,21 +12,18 @@ http_open(HTTPC *httpc, const UCHAR *path, const HTTPM *mime)
        answers NULL -- an extension it does not know falls back to default_mime
        {"txt","text/plain",0}, i.e. exactly this "r".  Defensive, not a fix. */
     UCHAR   *mode = "r";
-    int     len;
-    UCHAR   buf[256];
 
     if (!path) goto quit;
 
     /* reject path traversal attempts */
     if (strstr(path, "..")) goto quit;
 
-    len = strlen(path);
-    if (len >= (int)sizeof(buf)) len = sizeof(buf)-1;
+    /* A name that does not fit is refused, never cut: the shorter name may
+       be a file of its own (#501). */
+    if (strlen(httpc->httpd->docroot) + strlen(path) >= UFS_PATH_MAX)
+        goto quit;
 
-    memcpy(buf, path, len);
-    buf[len]=0;
-
-    if (!mime) mime = (const HTTPM *) http_mime(buf);
+    if (!mime) mime = (const HTTPM *) http_mime(path);
 
     if (mime) {
 		if (mime->binary) {
@@ -48,19 +45,15 @@ http_open(HTTPC *httpc, const UCHAR *path, const HTTPM *mime)
     {
         UFS *ufs = http_get_ufs(httpc);
         if (ufs) {
-            UCHAR ufspath[256];
+            UCHAR ufspath[UFS_PATH_MAX];
             const char *dr = httpc->httpd->docroot;
             /* Pin the file handle to subpool 0 (issue #154): httpc->ufp is
                closed by http_done(), i.e. after the CGI that opened it through
                the vector has returned or abended. */
             UCHAR sp = __setsp(0);
 
-            if (dr[0]) {
-                snprintf((char *)ufspath, sizeof(ufspath), "%s%s", dr, buf);
-                httpc->ufp = ufs_fopen(ufs, ufspath, mode);
-            } else {
-                httpc->ufp = ufs_fopen(ufs, buf, mode);
-            }
+            snprintf((char *)ufspath, sizeof(ufspath), "%s%s", dr, path);
+            httpc->ufp = ufs_fopen(ufs, ufspath, mode);
 
             __setsp(sp);
         }

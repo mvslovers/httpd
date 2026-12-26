@@ -153,11 +153,20 @@ of them goes to the login code of HTTPD whatever the routes say and whatever
 the method is, and no policy applies. The match ignores the case of the letters
 and needs the whole path. Do not give a route to these two paths.
 
-The paths that match #cmd("/login.*") and #cmd("/favicon.*") are exempt from
-the policy for the methods GET and HEAD, so that the login page can load its
-own parts. The case of the letters counts here. The route still applies: HTTPD
-only skips the check of the login. A #cmd("MOD") route that claims such a path
-runs its module without a login.
+The paths #cmd("/login.")#var("ext") and #cmd("/favicon.")#var("ext") directly
+under #cmd("/") are exempt from the policy of a #cmd("LOC") route for the
+methods GET and HEAD, so that the login page can load its own parts.
+#var("ext") holds no slash, so a path such as #cmd("/docs/login.css") is not
+exempt. The case of the letters counts here. From HTTPD 4.7.0 on a #cmd("MOD")
+route has no exemption: such a path needs the login of the route. A path that no
+route matches is public.
+
+=== The Form of the Path
+
+#idx("plain form", "path")
+From HTTPD 4.7.0 on the path of every request has to be in plain form, with a
+#cmd("MOD") route, a #cmd("LOC") route or no route. Otherwise HTTPD answers 400
+(@ref-http-path), and no module runs.
 
 == Routes with an Extension <ref-route-ext>
 
@@ -177,6 +186,11 @@ the module. No other route gets this variable from HTTPD.
 The pattern is a wildcard pattern, so the match is case sensitive: #cmd("*.rexx")
 does not match #cmd("/a/b.REXX"). The position in the table counts as for any
 other route.
+
+#idx("HTTPLUA")#idx("HTTPREXX")
+The server modules HTTPLUA 1.0.0 and HTTPREXX 1.0.0 run only the file that
+#cmd("SCRIPT_FILENAME") names. On a route that is not an extension route they
+answer with the status 404.
 
 == The Login Mode of a Route <ref-route-auth>
 
@@ -224,9 +238,23 @@ If neither cookie gives a user, HTTPD reads the #cmd("Authorization") header.
 A Bearer header ends the search, also when its token is not valid. A header
 that is neither Bearer nor Basic gives no user.
 
+#idx("login", "bound to the address")
 The login is bound to the address of the client. A user that logged in from
-another address does not count. Every route accepts every source, whatever its
-mode. The mode only says what HTTPD sends to a client that has no login.
+another address does not count. From HTTPD 4.6.0 a session token that comes
+from another address is no token on any route: HTTPD goes on with the next
+source, and a Bearer header still ends the search. Before HTTPD 4.6.0 only a
+route that asks for a login refuses such a token.
+
+A refused token does not end the login that it belongs to.
+
+#note[*A defect* (httpd\#521): In HTTPD 4.6.0 a token from another address is
+refused, but it still counts as use of its login. The idle time of
+#cmd("SESSION_TIMEOUT") starts again, so such requests can keep an idle login
+alive. The limit of #cmd("SESSION_MAXAGE") does not move: unless it is 0, the
+login still ends when it is reached.]
+
+Every route accepts every source, whatever its mode. The mode only says what
+HTTPD sends to a client that has no login.
 
 === What Each Mode Answers
 
@@ -248,10 +276,8 @@ same way, for the methods GET, HEAD, PUT, POST and DELETE.
       a login attempt: the fields #cmd("userid") and #cmd("password") of the
       body are the user. A request with another method gets status 200 and a
       text that says #cmd("Invalid REQUEST_METHOD").],
-    [#cmd("BASIC")], [Status 401 with the headers #cmd("WWW-Authenticate: Basic
-      realm=\"name\""), #cmd("Cache-Control: no-store") and
-      #cmd("Content-Type: text/plain"). The body is the line #cmd("401
-      Unauthorized"). The name is the value of #cmd("REALM") (@ref-prm). If the
+    [#cmd("BASIC")], [Status 401 with the headers #cmd("WWW-Authenticate: Basic realm=\"name\""), #cmd("Cache-Control: no-store") and
+      #cmd("Content-Type: text/plain"). The body is the line #cmd("401 Unauthorized"). The name is the value of #cmd("REALM") (@ref-prm). If the
       request has the header #cmd("X-CSRF-ZOSMF-HEADER"), whatever its value,
       HTTPD leaves out the #cmd("WWW-Authenticate") header.],
     [#cmd("TOKEN")], [The same as #cmd("BASIC"), but HTTPD never sends the
@@ -416,11 +442,16 @@ Three rules help:
 - A route with the mode #cmd("NONE") and a general pattern, as in
   #cmd("LOC=/* AUTH=NONE"), claims every path that is not claimed above it. It
   is a good last line. As a first line it hides all that follows.
-- A pattern that ends in #cmd("/*") does not claim the directory itself. Add a
-  plain-path route for it.
-- The login page lives in the document tree. Its paths #cmd("/login.*") are
-  exempt (@ref-route-pat), so a #cmd("LOC=/* AUTH=FORM") route still lets the
-  page load.
+- A pattern that ends in #cmd("/*") covers the directory path with the slash,
+  #cmd("/pub/") for #cmd("/pub/*"), and with it the index file. It does not
+  cover #cmd("/pub"). HTTPD serves no directory for that path.
+- The index file of a directory follows its own route (@ref-http-index). A
+  plain-path route for #cmd("/pub/") with a login, above #cmd("LOC=/pub/*"),
+  makes #cmd("/pub/") answer 404.
+- The login page loads its picture from #cmd("/favicon.ico") in the document
+  tree. That path is exempt on a #cmd("LOC") route (@ref-route-pat), so a
+  #cmd("LOC=/* AUTH=FORM") route still lets the page load it. A #cmd("MOD")
+  route has no such exemption.
 
 == Resident Modules <ref-route-res>
 

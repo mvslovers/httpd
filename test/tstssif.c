@@ -1,11 +1,14 @@
 /* TSTSSIF.C
-** Tests for the SSI output of httpfile.c -- issue #401.
+** Tests for the SSI output of httpfile.c -- issues #401 and #421.
 **
 ** A page is served through http_send_file() with SSI on, and what reaches
 ** http_send() is compared with what the page should become:
 **
 **   - <!--#printenv --> lists the variables of the request and nothing of
 **     the server's own environment (no "System Variables" table);
+**   - <!--#echo --> reads the variables of the request only: a name that
+**     only the server environment has gives the same output as an unknown
+**     name;
 **   - the values printenv and <!--#echo --> write are HTML text: markup in
 **     a header comes out as entities, not as markup;
 **   - a line of any length is written as one line, and a directive that
@@ -130,6 +133,7 @@ int main(void)
     HTTPC   *httpc;
     char    page[1400];
     char    want[1400];
+    char    *p;
     int     pad;
     int     bad;
     int     n;
@@ -179,6 +183,23 @@ int main(void)
 
     serve(httpc, "a<!--#echo var=\"HTTP_HOST\" -->b\n");
     CHECK(is("aexampleb\n"), "echo: a plain value is unchanged");
+
+    /* echo: a name that only the server environment has is an unknown
+     * name (#421). Both names have the same length, so the output for one
+     * becomes the output for the other by copying the name over it. */
+    CHECK(getenv("MVSSECRET") != NULL,
+          "the server environment variable is set");
+    serve(httpc, "a<!--#echo var=\"MVSABSENT\" -->b\n");
+    strcpy(want, out);
+    p = strstr(want, "MVSABSENT");
+    CHECK(p != NULL && strstr(want, "Oops") != NULL,
+          "echo: an unknown name is reported");
+    if (p) memcpy(p, "MVSSECRET", 9);
+    serve(httpc, "a<!--#echo var=\"MVSSECRET\" -->b\n");
+    CHECK(strstr(out, "hunter2") == NULL,
+          "echo does not show a server environment value");
+    CHECK(is(want),
+          "echo: a server environment name is like an unknown name");
 
     /* a line of any length is one line */
     memset(page, 'a', 600);
@@ -230,6 +251,46 @@ int main(void)
         if (!is(want)) n++;
     }
     CHECK_EQ(n, 0, "a directive that ends a long line is found");
+
+    /* more than one buffer from one directive: ssi_buffer() has to send
+       in between and go on at the new end of the buffer */
+    {
+        static const char *const name[] = {
+            "HTTP_X_A", "HTTP_X_B", "HTTP_X_C",
+            "HTTP_X_D", "HTTP_X_E", "HTTP_X_F"
+        };
+        char    value[901];
+        char    row[960];
+        char    *at;
+        int     base;
+        int     rows = 0;
+        int     i;
+
+        serve(httpc, "<!--#printenv -->\n");
+        base = outlen;
+
+        for (i = 0; i < 6; i++) {
+            memset(value, 'a' + i, 900);
+            value[900] = 0;
+            setvar(httpc, name[i], value);
+        }
+        serve(httpc, "<!--#printenv -->\n");
+
+        bad = 0;
+        at = out;
+        for (i = 0; i < 6; i++) {
+            memset(value, 'a' + i, 900);
+            value[900] = 0;
+            rows += snprintf(row, sizeof(row),
+                             " <tr><td>%s</td><td>%s</td></tr>\n",
+                             name[i], value);
+            if (at) at = strstr(at, row);
+            if (!at) bad++;
+        }
+        CHECK(outlen > CBUFSIZE, "the output is larger than the buffer");
+        CHECK_EQ(bad, 0, "every row is there, whole and in order");
+        CHECK_EQ(outlen, base + rows, "nothing is lost or written twice");
+    }
 
     free(httpc);
     return mbt_test_summary("TSTSSIF");

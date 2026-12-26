@@ -27,9 +27,12 @@ Every request passes the same stages, in this order.
   This stage rejects an unknown method and a body that is too large.
 + It resolves the credential of the request and looks for the route that
   matches the path.
++ It checks that the path is in plain form (@ref-http-path). A path that is not
+  gets a 400.
 + The requests for #cmd("/login") and #cmd("/logout") are answered by the server
-  before the authentication check. A GET or HEAD for a path that starts with
-  #cmd("/login.") or #cmd("/favicon.") skips the check, too.
+  before the authentication check. A GET or HEAD for #cmd("/login.")#var("ext")
+  or #cmd("/favicon.")#var("ext") directly under #cmd("/") skips the check, too,
+  unless a route with a program matches the path.
 + The authentication check of the route gives a 401 or a 403, or lets the
   request go on.
 + If the route names a program, the server runs that module. If there is no
@@ -178,6 +181,8 @@ server builds the names this way.
   by the cookie name. The header is split at the semicolons and the blanks.
 - A query parameter becomes #cmd("QUERY_") followed by the name.
 - A field of a form body becomes #cmd("POST_") followed by the name.
+- A query parameter or a form field named #cmd("STRING"), in any case, gets no
+  variable of its own (@ref-api-env).
 
 The server also sets #cmd("SERVER_ADDR"), #cmd("SERVER_PORT"),
 #cmd("SERVER_PROTOCOL") and #cmd("SERVER_SOFTWARE"). The protocol is always
@@ -221,14 +226,24 @@ The server reads a body only for a POST. It handles the body this way.
   #cmd("Content-Length") bytes. If this read fails, the server closes the
   connection without a response.
 
-The server translates the body from ASCII to EBCDIC. If the content type is
-#cmd("application/x-www-form-urlencoded"), it sets #cmd("POST_STRING") to the
-body, and it sets one #cmd("POST_") variable for each field. The values are
-decoded as described in @ref-http-url. For any other content type, it sets
-only #cmd("POST_STRING"). The comparison covers the whole value, in any case.
-A value with a parameter, such as
-#cmd("application/x-www-form-urlencoded; charset=UTF-8"), is therefore "any
-other content type": the server sets #cmd("POST_STRING") and splits no fields.
+#idx("Content-Type", "form body")#idx("charset")
+The server translates the body from ASCII to EBCDIC. If the media type in
+#cmd("Content-Type") is #cmd("application/x-www-form-urlencoded"), it sets
+#cmd("POST_STRING") to the body, and it sets one #cmd("POST_") variable for
+each field. The values are decoded as described in @ref-http-url. For any other
+media type, it sets only #cmd("POST_STRING").
+
+The media type is compared in any case. Parameters may follow it after a
+semicolon, as in #cmd("application/x-www-form-urlencoded; charset=UTF-8").
+Blanks and tabs may stand in front of the semicolon. The server does not
+evaluate the parameters: a #cmd("charset") does not change how it translates
+the body. A longer media type that only starts with the same characters, such
+as #cmd("application/x-www-form-urlencodedx"), is not a form.
+
+#note[Before HTTPD 4.6.0 the whole value of the header was compared. A form
+with a parameter gave #cmd("POST_STRING") and no fields, and so a login at
+#cmd("/login") with such a header failed.]
+
 If the request has a body but no #cmd("Content-Type") header, the server does
 not read the body and sets nothing.
 
@@ -314,7 +329,8 @@ one line of #cmd("text/plain").
       #cmd("Location") header and a #cmd("Set-Cookie") header for the cookie
       #cmd("Sec-Token").],
     [400], [Bad Request], [A malformed request (@ref-http-lines,
-      @ref-http-params).],
+      @ref-http-params), or a path that is not in plain form
+      (@ref-http-path).],
     [401], [Unauthorized], [The route needs a credential, and the request has
       none or a wrong one. The body is #cmd("401 Unauthorized").],
     [403], [Forbidden], [The user is known, but the resource check of the route
@@ -384,8 +400,7 @@ phrases of these 26 codes only.
   )
 ]
 
-For any other code, the server writes message HTTPD909E, #cmd("UNSUPPORTED HTTP
-STATUS") followed by the code and #cmd("REQUESTED, SENT 500"), and it sends a
+For any other code, the server writes message HTTPD909E, #cmd("UNSUPPORTED HTTP STATUS") followed by the code and #cmd("REQUESTED, SENT 500"), and it sends a
 500 instead.
 
 == Response Headers <ref-http-hdr>
@@ -577,16 +592,35 @@ headers of the GET (@ref-http-methods). POST, PUT and DELETE get a 501.
 #idx("path traversal")
 #idx("index.html")
 #idx("default.html")
-The server joins the document root and the decoded path. It applies these
-rules.
+#idx("plain form", "path")
+The server takes a decoded path only in plain form. A path in plain form
 
-- A path with two dots in a row, anywhere in it, is refused with a 404.
-- The server cuts the path to 255 characters, and the joined name to 255
-  characters. It does not tell the client.
-- An empty path gets a 404.
-- If the path ends in a slash, the server tries #cmd("index.html") and then
-  #cmd("default.html") in that directory. If neither exists, or the name does not
-  fit into the buffer of 300 bytes, the answer is a 404.
+- begins with #cmd("/"),
+- holds no #cmd("//"), and
+- has no component #cmd(".") or #cmd("..").
+
+One slash at the end is plain. The check is on the decoded path, so an escape
+such as #cmd("%2e") or #cmd("%2f") counts as the character. An empty path, as
+in the request target #cmd("?x"), is not plain. Any path that is not plain gets
+status 400 with #cmd("Cache-Control: no-store"),
+#cmd("Content-Type: text/plain") and the body #cmd("400 Bad Request"), and the server closes the
+connection. The check comes before the authentication check. From HTTPD 4.7.0 on
+it holds for every method and for every request: with a route that runs a
+program, with a #cmd("LOC") route and with no route. A module receives only a
+path in plain form.
+
+#screen(raw(read("../ex/ug-static/path-not-plain.txt")))
+
+The server joins the document root and the path. It applies these rules.
+
+- A path with two dots in a row, anywhere in a name, is refused with a 404.
+- The document root and the path together can be at most 251 characters. A
+  longer name gets a 404. This is the limit of the UFS library that HTTPD is
+  built with.
+- If the path ends in a slash, it names a directory. The server tries
+  #cmd("index.html") and then #cmd("default.html") in it (@ref-http-index), and
+  never the name without the slash. So the path of a file with a slash behind
+  it gets a 404. The limit of 251 characters holds for each of the two names.
 - If the path names a directory and does not end in a slash, the answer is a
   404.
 
@@ -595,6 +629,32 @@ rules.
 #screen(raw(read("../ex/ug-static/dir-noslash.txt")))
 
 #screen(raw(read("../ex/ug-static/dir-noindex.txt")))
+
+==== Index files and routes <ref-http-index>
+
+#idx("index file", "route")
+The authentication check of a directory request is the check of the route of the
+directory URL. The index file has a path of its own. Before the server sends it,
+it looks for the route of that path.
+
+#tab(caption: [When a directory URL delivers an index file])[
+  #table(columns: (3.1in, 1fr),
+    [Route of the path of the index file], [The server],
+    [No route.], [sends the file.],
+    [A route with a program.], [passes over the file. It does not run the
+      program.],
+    [A route without a program and without a login.], [sends the file.],
+    [A route without a program and with a login, and it is the route line of
+      the directory URL.], [sends the file.],
+    [A route without a program and with a login, and it is another route line,
+      also one with the same options.], [passes over the file.],
+  )
+]
+
+A route has a login if its mode is not #cmd("NONE") (@ref-route-auth). The
+rule applies to #cmd("index.html") and then to #cmd("default.html"). If the
+server can send neither file, the answer is 404, also to a user who is logged
+in and may use both routes.
 
 === MIME types <ref-http-mime>
 
@@ -712,8 +772,7 @@ of the closing marker. A line can hold several directives.
   #table(columns: (2.6in, 1fr),
     [Directive], [Effect],
     [#cmd("<!--#echo var=\"X\" -->")], [Inserts the value of the request
-      variable X. If there is none, the server looks for an environment variable
-      of its own, of that name (see below). If there is neither, it inserts the
+      variable X. If the request has no variable of that name, it inserts the
       comment #cmd("<!-- Oops: we didn't find var=\"X\" -->").],
     [#cmd("<!--#include virtual=\"path\" -->")], [Inserts the file. The form
       with #cmd("file=") is the same.],
@@ -724,20 +783,14 @@ of the closing marker. A line can hold several directives.
 ]
 
 #idx("server-side includes", "server environment")
-The name in an #cmd("echo") directive is looked up in two places, in this order.
-First the server looks at the request variables (@ref-api-env). If the request
-has no variable of that name, the server looks at its own environment, the one
-that the server task runs with, and inserts the variable of that name from it.
-So a page can print a single variable of the server environment by name. The
-name comes from the page, never from the request: a client cannot choose it and
-cannot make the server read any other variable. The directive can therefore be
-used only by someone who can put a page into the document root. A client cannot
-do it. The directive #cmd("printenv") never reads the server environment.
+The directives #cmd("echo") and #cmd("printenv") read the request variables only
+(@ref-api-env). Neither reads the environment of the server task.
 
-#note[The server drops the second look in HTTPD 4.6.0 (httpd#421). From that
-version #cmd("echo") reads the request variables only, and a variable that is
-not among them gives the #cmd("Oops") comment. A page that prints a variable of
-the server environment must not rely on this.]
+#note[Before HTTPD 4.6.0, #cmd("echo") also read the environment of the server:
+for a name that the request did not have, it inserted the server variable of
+that name. From HTTPD 4.6.0 such a place in a page gets the #cmd("Oops")
+comment. Check your pages for #cmd("echo") directives that name a variable of
+the server environment.]
 
 #idx("server-side includes", "escaping")
 The server writes every value that #cmd("echo") inserts, and every name and
@@ -757,10 +810,10 @@ is. The server writes a comment in its place:
 
 Includes can be nested up to 10 levels. Below that level the server writes
 #cmd("<!-- Oops: Maximum Server Side Include levels exceeded -->") in place of
-the include. An include of a file that does not exist gets
+the include. An include of a file that does not exist, or of a file whose name
+is too long (@ref-http-path), gets
 #cmd("<!-- Oops: we didn't find \"path\" -->"), and an include of a file with a
-binary MIME type gets a comment that starts with #cmd("<!-- Oops: we can't
-include a binary file"). The comment that the server writes in place of a
+binary MIME type gets a comment that starts with #cmd("<!-- Oops: we can't include a binary file"). The comment that the server writes in place of a
 directive is limited to 4095 characters. A value that #cmd("echo") or
 #cmd("printenv") writes is not cut at that limit. A read error in an included
 file ends the response as it does in the page itself (@ref-http-stall). The
@@ -871,7 +924,8 @@ The texts of the messages are in @apx-messages.
     [Name and value of an environment variable], [8192 bytes together],
     [Output of one call of the printf function of the server], [5119
       characters. The server cuts the rest.],
-    [Path of a static file], [255 characters, and 255 for the joined name],
+    [Name of a static file], [251 characters for the document root and the path
+      together (@ref-http-path)],
     [Nesting of server-side includes], [10 levels],
     [Routes], [See @ref-route.],
     [Statistics counters], [The counters for requests, errors, bytes sent and

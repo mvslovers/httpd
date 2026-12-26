@@ -1,0 +1,2 @@
+LOC=/private/                  AUTH=BASIC
+LOC=/private/*                 AUTH=BASIC
