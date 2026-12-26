@@ -335,6 +335,43 @@ and the body #cmd("403 Forbidden"). Otherwise HTTPD goes on with the request.
   )
 ]
 
+=== What RES= Covers <ref-route-res-scope>
+
+#idx("RES=", "module route")#idx("data set", "protecting")#idx("UFS file", "protecting")
+#cmd("RES=") belongs to the route. HTTPD checks the path of the request against
+the pattern, not the object that is opened for it.
+
+#tab(caption: [What RES= guards on each kind of route])[
+  #table(columns: (0.6in, 1fr),
+    [Route], [What #cmd("RES=") guards],
+    [#cmd("MOD")], [The service of the module below the pattern, as a whole. It
+      does not protect a single data set or a single file, also when the pattern
+      names one.],
+    [#cmd("LOC")], [What HTTPD itself serves below the pattern. It does not reach
+      another service that opens the same file.],
+  )
+]
+
+A single object is protected where it is opened.
+
+#tab(caption: [What protects a single data set or file])[
+  #table(columns: (1.6in, 1fr),
+    [Object], [Protection],
+    [Data set], [A profile in the class #cmd("DATASET"). The data set services of
+      mvsMF 1.4.0 and later check it themselves before they read or change a data
+      set or a member. They do not check the list of data set names.],
+    [UFS file, HTTPD 4.7.0 and later (UFSD 2.0)], [Owner, group and mode of the
+      file. UFSD checks them for the user of the request, for the static files and
+      for a module that opens files through the session of the server. The file
+      services of mvsMF need a level of mvsMF that is built for UFSD 2.0.],
+    [UFS file, HTTPD 4.6 (UFSD 1.5.x)], [None for reading. UFSD 1.5.x
+      does not check who reads a file, and #cmd("RES=") does not replace that
+      check.],
+  )
+]
+
+"What a RES= Route Protects" in the _HTTPD User's Guide_ shows how to decide.
+
 == Limits <ref-route-limits>
 
 #idx("limits", "routes")
