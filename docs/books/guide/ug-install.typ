@@ -911,8 +911,8 @@ The program statement is
 //            PARM='STCUSER=&STCUSER STCGROUP=&STCGRP'
 ```)
 
-The #cmd("REGION=8M") is the stock value. A server that is to run many REXX or
-Lua requests at the same time needs more, and #cmd("MAXTASK") must not be
+The #cmd("REGION=8M") is the stock value. A server that is to run many module
+requests at the same time may need more, and #cmd("MAXTASK") must not be
 raised without it: "The Started Task and the Package" in the _HTTPD Reference_
 gives the sizes, and "Troubleshooting" the symptom.
 
