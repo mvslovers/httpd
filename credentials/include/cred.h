@@ -149,9 +149,17 @@ extern int cred_add(CRED *cred)																asm("CREDADD");
 extern CRED *
 cred_find_by_id(CREDID *id)																	asm("CREDFBID");
 
-/* cred_find_by_token() - find credential in credential array by CREDTOK */
+/* cred_find_by_token() - find credential in credential array by CREDTOK.  A
+   plain lookup: it decides nothing and leaves cred->last alone. */
 extern CRED *
 cred_find_by_token(CREDTOK *token)															asm("CREDFBTK");
+
+/* cred_accept_token() - the credential a request's token stands for, or NULL.
+ * Refused: a token issued to another address than addr (#517), an entry older
+ * than maxage_secs (0 for no limit, #118) and one marked CRED_FLAG_STALE (#367,
+ * #373).  Only an accepted token refreshes cred->last (#521). */
+extern CRED *
+cred_accept_token(CREDTOK *token, unsigned addr, unsigned maxage_secs)						asm("CREDACPT");
 
 /* cred_find_by_acee() - find credential in credential array by ACEE */
 extern CRED *cred_find_by_acee(ACEE *acee)													asm("CREDFBAC");
@@ -243,8 +251,8 @@ cred_session(CRED ***array, CREDKEY *key, CRED *from, int *why)								asm("CRED
  * cred_login() or cred_reap() frees it (#367).  The request that met the
  * refusal, and any request that resolved the entry before it, still holds it by
  * a plain pointer, possibly with the task ACEE set from it, so it cannot go at
- * once.  It is counted from the mark, not from cred->last: a lookup refreshes
- * that.  Within the grace period cred_login() does not serve the entry -- it
+ * once.  It is counted from the mark, not from cred->last: a lookup may
+ * refresh that.  Within the grace period cred_login() does not serve the entry -- it
  * asks RACF again.  A request that is still running when the period ends can
  * lose its CRED, the same kind of bound as SESSION_MAXAGE >> longest request
  * (HTTPD032E); 10 minutes is far above any request the server is built for. */

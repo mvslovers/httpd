@@ -33,7 +33,7 @@ CRED *cred_find_by_id(CREDID *id)
 		}
 	}
 
-	/* Refresh the last-used stamp, exactly as cred_find_by_token() does (M2).
+	/* Refresh the last-used stamp, as cred_accept_token() does (M2).
 	   Since #188 this is a PER-REQUEST lookup: cred_login() resolves the Basic
 	   source through here on every request, so without the refresh an actively
 	   used session would be reaped SESSION_TIMEOUT after its CREATION rather
