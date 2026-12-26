@@ -731,7 +731,7 @@ of your system.
 *New in 4.7.0.* The sample members differ from those of 4.6.0 in their comments
 only. Nothing in your member or in your procedure has to change for the start.
 The behaviour of the server changes in these points, and your content, your
-routes and your clients can be concerned:
+routes, your clients and your own modules can be concerned:
 
 - *Who reads a file.* HTTPD 4.7.0 reads each file as the user of the login that
   the request carries, and as _nobody_ without a login. UFSD 2.0 checks the
@@ -746,6 +746,10 @@ routes and your clients can be concerned:
   #cmd("/login.")#var("ext") need no login only on a #cmd("LOC") route. On a
   #cmd("MOD") route that matches them, they need the login of that route
   (@ug-security-exempt).
+- *The file system session of a module.* The session that
+  #cmd("http_get_ufs") returns lasts for one request. A module of your own is
+  concerned if it expects the session, a file opened on it or its working
+  directory to last into a later request ("Files" in the _HTTPD Reference_).
 
 *From earlier releases.* If your member comes from a release before 4.6.0, look
 for these points as well. The first two matter for the safety of the system.

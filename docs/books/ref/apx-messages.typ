@@ -439,8 +439,8 @@ rest of this range reports the start of the listener.
       #cmd("503 file system not available: UFSD not reachable or a different level"). A module gets NULL in place of the session. The server writes the message at most once in 60 seconds. It
       keeps the time of the last message in the field #cmd("ufsgone_last") of
       its block (target #cmd("HTTPD") of HTTPDSRV), and the message carries no count. The
-      server goes on and asks for a session again with the next request on the
-      connection.],
+      server goes on and asks for a session again with the next request that
+      needs the file system, on an open connection as on a new one.],
       o: [Start UFSD, or install the UFSD 2.0 that goes with this HTTPD. See
       'UFSD Is Optional' in the _HTTPD User's Guide_.]),
     ..r("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM",

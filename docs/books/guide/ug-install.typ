@@ -246,8 +246,8 @@ The request gets the status #cmd("503 Service Unavailable") and the body
 #cmd("503 file system not available: UFSD not reachable or a different level"),
 not a 404. HTTPD writes the warning at most once in 60 seconds, however many
 requests come. It asks for a session again with each request, so the files are
-served again as soon as UFSD runs, without a restart of HTTPD. A connection
-that was open while UFSD stopped is the exception (@ug-static-noufsd).
+served again as soon as UFSD runs, without a restart of HTTPD. That holds also
+for a connection that stayed open while UFSD was stopped (@ug-static-noufsd).
 
 Beware of one thing: #cmd("HTTPD001I") says #cmd("READY - SERVING /www") also
 when UFSD is not there. The message names the document root and does not say

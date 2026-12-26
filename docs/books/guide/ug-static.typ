@@ -450,9 +450,9 @@ A login is bound to the address of the client that it was made from
 on a path that asks for none. Such a request reads the file as nobody, unless it
 carries another login that HTTPD accepts.
 
-One session serves all requests of a connection. HTTPD sets the user for each
-request, before it reads the first file of the request, and sets it back to
-nobody when the request is done. On a connection that stays open
+Each request that reads a file has a session of its own with UFSD. HTTPD sets
+the user of the session before it reads the first file of the request, and
+gives the session back when the request is done. On a connection that stays open
 (@ug-first-keepalive), a request therefore reads as its own user, and a user
 who logged in for one request does not pass the login to the next one on the
 same connection.
@@ -510,8 +510,9 @@ not check that UFSD runs. The message
 #cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM") says that HTTPD could not
 get the storage for that block. It does not say that UFSD is down.
 
-HTTPD asks UFSD for a session when it first opens a file on a connection, and
-keeps that session until the connection closes. If UFSD gives no session, HTTPD
+HTTPD asks UFSD for a session when a request first needs the file system, and
+gives the session back when the request is done. Nothing is kept for the next
+request, also on a connection that stays open. If UFSD gives no session, HTTPD
 has not looked for the file at all. It writes
 #cmd("HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE"),
 at most once in 60 seconds, and answers with the status
@@ -519,14 +520,12 @@ at most once in 60 seconds, and answers with the status
 #cmd("503 file system not available: UFSD not reachable or a different level").
 The usual cause is that UFSD does not run, or that it is of the other line:
 HTTPD 4.7.0 needs UFSD 2.0 (@ug-install-ufsd). The answer does not say which it
-is. The next
-request asks for a session again, so the files are served again as soon as
-UFSD runs.
+is.
 
-#note[*A defect* (httpd\#514): a connection that already holds a session when
-UFSD is stopped or restarted answers its next file request with a 404, not with
-a 503 or with the file, and HTTPD writes no #cmd("HTTPD043W") for that request.
-Send the request again on a new connection.]
+The same holds after UFSD is stopped or restarted while HTTPD runs. As long as
+UFSD is away, every request for a file gets the 503, on an open connection and
+on a new one. The next request after UFSD runs again is served. The client does
+not have to connect again, and HTTPD needs no restart.
 
 With a session, the answer is the 404 of @ug-first-404 in each of these cases:
 
