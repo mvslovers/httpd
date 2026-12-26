@@ -371,7 +371,9 @@ A single object is protected where it is opened.
     [Object], [Protection],
     [Data set], [A profile in the class #cmd("DATASET"). The data set services of
       mvsMF 1.4.0 and later check it themselves before they read or change a data
-      set or a member. They do not check the list of data set names.],
+      set or a member. They do not check the list of data set names. mvsMF does not
+      check a create itself: the system creates the data set under the user of the
+      request, and RAKF can refuse it there.],
     [UFS file, HTTPD 4.7.0 and later (UFSD 2.0)], [Owner, group and mode of the
       file. UFSD checks them for the user of the request, for the static files and
       for a module that opens files through the session of the server. The file

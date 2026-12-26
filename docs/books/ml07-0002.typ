@@ -11,17 +11,17 @@
   edition: [
     #text(font: head-font, weight: "bold", size: 11pt)[First Edition (October 2026)]
 
-    This edition applies to Version 4 Release 6 of HTTPD, the HTTP server for
-    MVS 3.8j (httpd 4.6.0), and to all subsequent releases and modifications
+    This edition applies to Version 4 Release 7 of HTTPD, the HTTP server for
+    MVS 3.8j (httpd 4.7.0), and to all subsequent releases and modifications
     until otherwise indicated in new editions.
 
     The console sessions in it that show the version of the server were
-    captured on an MVS/CE system, a throwaway container, from a test package of
-    4.6.0 built before the release was published. The build stamp in them is
-    not the one of the published package, which was not captured for this
-    edition. The other console and client sessions may come from earlier builds
-    of 4.5.0 and 4.5.1, which show the version #raw("4.5.0-DEV") or
-    #raw("4.5.1-DEV").
+    captured on TK5 systems, throwaway containers, from a test package of 4.7.0
+    built before the release was published. The build stamp in them is not the
+    one of the published package, which was not captured for this edition. The
+    other console and client sessions may come from builds of 4.5.0, 4.5.1 and
+    4.6.0 and of the 4.7.0 development source, and may show a version such as
+    #raw("4.5.0-DEV") or #raw("4.5.1-DEV").
 
     Comments on this book may be addressed to the issue tracker of the
     mvslovers/httpd repository on GitHub.

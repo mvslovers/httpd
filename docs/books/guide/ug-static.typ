@@ -519,7 +519,7 @@ Send the request again on a new connection.]
 
 With a session, the answer is the 404 of @ug-first-404 in each of these cases:
 
-- UFSD gets the session but does not set its identity
+- UFSD gives the session but does not set its identity
   (@ug-static-identity). HTTPD writes #cmd("HTTPD046E") once. The return code
   in it is 84 when HTTPD is not authorized to set an identity, and -1 when the
   call to UFSD cannot be made.

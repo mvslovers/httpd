@@ -796,16 +796,17 @@ install job does. The _HTTPD User's Guide_ explains how to install it, in
 === The FMID <ref-stc-fmid>
 
 The FMID of a release is #cmd("THTP") and three digits: the major version, the
-minor version and the patch version. HTTPD 4.5.0 is #cmd("THTP450"), and
-HTTPD 4.6.0 is #cmd("THTP460"). A release spends its FMID once, and the FMID is
+minor version and the patch version. HTTPD 4.6.0 is #cmd("THTP460"), and
+HTTPD 4.7.0 is #cmd("THTP470"). A release spends its FMID once, and the FMID is
 never used again. No component of the version may exceed 9, because a FMID has
 7 characters and no room for a second digit. A patch is a new function level and
 not a PTF on the old one. The package build makes no PTF.
 
 The build derives the FMID and the predecessor from the version in the project
 file. Version 4.5.0 gives #cmd("THTP450") and deletes #cmd("THTP440"). A patch
-release needs an explicit FMID. A release that has to delete something else than
-the derived predecessor names it in the project file: 4.6.0 deletes
+release needs an explicit FMID. Version 4.7.0 gives #cmd("THTP470") and deletes
+#cmd("THTP460"). A release that has to delete something else than
+the derived predecessor names it in the project file: 4.6.0 deleted
 #cmd("THTP451") and #cmd("THTP450"), because the derived value would name
 #cmd("THTP450") only.
 

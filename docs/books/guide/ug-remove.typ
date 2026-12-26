@@ -35,16 +35,17 @@ measured on release 4.4.0 (the FMID #cmd("THTP440")) on a TK5 system. The FMID
 of a release is #cmd("THTP") and the three digits of its version. HTTPD 4.5.0 is
 #cmd("THTP450"), and it deletes #cmd("THTP440"). HTTPD 4.5.1 is
 #cmd("THTP451"), and it deletes #cmd("THTP450"). HTTPD 4.6.0 is
-#cmd("THTP460"), and it deletes #cmd("THTP451") and #cmd("THTP450")\; the rule
+#cmd("THTP460"), and it deletes #cmd("THTP451") and #cmd("THTP450"). HTTPD 4.7.0
+is #cmd("THTP470"), and it deletes #cmd("THTP460")\; the rule
 is in the _HTTPD Reference_, in "The Started Task and the Package", section
 "The FMID". The job in this chapter is the 4.4.0 job. @ug-remove-45 tells what
-changes for 4.5.0, @ug-remove-451 what changes for 4.5.1 and @ug-remove-46 what
-changes for 4.6.0, each with what that form of the job did when it was run. If
+changes for 4.5.0, @ug-remove-451 what changes for 4.5.1, @ug-remove-46 what
+changes for 4.6.0 and @ug-remove-47 what changes for 4.7.0, each with what that form of the job did when it was run. If
 you installed a development build of HTTPD, read @ug-remove-dev too.
 
-The sessions of @ug-remove-restore were measured on 2026-12-25 on throwaway TK5
-containers with a test package of 4.6.0 that mbt 3.2.0 built on a workstation
-(FMID #cmd("THTP460") deleting #cmd("THTP451") and #cmd("THTP450")). It is not
+The sessions of @ug-remove-restore were measured on 2026-12-26 on throwaway TK5
+containers with a test package of 4.7.0 that mbt 3.2.0 built on a workstation
+(FMID #cmd("THTP470") deleting #cmd("THTP460")). It is not
 the package that the CI builds for the release, because that one did not exist
 yet.]
 
@@ -82,11 +83,14 @@ took 4.5.0 as its first install holds #cmd("THTP440") as a mark as well, with
 #cmd("DELBY = THTP450") in the CDS and in the ACDS. The same holds for
 #cmd("THTP450") on a system that took 4.5.1 as its first install, with
 #cmd("DELBY = THTP451"), and for #cmd("THTP451") and #cmd("THTP450") on a system
-that took 4.6.0 as its first install, with #cmd("DELBY = THTP460"). The job in
+that took 4.6.0 as its first install, with #cmd("DELBY = THTP460"), and for
+#cmd("THTP460") on a system that took 4.7.0 as its first install, with
+#cmd("DELBY = THTP470"). The job in
 this chapter therefore names every FMID that HTTPD has ever spent, from
 #cmd("THTP400") to #cmd("THTP440") (to #cmd("THTP450") in the form of
 @ug-remove-45, to #cmd("THTP451") in the form of @ug-remove-451, to
-#cmd("THTP460") in the form of @ug-remove-46). You need not know which releases
+#cmd("THTP460") in the form of @ug-remove-46, to #cmd("THTP470") in the form of
+@ug-remove-47). You need not know which releases
 your system has seen.
 
 == Step 1: Stop the Server <ug-remove-stop>
@@ -345,7 +349,7 @@ statements ended with #cmd("HMA2550"), and there was no #cmd("HMA2293"). The
 the CDS and in the ACDS. After the scratch of the two libraries, the install of
 a package build of 4.5.0 (@ug-install) ran without an error.
 
-The next two sections are for HTTPD 4.5.1 and 4.6.0.
+The next three sections are for HTTPD 4.5.1, 4.6.0 and 4.7.0.
 
 == What Changes for HTTPD 4.5.1 <ug-remove-451>
 
@@ -403,7 +407,8 @@ mark again.
 #cmd("MOD") block names, and whether the #cmd("DEL MOD") and
 #cmd("DEL SYSMOD") statements remove them cleanly is not known.
 
-The next section is for HTTPD 4.6.0. The sections after it are about
+The next two sections are for HTTPD 4.6.0 and 4.7.0. The sections after them
+are about
 #cmd("RESTORE") and #cmd("REJECT"), and about the case where a system holds an
 FMID that the job does not name, because a development build put it there.
 
@@ -425,8 +430,7 @@ these changes in both zones.
   #cmd("THTP451") statement of its zone.
 
 The job has 61 #cmd("DEL") statements then, 33 against the CDS and 28 against
-the ACDS, and the #cmd("LIST") step has sixteen statements. The README of the
-installation package prints the job in full.
+the ACDS, and the #cmd("LIST") step has sixteen statements.
 
 *What was measured.* The 4.6.0 form of the job was run on two TK5 systems with
 SMP 4 (#cmd("HMASMP LVL 04.48")). On both, the #cmd("UCLIN") step ended with
@@ -452,12 +456,53 @@ The 4.6.0 form was not run on a system whose modules belong to 4.5.1 or 4.5.0.
 The blocks for #cmd("THTP451") and #cmd("THTP450") are those of the 4.5.1
 form.
 
+== What Changes for HTTPD 4.7.0 <ug-remove-47>
+
+#idx("THTP470")
+HTTPD 4.7.0 has the FMID #cmd("THTP470") and deletes #cmd("THTP460"). The job of
+@ug-remove-46 is the 4.6.0 job. For 4.7.0, make these changes in both zones.
+
+- Add one block for #cmd("THTP470") to each zone, with the four lines of the
+  block for #cmd("THTP460"), and put it ahead of the block
+  #cmd("DEL SYSMOD(THTP460) .").
+- Add five #cmd("DEL SYSMOD(THTP470) MOD(...)") blocks, ahead of the five blocks
+  that name #cmd("THTP460"), and keep those and the ten that name
+  #cmd("THTP451") and #cmd("THTP450").
+- Add #cmd("LIST CDS SYSMOD(THTP470) .") and
+  #cmd("LIST ACDS SYSMOD(THTP470) .") to the #cmd("LIST") step, each ahead of the
+  #cmd("THTP460") statement of its zone.
+
+The job has 73 #cmd("DEL") statements then, 39 against the CDS and 34 against
+the ACDS, and the #cmd("LIST") step has eighteen statements. The README of the
+installation package prints the job in full.
+
+*What was measured.* The 4.7.0 form of the job was run on two TK5 systems with
+SMP 4 (#cmd("HMASMP LVL 04.48")). On both, the #cmd("UCLIN") step ended with
+return code 8 and the #cmd("LIST") step with return code 4, there was no
+#cmd("HMA2293"), all 18 #cmd("LIST") statements answered "not found", and so did
+all 15 statements for the modules and load modules.
+
+- A system that took 4.7.0 as its first install, accepted: 29 statements ended
+  with #cmd("HMA2550"), 34 with #cmd("HMA2532") and 10 with #cmd("HMA3572"). The
+  34 name what the system never held: the ids from #cmd("THTP400") to
+  #cmd("THTP451"), and the #cmd("DEL SYSMOD ... MOD") blocks of #cmd("THTP451")
+  and #cmd("THTP450"), in both zones. The 10 are the
+  #cmd("DEL SYSMOD(THTP460) MOD(...)") blocks of the mark.
+- A system that had taken 4.6.0 as its first install and was then upgraded to
+  4.7.0, accepted: 33 statements ended with #cmd("HMA2550"), 10 with
+  #cmd("HMA2532") (#cmd("THTP400") to #cmd("THTP440") in each zone) and 30 with
+  #cmd("HMA3572") (the #cmd("DEL SYSMOD ... MOD") blocks of the marks
+  #cmd("THTP460"), #cmd("THTP451") and #cmd("THTP450"), in both zones).
+
+The 4.7.0 form was not run on a system whose modules belong to 4.6.0 or to an
+earlier release.
+
 == RESTORE and REJECT <ug-remove-restore>
 
 #idx("RESTORE")
 #idx("REJECT")
 Once the accept job has run, SMP refuses both commands. This was measured on
-a TK5 system after the accept job of the 4.6.0 package. The job names no
+a TK5 system after the accept job of the 4.7.0 package. The job names no
 #cmd("HTTPLOAD") statement, because the accept job scratched that library, and
 a statement that names it ends the job in a JCL error before SMP starts.
 
@@ -466,10 +511,10 @@ a statement that names it ends the job in a JCL error before SMP starts.
 //             CLASS=A,MSGCLASS=H,MSGLEVEL=(1,1),
 //             REGION=4096K
 //RESTORE EXEC SMPAPP
-//HMASMP.LINKLIB  DD  DISP=SHR,DSN=HTTPD.LINKLIB
+//HMASMP.HTPLINK  DD  DISP=SHR,DSN=HTTPD.LINKLIB
 //HMASMP.AHTTPLOD DD  DISP=SHR,DSN=HTTPD.AHTTPLOD
 //SMPCNTL  DD  *
- RESTORE S(THTP460) DIS(WRITE) .
+ RESTORE S(THTP470) DIS(WRITE) .
 /*
 ```)
 
@@ -515,7 +560,7 @@ cannot be taken out through SMP with the old one put back. The way out is the
 want.
 
 *Do not #cmd("REJECT") between the two jobs.* It is not refused. It ends with 4
-and #cmd("HMA4081 SYSMOD THTP460 NOT APPLIED OR NOT ACCEPTED"), and it deletes
+and #cmd("HMA4081 SYSMOD THTP470 NOT APPLIED OR NOT ACCEPTED"), and it deletes
 the SYSMOD from the SMP library of received SYSMODs while the target zone
 still holds it as applied:
 
@@ -529,7 +574,7 @@ the SYSMOD any more. #cmd("CLEANUP") does not run.
 
 A second #cmd("REJECT") answers with #cmd("HMA2462"), as in the capture above.
 The way out is the #cmd("UCLIN") job and a fresh install job. It was run on a
-first install with the 4.6.0 form of the job (@ug-remove-46): the
+first install with the 4.7.0 form of the job (@ug-remove-47): the
 #cmd("UCLIN") step ended with 8 and the #cmd("LIST") step with 4, and after the
 scratch of the libraries the allocation job, the install job and the accept job
 ran through.
@@ -551,10 +596,11 @@ accept job would have scratched.
 #idx("THTP450", "development build")
 A development build of the source tree is packaged under the FMID of the
 release that the tree is heading for. A build of 4.5.0-dev carries
-#cmd("THTP450"), a build of 4.5.1-dev #cmd("THTP451") and a build of 4.6.0-dev
-#cmd("THTP460"). The job of @ug-remove-46 names all three, so run the job that
-the README of the installation package prints. A development build under
-#cmd("THTP451") or #cmd("THTP460") is covered by the same blocks as the release
+#cmd("THTP450"), a build of 4.5.1-dev #cmd("THTP451"), a build of 4.6.0-dev
+#cmd("THTP460") and a build of 4.7.0-dev #cmd("THTP470"). The job of
+@ug-remove-47 names all four, so run the job that the README of the
+installation package prints. A development build under #cmd("THTP451"),
+#cmd("THTP460") or #cmd("THTP470") is covered by the same blocks as the release
 of that id, and that was not run.
 
 A development build of a later release carries a later id, which that job does
@@ -565,7 +611,7 @@ for you.
 was released. They used the job of @ug-remove-uclin on systems that held the
 development build #cmd("THTP450"). For a development build of a later release,
 read #cmd("THTP450") below as the id of that build and #cmd("THTP440") as
-#cmd("THTP460"). This reading was not measured.
+#cmd("THTP470"). This reading was not measured.
 
 *What the job does on such a system.* The sessions of this section were
 measured with SMP 4 (#cmd("HMASMP LVL 04.48")) on two systems. The TK5 system
@@ -618,13 +664,14 @@ page headers.
 
 #screen(raw(read("../ex/ug-remove/dev-list-mod.txt")))
 
-#cmd("FMID = THTP460") is the release 4.6.0, and #cmd("FMID = THTP451") or
-#cmd("THTP450") is an earlier release or a development build that carries its
-id. The job of @ug-remove-46 names all three. An id later than #cmd("THTP460")
-means that you are in the right section. #cmd("THTP400"), #cmd("THTP410"),
+#cmd("FMID = THTP470") is the release 4.7.0, and #cmd("FMID = THTP460"),
+#cmd("THTP451") or #cmd("THTP450") is an earlier release or a development build
+that carries its id. The job of @ug-remove-47 names all four. An id later than
+#cmd("THTP470") means that you are in the right section. #cmd("THTP400"),
+#cmd("THTP410"),
 #cmd("THTP420"), #cmd("THTP430") and #cmd("THTP440") are releases that the job
 removes, and this section is not yours either. Only #cmd("THTP450") has been
-measured as a development build, and an id later than #cmd("THTP460") was not
+measured as a development build, and an id later than #cmd("THTP470") was not
 run. A package that was built with a throwaway id of its own is the same case
 with another name, and that was not measured. Read your id wherever this
 section says #cmd("THTP450").
@@ -637,14 +684,14 @@ section says #cmd("THTP450").
   #cmd("RESETRC ."). Put it ahead of the block #cmd("DEL SYSMOD(THTP440) .").
   Each zone has one more block then. The job as printed for 4.4.0 grew from 35
   to 37 #cmd("DEL") statements, 21 against the CDS and 16 against the ACDS. For
-  a later release the job of @ug-remove-46 grows from 61 to 63, 34 against the
-  CDS and 29 against the ACDS.
+  a later release the job of @ug-remove-47 grows from 73 to 75, 40 against the
+  CDS and 35 against the ACDS.
 + In the five #cmd("DEL SYSMOD(THTP440) MOD(...)") blocks, name #cmd("THTP450")
   in place of #cmd("THTP440"). The modules of such a system belong to the newest
   id. The block #cmd("DEL SYSMOD(THTP440) .") stays.
 + Add #cmd("LIST CDS SYSMOD(THTP450) .") and #cmd("LIST ACDS SYSMOD(THTP450) .")
   to the #cmd("LIST") step, each ahead of the #cmd("THTP440") statement of its
-  zone. The step has twelve statements then, eighteen for a later release.
+  zone. The step has twelve statements then, twenty for a later release.
 
 *What the changed job does.* It was measured on the two systems above and in
 four further runs. Every statement that names #cmd("THTP450") ends with
@@ -677,7 +724,9 @@ a development build.
 systems, after the changed job and without the allocation job. Every step of
 the install job ended with condition code 0, #cmd("APPLY") included.
 #cmd("APPLY") reported ten #cmd("HMA2380") lines, one for each of the five
-modules in each of the two libraries. These are two of them.
+modules in each of the two libraries. These are two of them. They show the DD
+name #cmd("LINKLIB"), which releases up to 4.6.0 used. 4.7.0 reports
+#cmd("HTPLINK").
 
 #screen(raw(read("../ex/ug-remove/dev-copy-lines.txt")))
 

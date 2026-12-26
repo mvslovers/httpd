@@ -34,7 +34,7 @@ definition has an entry of its own.
     files. The default is #cmd("/www") (@ug-static).],
   [FMID], [The id of a function SYSMOD in _SMP_. HTTPD has one for each minor
     release. The id starts with #cmd("THTP") and ends with three digits, for
-    example #cmd("THTP440"). A new release deletes the id of the earlier one,
+    example #cmd("THTP470"). A new release deletes the id of the earlier one,
     and an id is used once (@ug-upgrade, @ug-remove).],
   [FORM], [The login mode #cmd("AUTH=FORM"). A request without a login gets
     a 302 to the login form (@ug-security).],
