@@ -28,11 +28,11 @@ Every request passes the same stages, in this order.
 + It resolves the credential of the request and looks for the route that
   matches the path.
 + It checks that the path is in plain form (@ref-http-path). A path that is not
-  gets a 400, except on a route with a program whose pattern begins with
-  #cmd("/").
+  gets a 400.
 + The requests for #cmd("/login") and #cmd("/logout") are answered by the server
   before the authentication check. A GET or HEAD for #cmd("/login.")#var("ext")
-  or #cmd("/favicon.")#var("ext") directly under #cmd("/") skips the check, too.
+  or #cmd("/favicon.")#var("ext") directly under #cmd("/") skips the check, too,
+  unless a route with a program matches the path.
 + The authentication check of the route gives a 401 or a 403, or lets the
   request go on.
 + If the route names a program, the server runs that module. If there is no
@@ -602,10 +602,10 @@ such as #cmd("%2e") or #cmd("%2f") counts as the character. An empty path, as
 in the request target #cmd("?x"), is not plain. Any path that is not plain gets
 status 400 with #cmd("Cache-Control: no-store"),
 #cmd("Content-Type: text/plain") and the body #cmd("400 Bad Request"), and the server closes the
-connection. The check comes before the authentication check. It holds for every
-method, for static files, for #cmd("LOC") routes and for extension routes. It
-does not hold for a route with a program whose pattern begins with #cmd("/"):
-that module gets the path as it came.
+connection. The check comes before the authentication check. From HTTPD 4.7.0 on
+it holds for every method and for every request: with a route that runs a
+program, with a #cmd("LOC") route and with no route. A module receives only a
+path in plain form.
 
 #screen(raw(read("../ex/ug-static/path-not-plain.txt")))
 

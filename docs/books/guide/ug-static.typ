@@ -276,8 +276,8 @@ document root:
   the last one, that is #cmd(".") or #cmd(".."). One slash at the end is plain
   and means a directory (@ug-static-dirs). The check is on the decoded path, so
   #cmd("%2e%2e") and #cmd("%2f") do not get round it. Any other path gets the
-  status 400, and HTTPD closes the connection. A module on a pattern that
-  begins with a slash is the exception (@ug-routes).
+  status 400, and HTTPD closes the connection. From HTTPD 4.7.0 on this holds
+  for every route, also for one that runs a module (@ug-routes).
 - It refuses a path with two dots in a row, anywhere in a name, with a 404. A
   file name such as #cmd("a..b.txt") cannot be served.
 - It refuses a name that is too long. The document root and the decoded path

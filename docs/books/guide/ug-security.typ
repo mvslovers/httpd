@@ -624,24 +624,30 @@ and it does not change the answer of a profile that exists.
 == What Needs No Login <ug-security-exempt>
 
 #idx("exempt paths")#idx("public paths")
-Some requests pass without a login, whatever the route says.
+These requests pass without a login.
 
 - A path that no route claims. HTTPD serves it as a file.
 - A route with #cmd("AUTH=NONE"). That includes the two #cmd("MVSMF") routes
   for #cmd("/zosmf/info") and #cmd("/zosmf/services/authenticate") in the member of
   @ug-routes-mvsmf. mvsMF does its own authentication there.
-- The own files of the login page: a path #cmd("/login.")#var("ext") or
-  #cmd("/favicon.")#var("ext") directly under #cmd("/"), such as
-  #cmd("/login.css") or #cmd("/favicon.ico"), for the methods GET and HEAD. The
-  case counts. This lets the login page load. A file of such a name in a
-  directory, such as #cmd("/docs/login.css"), needs the login of its route. A
-  #cmd("MOD") route that claims one of these paths runs its module without a
-  login.
+- The own files of the login page on a #cmd("LOC") route: a path
+  #cmd("/login.")#var("ext") or #cmd("/favicon.")#var("ext") directly under
+  #cmd("/"), such as #cmd("/login.css") or #cmd("/favicon.ico"), for the methods
+  GET and HEAD. The case counts. This lets the login page load. A file of such a
+  name in a directory, such as #cmd("/docs/login.css"), needs the login of its
+  route.
 - The paths #cmd("/login") and #cmd("/logout"). HTTPD handles them itself,
   whatever the routes or the method.
 
 Everything else needs the login that its route asks for. The display modules
 are no exception. They have routes with #cmd("AUTH=") like any module.
+
+From HTTPD 4.7.0 on a #cmd("MOD") route that matches a login page file asks for
+its login for that file, too. A route such as #cmd("MOD=")#var("module")
+#cmd("/* AUTH=FORM") therefore covers #cmd("/favicon.ico"), the picture on the
+login page. To let the page load it, write a line
+#cmd("LOC=/favicon.ico AUTH=NONE") above that route. The file then comes from
+the document root.
 
 A route that stands above another one decides for the paths of both
 (@ug-routes-order). Check a protected path after each change of the routes

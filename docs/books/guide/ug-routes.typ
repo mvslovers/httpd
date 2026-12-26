@@ -112,8 +112,8 @@ Write the specific routes first and the general ones last.
 HTTPD matches the path of the request, without the query string. A pattern is
 of one of two kinds. A path that is not in plain form, such as a path with
 #cmd("//") or with a part #cmd("..") between two slashes, gets the status 400
-(@ug-static-path). The exception is a #cmd("MOD") route whose pattern begins
-with a slash: its module gets every path that the pattern matches.
+(@ug-static-path). From HTTPD 4.7.0 on this holds for every route, so no module
+receives such a path.
 
 #tab(caption: [The two kinds of pattern])[
   #table(columns: (1.2in, 1fr),
@@ -212,9 +212,10 @@ The paths #cmd("/login") and #cmd("/logout") belong to HTTPD. A request for one
 of them goes to the login code of HTTPD whatever the routes say. Do not write
 a route for them. A path #cmd("/login.")#var("ext") or
 #cmd("/favicon.")#var("ext") directly under #cmd("/") needs no login for the
-methods GET and HEAD, so that the login page can load its parts
-(@ug-security). A file of such a name in a directory below #cmd("/") is an
-ordinary file.
+methods GET and HEAD on a #cmd("LOC") route, so that the login page can load its
+parts. On a #cmd("MOD") route it needs the login of that route, from HTTPD 4.7.0
+on (@ug-security-exempt). A path that no route matches is public. A file of such
+a name in a directory below #cmd("/") is an ordinary file.
 
 == The Standard Module: mvsMF <ug-routes-mvsmf>
 
