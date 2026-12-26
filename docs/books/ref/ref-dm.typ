@@ -154,7 +154,7 @@ table that follows has one row for every field of the control block, in order of
 offset. The fields are these.
 
 #tab(caption: [The fields shown for target HTTPD])[
-  #table(columns: (1.5in, 1fr),
+  #table(columns: (1.75in, 1fr),
     [Field], [Contents],
     [#cmd("eye")], [The eye catcher of the block.],
     [#cmd("httpx")], [The address of the function vector (@ref-api-vector). A
