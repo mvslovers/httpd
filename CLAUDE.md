@@ -49,16 +49,15 @@ every merge, and if it ever disagrees with `gh issue list`, the tracker wins.
 "mvslovers/crypto370" = ">=1.0.1"
 
 [tools]
-ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "1.0.1" }
+ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "2.0.0" }
 
 [plugins]
-"mvslovers/mbt-ufs" = "^0.1"
 "mvslovers/mbt-stc" = "^0.1"
 ```
 
 That is the whole list: the two libraries the load modules link, the host tool
-that writes the webroot image, the plugin that drives it, and the plugin that
-restarts the server and compresses its development library. `libc370` is the
+that writes the webroot image, and the plugin that restarts the server and
+compresses its development library. `libc370` is the
 cc370 sysroot (`-lc`), not a declared dependency. crent370 was superseded by libc370; ufs370 by ufsd; the lua370 and
 mqtt370 entries went with the Lua engine and the MQTT telemetry. Resolved
 versions are pinned in `mbt.lock` (committed).
@@ -78,7 +77,7 @@ installed on the machine (`[toolchain] mbt = "3.2"` in `mbt.toml` pins the
 line; a newer installed mbt switches to it). The project file is `mbt.toml`;
 there is no submodule, no Makefile, no `project.toml` and no `VERSION` any more
 -- the version lives in `[project] version` alone. `mbt/` is the project's own
-Lua: `mbt/init.lua` builds the webroot image through the mbt-ufs plugin.
+Lua: `mbt/init.lua` builds the webroot image (disk format 2, with ufsd-utils).
 
 ### Build Commands
 
@@ -87,7 +86,7 @@ The whole build runs on the host with the cc370 toolchain, and only
 the ones used most here:
 
 ```bash
-mbt deps              # stage ufsd, crypto370, ufsd-utils and mbt-ufs (pinned in mbt.lock)
+mbt deps              # stage ufsd, crypto370, ufsd-utils and mbt-stc (pinned in mbt.lock)
 mbt build             # build the load modules
 mbt build --all       # load modules + the CGI library (build/httpd.a)
 mbt build --tests     # cross-compile the test modules

@@ -14,7 +14,7 @@ is to hold nothing worth going stale.
 *Last reconciled against the tracker: 2026-12-26, against `origin/main` 51b003d. 4.6.0 is
 released (tag `v4.6.0`; its FMID `THTP460` is spent), and `main` is 4.7.0-dev (#561; it is the
 change that carries this edit and has no row). Open in 4.7.0 and not ranked here yet: #504, #505,
-#507, #511, #514, #521, #523, #530, #535, #540, #553, #555, #557 and #558. Open in
+#507, #514, #521, #523, #530, #535, #540, #553, #555, #557 and #558. Open in
 4.8.0: #176, #271, #322, #323, #350, #392, #393, #413 and #524. #370 is closed.
 The ranked order is unchanged.
 The notes of the earlier reconciles, back to 2026-08-24, are in the history of this file
@@ -29,6 +29,7 @@ mvslovers/mbt#163.*
 
 | | Issue | Kind | Waiting on |
 |---|---|---|---|
+| — | #511 | install — `mbt run webroot` must write disk format 2 (UFSD 2.0 mounts nothing else) | the task in `mbt/init.lua` writes format 2, the `[tools]` pin names ufsd-utils 2.0.0 and the install guide says so (PR #513); 4.6.0 is released, so it can merge after review and QA; milestone 4.7.0 |
 | — | ~~#258~~ | ~~`type:research` — cleanup-only recovery WTOs flood the console~~ | **Done in this repo** — the three `abendrpt(ESTAE_CREATE, …)` calls pass `ABRPT_QUIET_TERM` (libc370 2.26.0, #712/#714); the pin moves to 2.26.0; milestone 4.5.0 |
 | — | ~~#319~~ | ~~install — make the `HASPCKPT`/`HASPACE1` DDs optional (libc370 2.24.0 `jesopen()`)~~ | **Done** — the sample PROC comments the DDs out, the guides say when to uncomment; measured without the DDs on mvsMF 1.4.0-dev and accepted (PR #387); milestone 4.5.0 |
 | — | #271 | `IEF722I INVALID PASSWORD` on mvsMF job submit until restart | parked, milestone 4.8.0: the network-outage path does not reproduce; a stale cached password reproduces the symptom (`test/live/submit-password.py`) but no password was changed at the reporting site, so it does not explain the incident. Waits on a new occurrence with console log and dump saved before the restart |
