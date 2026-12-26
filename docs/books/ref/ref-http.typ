@@ -181,6 +181,8 @@ server builds the names this way.
   by the cookie name. The header is split at the semicolons and the blanks.
 - A query parameter becomes #cmd("QUERY_") followed by the name.
 - A field of a form body becomes #cmd("POST_") followed by the name.
+- A query parameter or a form field named #cmd("STRING"), in any case, gets no
+  variable of its own (@ref-api-env).
 
 The server also sets #cmd("SERVER_ADDR"), #cmd("SERVER_PORT"),
 #cmd("SERVER_PROTOCOL") and #cmd("SERVER_SOFTWARE"). The protocol is always
