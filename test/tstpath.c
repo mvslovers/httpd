@@ -149,7 +149,9 @@ ufs_fopen(UFS *ufs, const char *path, const char *mode)
     (void)mode;
     fopen_calls++;
     n = find_file(path);
-    last_rc = n < 0 ? UFSD_RC_NOFILE : files[n].data ? 0 : UFSD_RC_EACCES;
+    last_rc = 0;
+    if (n < 0)              last_rc = UFSD_RC_NOFILE;
+    else if (!files[n].data) last_rc = UFSD_RC_EACCES;
     if (last_rc) return NULL;
     fp = calloc(1, sizeof(UFSFILE));
     if (!fp) return NULL;
@@ -158,7 +160,7 @@ ufs_fopen(UFS *ufs, const char *path, const char *mode)
     return fp;
 }
 
-static int ufs_last_rc(UFS *ufs)   { (void)ufs; return last_rc; }
+static int ufs_last_rc(const UFS *ufs) { (void)ufs; return last_rc; }
 
 static int
 ufs_stat(UFS *ufs, const char *path, UFSDLIST *out)
@@ -316,7 +318,12 @@ static int http_resp_internal_error(HTTPC *httpc) { return http_resp(httpc, 500)
 static int http_send_binary(HTTPC *httpc) { (void)httpc; return 0; }
 static int http_send_text(HTTPC *httpc)   { (void)httpc; return 0; }
 static int http_send_pause(HTTPC *httpc, int *stall) { (void)httpc; (void)stall; return -1; }
-static UFS *http_get_ufs(HTTPC *httpc)    { return httpc->ufs = &fakeufs; }
+static UFS *
+http_get_ufs(HTTPC *httpc)
+{
+    httpc->ufs = &fakeufs;
+    return httpc->ufs;
+}
 static void http_xlate(UCHAR *buf, int len, const UCHAR *tbl) { (void)buf; (void)len; (void)tbl; }
 static void http_etoa(UCHAR *buf, int len) { (void)buf; (void)len; }
 static unsigned array_count(void *a) { (void)a; return 0; }
