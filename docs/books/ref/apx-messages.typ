@@ -209,7 +209,9 @@ the start ends with the return code 8.]
       #cmd("STCGROUP=").]),
     ..r("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR {user}/{group} RC={rc}",
       [The security product refused the identity. #var("rc") is the return
-      code of the call.],
+      code of the call. With #cmd("RC=8") on RAKF 1.2.x, from HTTPD 4.6.0,
+      the cause can also be a user table that is missing or invalid. The server
+      then writes #cmd("HTTPD042W") too.],
       a: [The start goes on with the inherited identity.]),
     ..r("HTTPD005I {text}",
       [The version of the C library that is linked into the server, in upper

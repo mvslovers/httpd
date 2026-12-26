@@ -1588,9 +1588,9 @@ and on MVS/CE with RAKF 2.0.0 the refusal writes
 between `HTTPD004I` and the first `HTTPD036I`. No user `HTTPPRB` has to exist, and nothing has to be done about the line. If the
 server writes `HTTPD042W` instead, it refuses every login until the security
 software runs correctly and HTTPD has been restarted; routes that need no login
-still answer. That warning was not produced when this guide was written. Both
-starts were measured on throwaway containers with a package build of 4.6.0, not
-on a real system.
+still answer. The warning was seen on a TK5 Update 5 system whose RAKF had
+neither a user table nor a profile table. All of these starts were measured on
+throwaway containers with a package build of 4.6.0, not on a real system.
 
 The two build stamps identify exactly what is running: `HTTPD000I` gives the
 version and the commit it was built from, `HTTPD005I` the libc370 it was linked
@@ -2718,7 +2718,8 @@ nothing above touches it.
 | `HTTPD037E HTTPD IS ALREADY ACTIVE ON PORT n` | An older instance still holds the port: still running, or still ending (up to about 50 s after `/P HTTPD` with clients connected). Wait for `$HASP395 HTTPD ENDED` — steps 5 and 10 |
 | `HTTPD030I EADDRINUSE, WAITING …`, repeating | The old instance is gone and the TCP/IP stack has not released the port yet. The new one retries every `BIND_SLEEP` s, `BIND_TRIES` times, and comes up by itself — [Restarting](#restarting) |
 | `HTTPD030E BIND() FAILED …` and the step ends | Every retry failed. The port is held by something else, or by the stack for longer than `BIND_TRIES` × `BIND_SLEEP` seconds — [Restarting](#restarting) |
-| `HTTPD004W RACINIT ENVIR=CREATE FAILED` | The `STCUSER`/`STCGRP` userid is not defined to RAKF — step 8. Not fatal, and that is the danger: the identity switch runs before the listener opens, so the server still comes up (`HTTPD054I`, `HTTPD001I`) on the inherited `STC`/`STCGROUP` identity, which holds ALTER on data sets on the stock profiles. A module that sets no identity of its own runs with it. Keep clients away, or `/P HTTPD`, until a start prints `HTTPD004I` instead |
+| `HTTPD004W RACINIT ENVIR=CREATE FAILED` | The `STCUSER`/`STCGRP` userid is not defined to RAKF — step 8. With `RC=8` on RAKF 1.2.x (TK5) the cause can also be a user table that is missing or invalid; the start then writes `HTTPD042W` too (next row). Correct the table, IPL, then restart HTTPD. Not fatal, and that is the danger: the identity switch runs before the listener opens, so the server still comes up (`HTTPD054I`, `HTTPD001I`) on the inherited `STC`/`STCGROUP` identity, which holds ALTER on data sets on the stock profiles. A module that sets no identity of its own runs with it. Keep clients away, or `/P HTTPD`, until a start prints `HTTPD004I` instead |
+| `HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED`, and every login gets `401` | RAKF 1.2.x has no valid user table, for example because the load of `SYS1.SECURE.CNTL(USERS)` was rejected at the IPL (`RAKFUIDS2`, `RAKFUIDSX`). The console shows `RAKF0001` and `RAKF0002` before the message, and from 4.6.0 `HTTPD004W … RC=8`. Correct the table, IPL, then restart HTTPD: a running server does not test again. Paths that need no login are still served meanwhile |
 | `S RAKFUSER` ends `RAKFUIDS2 INPUT DATA INVALID OR OUT OF SEQ.`, `ABEND U0200` (TK5) | A `USERS` line has no password in columns 19-26, or a field sits in the wrong column — step 8 |
 | `HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM` | HTTPD could not create the control block of its file system (a failed storage request). It does **not** mean that UFSD is down: without UFSD there is no message at the start, and every file request gets `404` — step 2. Static files fail; a module that does not use the file system is not affected |
 | `HTTPD045E UFS READ ERROR RC=n, RESPONSE ABORTED: path, s SUPPRESSED` | UFSD could not read a file it had opened; `RC=52` is an I/O error. `path` is the page, or the included file when the error was inside a server-side include. At most one line is written per 60 seconds; `s` counts the errors held back in between. Look at UFSD's own messages and at the volume behind the webroot. The client gets no error status, because `200` was already sent: the body stops short and the connection is closed. A client on HTTP/1.0 that was sent an HTML page cannot tell that from the end of the file, so this line is the only sign. See [messages.md](https://github.com/mvslovers/httpd/blob/main/docs/messages.md) |
