@@ -664,9 +664,9 @@ user/group VIA RACINIT"), as the captures in this chapter show.
 USERID, ALL LOGINS REFUSED") at the start. Every login gets 401, also for
 users that are defined and use the right password. The server serves the paths
 that need no login. Before the message the console shows #cmd("RAKF0001") and
-#cmd("RAKF0002") for the logon of the task and for the user ID
-#cmd("HTTPPRB"), and #cmd("RAKF0003") and #cmd("RAKF0009") if the profile
-table is missing as well.
+#cmd("RAKF0002") for the logon of the task and for the user IDs
+#cmd("HTTPPRB") and #cmd("STC"), and #cmd("RAKF0003") and #cmd("RAKF0009") if
+the profile table is missing as well.
 
 *Cause.* RAKF 1.2.x has no valid user table, for example because the load of
 #cmd("SYS1.SECURE.CNTL(USERS)") was rejected at the IPL (#cmd("RAKFUIDS2"),

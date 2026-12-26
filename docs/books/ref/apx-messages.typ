@@ -405,14 +405,16 @@ rest of this range reports the start of the listener.
       [The socket thread did not end in time. The server detaches the task.]),
     ..r("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED",
       [From HTTPD 4.5.1. At the start, after the identity of the started task
-      is set, the server logs on once with the user ID #cmd("HTTPPRB") and a
-      password that cannot be right. The security product returned an ACEE
-      for it, so it accepts any user ID. RAKF 1.2.x does this when its user
+      is set, the server makes a test logon with the user ID #cmd("HTTPPRB")
+      and a password that cannot be right. From HTTPD 4.6.0, when that logon
+      is refused with the return code 8, a second one follows with the user ID
+      #cmd("STC"). The security product accepted a test logon, so it accepts
+      any user ID. RAKF 1.2.x does this when its user
       table is missing or invalid, and the console then also shows
       #cmd("RAKF0001") and #cmd("RAKF0002"), and #cmd("RAKF0003") and
       #cmd("RAKF0009") if the profile table is missing too. A product that
-      checks gives no ACEE, and RAKF writes #cmd("RAKF0004") for the user ID
-      #cmd("HTTPPRB") instead.],
+      checks refuses the test logon, and RAKF writes #cmd("RAKF0004") for the
+      user ID #cmd("HTTPPRB") instead.],
       a: [The start goes on. Every Basic, form and token login is refused,
       with the same answer as for a wrong password, and the server writes no
       message for it. Routes that need no login are served as before. The

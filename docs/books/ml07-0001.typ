@@ -17,16 +17,16 @@
 
     The console sessions that show a start of the server or its version were
     captured on an MVS/CE system, a throwaway container, and on TK5 systems,
-    from a test package of 4.6.0 built before the release was published. The
+    from test packages of 4.6.0 built before the release was published. The
     build stamp in them is shown as #raw("nnnnnnn"). A start of the published
-    package of 4.6.0 was not captured for this edition. Two sessions come from
-    builds of the 4.5.0 and 4.5.1 source and show the version
-    #raw("4.5.1-DEV") or #raw("4.5.0-DEV"): the start on a system without a
-    user table in the chapter on security and a banner in the chapter on
-    removing HTTPD. The other console and client sessions may come from earlier
-    builds of 4.5.0 and 4.5.1.
+    package of 4.6.0 was not captured for this edition. The start on a system
+    without a user table, in the chapter on security, comes from the later of
+    these packages, on a TK5 Update 5 system. One session comes from a build of
+    the 4.5.0 source and shows the version #raw("4.5.0-DEV"): a banner in the
+    chapter on removing HTTPD. The other console and client sessions may come
+    from earlier builds of 4.5.0 and 4.5.1.
     The sessions in the chapters on installing and upgrading HTTPD were
-    captured with the same test package: the install on a TK5 Update 6 system
+    captured with the earlier test package: the install on a TK5 Update 6 system
     that had no HTTPD from SMP, and the upgrade from 4.5.1 to 4.6.0 on a TK5
     system. A first install on an MVS/CE system showed the same start. The
     sessions of the section on TK5 Update 6 come from a TK5 Update 6 system and
@@ -35,7 +35,7 @@
     The sessions in the chapter on removing HTTPD were captured on
     release 4.4.0 on a TK5 system. The exceptions are the section on a
     development build, which comes from builds of 4.5.0, and the sessions of
-    #cmd("RESTORE") and #cmd("REJECT"), which come from the test package of
+    #cmd("RESTORE") and #cmd("REJECT"), which come from the earlier test package of
     4.6.0. The removal job for 4.5.0 was run on a TK5 system as well. The
     removal job for 4.5.1 was run on an MVS/CE system that held the released
     4.5.0 and on a TK5 system that held 4.5.1. The removal job for 4.6.0 was
