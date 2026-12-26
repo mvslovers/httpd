@@ -3,7 +3,6 @@
 ** Transitions to next client state.
 */
 #include "httpd.h"
-#include "httpuid.h"
 
 extern int
 httprese(HTTPC *httpc)
@@ -46,14 +45,11 @@ httprese(HTTPC *httpc)
     httpc->rdw = 0;
     memset(httpc->buf, 0, CBUFSIZE);
 
-    /* The session serves the next request of this connection too, and what
-       UFSD was last told about its identity stays: set it to nobody, so no
-       request starts as the user of the one before (#507).  When that fails
-       the identity is not known and the session goes; the next request opens
-       a new one. */
-    if (httpc->ufs) {
-        if (httpuid_nobody(httpc->ufs) != 0) http_drop_ufs(httpc);
-    }
+    /* The UFS session lasts for one request.  One kept for the connection
+       outlives a stop or a restart of UFSD, and the next request fails on it
+       as if the file were missing (#514).  It also takes the identity of the
+       request with it, so none starts as the user of the one before (#507). */
+    http_drop_ufs(httpc);
 
     if (httpc->keepalive) {
         /* keep connection open for next request */

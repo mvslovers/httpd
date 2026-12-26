@@ -680,7 +680,8 @@ extern unsigned char *http_xlate(unsigned char *, int, const unsigned char *) as
 extern UFS *http_get_ufs(HTTPC *)                                          asm("HTTPGUFS");
 extern void http_drop_ufs(HTTPC *)                                         asm("HTTPDUFS");
 /* 1 when UFSD gives this connection no session at all (#505), as against one
-   that is withheld because its identity was refused.  Server only. */
+   that is withheld because its identity was refused.  Opens a session if there
+   is none, so it is not a pure query.  Server only. */
 extern int http_ufs_gone(HTTPC *)                                          asm("HTTPUGON");
 extern void *http_cgictx_get(HTTPD *, const char *, unsigned)              asm("HTTPGCTX");
 extern UCHAR *http_get_userid(HTTPC *, UCHAR *out, unsigned outlen)         asm("HTTPGUID");

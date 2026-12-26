@@ -12,6 +12,11 @@
 ** is a different thing: UFSD is there.  That request stays a 404, and nothing
 ** may tell the client or the operator that UFSD cannot be reached.
 **
+** Nor may a session outlive its request (#514).  A stop or a restart of UFSD
+** ends every session, and one kept for the connection answered the next
+** request 404, with HTTPD046E when the request had a login.  httprese() runs
+** between the requests here as it does in the server.
+**
 ** The real sources are included below with httpd.h replaced by the few
 ** declarations they need, and libufs replaced by a server that can be down or
 ** refuse an identity.  Host only (mvs = false in mbt.toml).
@@ -35,18 +40,24 @@ typedef unsigned char UCHAR;
 #define UFSGONE_INTERVAL    60
 #define LOCK_EXC            1
 
+#define CBUFSIZE            64
+#define HTTP_TRACING(httpc) 0
+
 enum cstate {
-    CSTATE_GET, CSTATE_HEAD, CSTATE_DONE, CSTATE_CLOSE
+    CSTATE_IN, CSTATE_GET, CSTATE_HEAD, CSTATE_DONE, CSTATE_RESET,
+    CSTATE_CLOSE
 };
 
 typedef struct ufs {
     void        *acee;          /* ufs_set_acee(): the client-side note     */
     int         last_rc;
+    unsigned    gen;            /* the start of UFSD that opened it         */
 } UFS;
 typedef struct ufsfile  { int unused; } UFSFILE;
 typedef struct          { unsigned filesize; } UFSDLIST;
 
-#define UFSD_RC_INVALID     20              /* values of ufsdrc.h */
+#define UFSD_RC_BADSESS     16              /* values of ufsdrc.h */
+#define UFSD_RC_INVALID     20
 #define UFSD_RC_NOFILE      28
 #define UFSD_RC_EACCES      72
 #define UFSD_RC_PERM        84
@@ -89,6 +100,16 @@ typedef struct httpc {
     CRED        *cred;
     unsigned    addr;
     int         content_length_set;
+    char        **env;
+    int         resp;
+    UCHAR       substate;
+    UCHAR       chunked;
+    UCHAR       rdw;
+    UCHAR       keepalive;
+    unsigned    request_count;
+    double      start;
+    double      end;
+    char        buf[CBUFSIZE];
 } HTTPC;
 
 /* ---- the server behind libufs ------------------------------------------ */
@@ -99,6 +120,16 @@ static int      setuser_rc;         /* answer of SETUSER with a user id     */
 static int      opened;             /* ufsnew() calls                       */
 static int      live;               /* sessions not yet given back          */
 static UFSFILE  file;
+static unsigned generation;         /* counts the starts of UFSD            */
+
+/* what a call on a session gets: no answer (-1) while UFSD is down, and no
+   session once UFSD has been started again */
+static int
+dead(const UFS *ufs)
+{
+    if (!ufsd_up) return -1;
+    return ufs->gen == generation ? 0 : UFSD_RC_BADSESS;
+}
 
 static UFS *
 ufsnew(void)
@@ -108,7 +139,10 @@ ufsnew(void)
     opened++;
     if (!ufsd_up) return NULL;
     ufs = calloc(1, sizeof(UFS));
-    if (ufs) live++;
+    if (ufs) {
+        ufs->gen = generation;
+        live++;
+    }
     return ufs;
 }
 
@@ -127,6 +161,7 @@ ufs_setids(UFS *ufs, const char *userid, const char *group,
 {
     (void)userid; (void)group; (void)uid; (void)gid;
     (void)groups; (void)ngroups;
+    if (dead(ufs)) return dead(ufs);
     if (setids_rc >= 0) ufs->last_rc = setids_rc;   /* -1: no answer */
     return setids_rc;
 }
@@ -135,6 +170,7 @@ static int
 ufs_setuser(UFS *ufs, const char *userid, const char *group)
 {
     (void)userid; (void)group;
+    if (dead(ufs)) return dead(ufs);
     if (setuser_rc >= 0) ufs->last_rc = setuser_rc;
     return setuser_rc;
 }
@@ -155,6 +191,10 @@ static UFSFILE *
 ufs_fopen(UFS *ufs, const char *path, const char *mode)
 {
     (void)mode;
+    if (dead(ufs)) {
+        ufs->last_rc = dead(ufs);
+        return NULL;
+    }
     if (strcmp(path, "/www/here.txt") == 0) {
         ufs->last_rc = 0;
         return &file;
@@ -244,6 +284,13 @@ static int http_send_binary(HTTPC *httpc) { (void)httpc; return 0; }
 static int http_send_text(HTTPC *httpc)   { (void)httpc; return 0; }
 static int __patmat(const void *s, const void *p) { (void)s; (void)p; return 0; }
 static CLIBCRT *__crtget(void) { return &crt; }
+static unsigned array_count(void *a)   { (void)a; return 0; }
+static void array_free(void *a)        { (void)a; }
+static void httpsecs(double *secs)     { *secs = 1.0; }
+static void httptrc_next(HTTPC *httpc, int keepalive)
+{
+    (void)httpc; (void)keepalive;
+}
 static int lock(void *what, int how)   { (void)what; (void)how; return 0; }
 static int unlock(void *what, int how) { (void)what; (void)how; return 0; }
 
@@ -258,6 +305,7 @@ FILE *http_open(HTTPC *, const UCHAR *, const HTTPM *);
 UFS  *http_get_ufs(HTTPC *);
 int   http_ufs_gone(HTTPC *);
 void  http_drop_ufs(HTTPC *);
+int   httprese(HTTPC *);
 
 void *httpuid_acee(void *, unsigned, unsigned);
 int   httpuid_nobody(UFS *);
@@ -270,6 +318,7 @@ int   httpuid_begin(UFS *, void *, const char *, const char *);
 #include "../src/httpgufs.c"
 #include "../src/httpopen.c"
 #include "../src/httpget.c"
+#include "../src/httprese.c"
 
 /* ---- tests ------------------------------------------------------------- */
 
@@ -395,6 +444,45 @@ refused_identity(void)
     CHECK(httpc.ufp == NULL, "user not set: nothing is opened");
 }
 
+/* a request on the kept-alive connection, run to its end */
+static void
+request(const char *path, CRED *login)
+{
+    httpc.cred = login;
+    get(path);
+    httpc.keepalive = 1;
+    httprese(&httpc);
+}
+
+/* one connection held while UFSD is stopped and started (#514) */
+static void
+ufsd_restart(CRED *login)
+{
+    reset();
+    request("/here.txt", login);
+    CHECK_EQ(status, 200, "before the stop: served");
+    CHECK_EQ(live, 0, "no session is held between two requests");
+
+    ufsd_up = 0;
+    request("/here.txt", login);
+    CHECK_EQ(status, 503, "first request after the stop: 503");
+    CHECK_EQ(gone_msgs, 1, "first request after the stop: HTTPD043W");
+    CHECK_EQ(ident_msgs, 0, "first request after the stop: no HTTPD046E");
+
+    ufsd_up = 1;
+    generation++;
+    request("/here.txt", login);
+    CHECK_EQ(status, 200, "UFSD started again: served");
+
+    generation++;               /* restarted with no request in between */
+    request("/here.txt", login);
+    CHECK_EQ(status, 200, "first request after a restart: served");
+    CHECK_EQ(ident_msgs, 0, "a restart writes no HTTPD046E");
+
+    request("/nope.txt", login);
+    CHECK_EQ(status, 404, "a missing document stays 404");
+}
+
 int
 main(void)
 {
@@ -403,6 +491,10 @@ main(void)
     no_session();
     controls();
     refused_identity();
+    printf("  one connection, UFSD restarted, no login\n");
+    ufsd_restart(NULL);
+    printf("  one connection, UFSD restarted, with a login\n");
+    ufsd_restart(&cred);
 
     if (httpc.ufs) ufsfree(&httpc.ufs);
     return mbt_test_summary("TSTUFSGN");
