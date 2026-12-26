@@ -465,7 +465,8 @@ and Limits" in the _HTTPD Reference_ has the full list.
     [414], [The request line is longer than 3998 characters.],
     [500], [The server cannot build the response, or a module asked for a
       status code that the server does not know. The server then writes
-      #cmd("HTTPD909E") to the console.],
+      #cmd("HTTPD909E") to the console. A Lua script that fails gets a 500, too
+      (@ug-trouble-lua).],
     [501], [POST, PUT or DELETE for a static file (@ug-trouble-method).],
     [503], [A module does not run (@ug-trouble-module), or the file system is
       not available (@ug-trouble-static).],
@@ -618,6 +619,27 @@ cause is more likely the file system. @ug-trouble-static has the checks.
 
 A directory URL, with the slash at the end, also gets a 404 when its index file
 belongs to a route from which HTTPD does not send it (@ug-static-index).
+
+=== 500, a Lua Script Failed <ug-trouble-lua>
+
+#idx("500")#idx("HTTPLUA", "script failed")
+#idx("HTTPD417E")#idx("HTTPD418E")
+HTTPLUA 1.0.0 answers with the status 500 and the body
+#cmd("500 script failed") when a Lua script does not compile or ends with a Lua
+error. The answer says nothing about the error. The console has the reason:
+#cmd("HTTPD417E Error in CGI Lua script \"path\""), then
+#cmd("HTTPD418E Stack Dump (1)") and a line with the error value. For an error
+that Lua itself finds, that value is a text with the file and the line number.
+
+What the script wrote with #cmd("print()") or #cmd("io.write()") is not sent. A
+script that sent output with #cmd("http.print()") before it failed keeps the
+status that was sent, and what it wrote with #cmd("print()") follows that
+output. The client then gets no sign of the error, and only the console shows
+it.
+
+These messages come from HTTPLUA, so the _HTTPD Reference_ does not list them.
+The _HTTPD Reference_ has an #cmd("HTTPD417I") and an #cmd("HTTPD418E") of its
+own. Those are messages of HTTPD with the same numbers and another meaning.
 
 === 405 and 501, the Method <ug-trouble-method>
 
