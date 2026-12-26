@@ -304,6 +304,9 @@ common ones.
       trace. It runs without it (@ug-config-trace).],
     [#cmd("HTTPD044W")], [The server could not create its handle to the file
       system. It serves no static files (@ug-trouble-static).],
+    [#cmd("HTTPD046E")], [From HTTPD 4.7.0. UFSD did not set the
+      identity of the file session. The server serves no static file, and
+      answers 404 (@ug-trouble-static).],
     [#cmd("HTTPD047E")], [The server could not set up its credential key.
       Logins do not work.],
     [#cmd("HTTPD034W")], [The server could not create the worker threads. The
@@ -450,8 +453,8 @@ and Limits" in the _HTTPD Reference_ has the full list.
       (@ug-static-path).],
     [401], [The route needs a login, and the request has none or a wrong one
       (@ug-trouble-401).],
-    [403], [The user is known, but the resource check of the route denies the
-      access (@ug-trouble-403).],
+    [403], [The resource check of the route denies the access, or UFSD refuses
+      the user a static file (@ug-trouble-403).],
     [404], [There is no file for the path (@ug-trouble-404).],
     [405], [The method is not one that the server knows
       (@ug-trouble-method).],
@@ -591,11 +594,18 @@ user until the profile exists. That is the answer with the default
 #cmd("RES_NOPROFILE=ALLOW"). With #cmd("RES_NOPROFILE=DENY") HTTPD answers 403
 with the body above before mvsMF is called. Define the profile.
 
+*A static file.* From HTTPD 4.7.0 a file can give a 403 with the same body when
+no route refuses the user. Then UFSD refuses the user of the request the file, or a directory on
+its path (@ug-static-identity). A request without a login reads the file as
+nobody. To cure it, change the mode or the owner of the file, or ask for the file
+as a user who may read it. HTTPD writes no message for it.
+
 === 404, There Is No File <ug-trouble-404>
 
 #idx("404")
 A request for a path that no route claims is served from the document root. A
-file that is not there, and a file that HTTPD cannot open, get the same answer:
+file that is not there, and a file that HTTPD cannot open for another reason than
+a refusal of the user (the 403 above), get the same answer:
 
 #screen(raw(read("../ex/ug-static/not-found.txt")))
 
@@ -970,9 +980,12 @@ image.
 HTTPD reads files through UFSD. The message
 #cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM") says that the server could
 not create its handle for the file system. It does not say that UFSD is down.
-A request for a file that HTTPD cannot open gets the 404, whatever the reason.
-Check in this order:
+A request for a file that HTTPD cannot open gets the 404, unless UFSD refuses
+the user, which is a 403 (@ug-trouble-403). Check in this order:
 
++ The console has no #cmd("HTTPD046E"). The message says that UFSD did not set
+  the identity of the file session. Its return code 84 means that the server is
+  not authorized (@ug-install-auth).
 + UFSD runs.
 + The image is mounted. The operator command #cmd("F UFSD,MOUNT LIST") shows
   the mounts.

@@ -176,8 +176,10 @@ A request for a path that is not in the document root is answered with
 The body is one line of plain text. It repeats the path as HTTPD decoded it
 (@ug-static-path). The same answer comes for a directory without an index
 file and for a file name with two dots in a row. The answer does not say which of
-these it was. The 404 response has #cmd("Cache-Control: no-store") and a body
-of plain text. The status codes of HTTPD are in "HTTP Behaviour and Limits" in
+these it was. A file that UFSD refuses the user is a 403, not a 404
+(@ug-static-identity). The 404 response has #cmd("Cache-Control: no-store")
+and a body of plain text. The status codes of HTTPD are in "HTTP Behaviour and
+Limits" in
 the _HTTPD Reference_.
 
 == Two Requests on One Connection <ug-first-keepalive>

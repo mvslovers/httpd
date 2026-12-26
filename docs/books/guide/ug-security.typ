@@ -771,6 +771,10 @@ HTTPD is a small server. Know the limits before you open it to a network.
 - *Routes match once.* The first route that matches decides. HTTPD does not
   warn when a general route hides a specific one.
 - *A path without a route is public.* There is no default that denies.
+- *A 404 does not hide a name.* UFSD holds a file to its mode for the user of
+  the request (@ug-static-identity). In a directory that the user may search,
+  a file that the user may not read gets a 403 and a name that is not there
+  gets a 404, so the client can tell that the name exists.
 - *A wrong resource name opens the route.* HTTPD warns once at the
   start (#cmd("HTTPD425W")) and not again. With #cmd("RES_NOPROFILE=DENY") the
   route is closed instead (@ug-security-noprofile). A class that RAKF does not

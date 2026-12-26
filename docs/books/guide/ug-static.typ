@@ -24,8 +24,9 @@ directory in that file system where the files are. The default is
 a request for #cmd("/hello.txt") reads the file #cmd("/www/hello.txt").
 
 Message #cmd("HTTPD001I") names the document root when HTTPD is ready
-(@ug-first-console). A request for a file that HTTPD cannot open gets the
-same answer as a request for a file that is not there (@ug-first-404).
+(@ug-first-console). A request for a file that is not there gets a 404
+(@ug-first-404). A request for a file that the user may not read gets a 403
+(@ug-static-identity).
 
 Two parts make the document root:
 
@@ -138,6 +139,9 @@ The text repeats the path of the request:
 
 #screen(raw(read("../ex/ug-static/dir-noindex.txt")))
 
+A directory that the user may not search, or an index file that the user may not
+read, gets a 403 in place of this 404 (@ug-static-identity).
+
 A directory in a path without the closing slash is not a file, and HTTPD does
 not add the slash for the client. It does not answer with a redirect:
 
@@ -164,7 +168,9 @@ file only in one of these cases:
 
 Otherwise HTTPD passes over the file. It goes on from #cmd("index.html") to
 #cmd("default.html"), and when neither can be sent, the answer is 404, also to
-a user who is logged in. This has two effects on the member:
+a user who is logged in. It is a 403 instead if UFSD refused the user a file
+that HTTPD did try to open (@ug-static-identity). This has two effects on the
+member:
 
 - Protect a directory with one line, such as #cmd("LOC=/docs/*"). Two lines
   with a login, one for #cmd("/docs/") and one for #cmd("/docs/*"), are two
@@ -251,6 +257,11 @@ is replaced by the text it names. Because the final size is not known, the
 response has no #cmd("Content-Length") and uses chunked transfer, as the
 response of the welcome page in @ug-first-welcome does. The directives and
 their limits are in "HTTP Behaviour and Limits" in the _HTTPD Reference_.
+
+An include reads its file as the user of the request, like the page itself
+(@ug-static-identity). The status line is sent before the page is scanned, so
+a part that the user may not read is not a 403. The page has the comment of a
+part that is not there in its place (the Reference has the text).
 
 Any other file, also a file with the extension #cmd("txt"), is sent without a
 scan.
@@ -400,6 +411,79 @@ The syntax of the routes and the order in which HTTPD tries them are in
 @ug-routes. The modes of #cmd("AUTH=") and the resource check are in
 @ug-security.
 
+== Who Reads the File <ug-static-identity>
+
+#idx("identity", "static files")
+#idx("nobody")
+#idx("403", "static file")
+#idx("permission bits")
+#idx("HTTPD046E")
+HTTPD reads a file for a user, and UFSD decides whether that user may read it.
+From HTTPD 4.7.0 the server sets that user. An older HTTPD sets no user, and it
+answers 404, not 403, for a file that it cannot open. The user is the one whose
+login the request carries: a valid
+#cmd("Authorization: Basic") header, or the cookie or the token of a login
+(@ug-security-auth). The route does not matter: a path that no route claims is
+read as that user too. A request with no login, and a request whose login the
+server does not accept, reads the file as _nobody_. That is the user number
+65534, which UFSD gives to a program that has not said who it is. The _UFSD
+User's Guide_ explains it in "Who a Program Is". UFSD maps the user ID to the
+numbers of the user through its file #cmd("/etc/passwd"). A user ID that has no
+line there has the numbers of nobody.
+
+A login is bound to the address of the client that it was made from
+(@ug-security-flow). A token that comes from another address is no login, also
+on a path that asks for none. Such a request reads the file as nobody, unless it
+carries another login that HTTPD accepts.
+
+One session serves all requests of a connection. HTTPD sets the user for each
+request, before it reads the first file of the request, and sets it back to
+nobody when the request is done. On a connection that stays open
+(@ug-first-keepalive), a request therefore reads as its own user, and a user
+who logged in for one request does not pass the login to the next one on the
+same connection.
+
+UFSD holds the read against the owner, the group and the mode of the file, as
+Unix does. The user must be able to read the file, and to search each directory
+on the way to it, from the root of the file system down. The _UFSD User's
+Guide_ has the rules in "Permissions of Files and Directories". A file or a
+directory that the tool #cmd("ufsd-utils") makes in an image of format 2 has
+the mode #cmd("rw-r--r--") or #cmd("rwxr-xr-x"), so every user reads it,
+nobody included. An image built as in @ug-static-image needs no change. A file
+is refused only after somebody has changed its mode or its owner, with a
+program that calls #cmd("ufs_chmod") or #cmd("ufs_chown") of UFSD.
+
+When UFSD refuses to open the file, because the user may not read it or may not
+search a directory on the path, HTTPD answers with 403 and not with 404. The
+answer is the one of a route that refuses a user (@ug-static-loc): the status
+line, the headers #cmd("Cache-Control: no-store") and
+#cmd("Content-Type: text/plain"), and the body #cmd("403 Forbidden"). The client
+cannot tell the two apart. The rules for the choice between 403 and 404:
+
+- *403* when UFSD refuses the open with a permission error. That holds for the
+  path, and for #cmd("index.html") and #cmd("default.html") of a directory
+  request. If HTTPD can send neither of the two and one of them is refused, the
+  answer is 403, also when the other is not there. A refused
+  #cmd("index.html") does not stop a #cmd("default.html") that the user may
+  read. A file that HTTPD passes over because of its route is not opened
+  (@ug-static-index).
+- *404* for everything else: no file, a directory without an index file, a path
+  with two dots, and every other failure to open the file.
+
+A 403 is also the answer for a name that is not in a directory, if the user may
+not search the directory. The client learns nothing about the names in it.
+
+In a directory that the user may search, the answers differ: a file that the
+user may not read gets 403, and a name that is not there gets 404. A client can
+therefore tell that a name exists. A 404 does not hide a name from a user who
+may search its directory (@ug-security).
+
+HTTPD does not read a file under an identity that UFSD has not confirmed. If
+UFSD does not set the identity, HTTPD does not use the session for the file and
+writes #cmd("HTTPD046E UFS SESSION IDENTITY NOT SET, RC=rc, FILE ACCESS REFUSED")
+once after the start. The request gets no file, and the answer is a 404
+(@ug-static-noufsd). The next request tries again.
+
 == When UFSD Is Not There <ug-static-noufsd>
 
 #idx("UFSD", "not running")
@@ -415,7 +499,12 @@ HTTPD asks UFSD for a session when it opens a file, for each request. In each
 of these cases HTTPD gets no file, and the answer is the 404 of
 @ug-first-404:
 
-- HTTPD cannot get a session from UFSD.
+- HTTPD cannot get a session from UFSD, for example because UFSD is not
+  running. HTTPD writes no message.
+- UFSD gets the session but does not set its identity
+  (@ug-static-identity). HTTPD writes #cmd("HTTPD046E") once. The return code
+  in it is 84 when HTTPD is not authorized to set an identity, and -1 when the
+  call to UFSD cannot be made.
 - Nothing is mounted at the document root, or the mount is at another path.
 - The file or the directory is not in the image.
 
@@ -424,7 +513,8 @@ serves no file, and every path that no route claims gets a 404. Leave the
 keyword at its default if you want to serve files. A route with a program is
 dispatched without the file system.
 
-When every static request gets a 404, check in this order: that UFSD runs, that
+When every static request gets a 404, look for #cmd("HTTPD046E") on the console
+first. Then check in this order: that UFSD runs, that
 the image is mounted (the operator command #cmd("F UFSD,MOUNT LIST") shows the
 mounts), that the mount point is the value of #cmd("DOCROOT"), and that the file
 is in the image. See also @ug-trouble.
@@ -436,6 +526,10 @@ is in the image. See also @ug-trouble.
   sent it as text (@ug-static-mime).
 - *Text shows wrong characters.* The file in the image is not in IBM-1047, or
   the upload of the image was not binary.
+- *A file gives 403, and the same file gives 200 for another user.* UFSD
+  refuses the user who sent the request, by the mode and the owner of the file
+  or of a directory on the path. A request with no login reads as nobody
+  (@ug-static-identity).
 - *A link to a directory gives 404.* The link has no closing slash
   (@ug-static-dirs).
 - *A file with a double dot in its name is not found.* HTTPD refuses any path
