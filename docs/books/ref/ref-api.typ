@@ -291,7 +291,7 @@ EBCDIC.
   [#cmd("REQUEST_METHOD")], [The method.],
   [#cmd("REQUEST_URI")], [The URI as it was sent, with the query.],
   [#cmd("REQUEST_VERSION")], [The version of the request: #cmd("HTTP/1.0") or #cmd("HTTP/1.1"). HTTPD rejects any other with the status 505.],
-  [#cmd("REQUEST_PATH")], [The path of the URI, decoded, without the query. A module on a pattern that begins with #cmd("/") gets the path as it came. A module on an extension route gets only a path in plain form (@ref-http-path).],
+  [#cmd("REQUEST_PATH")], [The path of the URI, decoded, without the query. From HTTPD 4.7.0 on a module receives it only in plain form (@ref-http-path).],
   [#cmd("QUERY_STRING")], [The text after the question mark of the URI, not decoded. The variable exists only if the URI has a query.],
   [#cmd("QUERY_name")], [One variable for each parameter of the query. The value is decoded, the name is not. A parameter without an equals sign has the value "". A parameter named #cmd("STRING") gets none (see below).],
   [#cmd("HTTP_name")], [One variable for each header of the request, for example #cmd("HTTP_Host") or #cmd("HTTP_Content-Type"). The name is as the client sent it. The value follows the colon, without leading blanks. The header #cmd("Cookie") makes no #cmd("HTTP_Cookie"); see the next row.],
@@ -319,8 +319,8 @@ buffer, else the status is 414. A header with a name that has a character other
 than a token character, or a value with a control character, gets 400. So does
 a request with two #cmd("Host") headers. A request with a malformed
 #cmd("Content-Length") gets 400. HTTP/1.1 requests without a #cmd("Host")
-header get 400 too. A path that is not in plain form gets 400, unless the
-pattern of the route begins with #cmd("/") (@ref-http-path). A method other than GET, HEAD, PUT, POST and DELETE gets
+header get 400 too. A path that is not in plain form gets 400, from HTTPD 4.7.0
+on for every route (@ref-http-path). A method other than GET, HEAD, PUT, POST and DELETE gets
 405\. A request with #cmd("Expect: 100-continue") is answered by the server
 (HTTP/1.1 only). None of these requests reaches the module.
 

@@ -154,19 +154,19 @@ the method is, and no policy applies. The match ignores the case of the letters
 and needs the whole path. Do not give a route to these two paths.
 
 The paths #cmd("/login.")#var("ext") and #cmd("/favicon.")#var("ext") directly
-under #cmd("/") are exempt from the policy for the methods GET and HEAD, so
-that the login page can load its own parts. #var("ext") holds no slash, so a
-path such as #cmd("/docs/login.css") is not exempt. The case of the letters
-counts here. The route still applies: HTTPD only skips the check of the login.
-A #cmd("MOD") route that claims such a path runs its module without a login.
+under #cmd("/") are exempt from the policy of a #cmd("LOC") route for the
+methods GET and HEAD, so that the login page can load its own parts.
+#var("ext") holds no slash, so a path such as #cmd("/docs/login.css") is not
+exempt. The case of the letters counts here. From HTTPD 4.7.0 on a #cmd("MOD")
+route has no exemption: such a path needs the login of the route. A path that no
+route matches is public.
 
 === The Form of the Path
 
 #idx("plain form", "path")
-A #cmd("MOD") route whose pattern begins with #cmd("/") gets every path that
-the pattern matches, and its module decides what the path means. For every
-other request, with a #cmd("LOC") route, an extension route or no route, the
-path has to be in plain form. Otherwise HTTPD answers 400 (@ref-http-path).
+From HTTPD 4.7.0 on the path of every request has to be in plain form, with a
+#cmd("MOD") route, a #cmd("LOC") route or no route. Otherwise HTTPD answers 400
+(@ref-http-path), and no module runs.
 
 == Routes with an Extension <ref-route-ext>
 
@@ -448,9 +448,10 @@ Three rules help:
 - The index file of a directory follows its own route (@ref-http-index). A
   plain-path route for #cmd("/pub/") with a login, above #cmd("LOC=/pub/*"),
   makes #cmd("/pub/") answer 404.
-- The login page lives in the document tree. Its own files, such as
-  #cmd("/login.css"), are exempt (@ref-route-pat), so a
-  #cmd("LOC=/* AUTH=FORM") route still lets the page load.
+- The login page loads its picture from #cmd("/favicon.ico") in the document
+  tree. That path is exempt on a #cmd("LOC") route (@ref-route-pat), so a
+  #cmd("LOC=/* AUTH=FORM") route still lets the page load it. A #cmd("MOD")
+  route has no such exemption.
 
 == Resident Modules <ref-route-res>
 
