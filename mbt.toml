@@ -35,8 +35,12 @@ kind = "application"
 # login as the account the server itself runs under can no longer hand a
 # credential the address space's own ACEE -- the one cred_free() would release.
 # stc_identity() reads the old ACEE with racf_get_acee() and logs the STC user
-# on with a user of its own, and sec_probe() expects a refusal, so neither is
-# affected.  A pin below 2.29.2 still builds; it lacks the guard.
+# on with a user of its own, so the guard does not reach it on a system that
+# checks passwords.  The name check does reach the open system (RAKF 1.2.x
+# without its tables, libc370 2.28.0 on): stc_identity() keeps the inherited
+# identity (HTTPD004W RC=8), and sec_probe() asks a second time as STC, the
+# only name that system's ACEE carries (httpd#550).  A pin below 2.29.2 still
+# builds; it lacks the guard.
 #
 # libc370 2.26.0: abendrpt() takes ABRPT_QUIET_TERM (mvslovers/libc370#712), and
 # __linkds() and __linkdsx() use it themselves (#714).  The three
