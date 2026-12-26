@@ -817,10 +817,15 @@ server sets an error flag, writes #cmd("HTTPD419E") and refuses to start with
     ..r("HTTPD416I STATS: {requests} REQUESTS, {errors} ERRORS, {bytes} BYTES",
       [The counters of the run, written at the stop before #cmd("HTTPD099I").]),
     ..r("HTTPD417I LOCATION {path} REGISTERED",
-      [A #cmd("LOC=") route is registered.]),
+      [A #cmd("LOC=") route is registered. HTTPLUA writes a message of its own
+      with this number, #cmd("HTTPD417I CGI Lua script \"path\" does not exist"),
+      when it cannot open a script.]),
     ..r("HTTPD418E NO STORAGE FOR RES={class}:{resource}",
       [The server had no storage for the #cmd("RES=") option of a route. The
-      class is cut after 16 characters and the resource after 40.],
+      class is cut after 16 characters and the resource after 40. A line
+      #cmd("HTTPD418E Stack Dump") is not this message: HTTPLUA writes it when a
+      Lua script fails (see "The Status Is Not 200" in the
+      _HTTPD User's Guide_).],
       a: [The server refuses the route. #cmd("HTTPD419E") and #cmd("HTTPD420E")
       follow, and the start ends with the return code 8.]),
     ..r("HTTPD419E {kind}={path} COULD NOT BE REGISTERED -- ITS AUTH POLICY IS LOST",
