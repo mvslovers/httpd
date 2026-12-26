@@ -509,16 +509,17 @@ which resource a request is checked against, with the keyword #cmd("RES=")
       #cmd("STCUSER") must be defined. Without it the server writes
       #cmd("HTTPD004W") (@ref-stc-id).],
     [Test logon at the start, RACINIT with the user id #cmd("HTTPPRB") and a
-      wrong password], [From HTTPD 4.5.1. The server makes this test once,
+      wrong password], [From HTTPD 4.5.1. The server makes this logon once,
       after the logon of the task and in the same supervisor state. A product
-      that checks refuses the logon, and RAKF writes #cmd("RAKF0004"). From
-      HTTPD 4.6.0, a refusal with #cmd("RC=8") is followed by a second logon
-      with the user id #cmd("STC") and the same password. If the product
-      accepts a test logon, it accepts any user id. The server then
+      that checks refuses it, and RAKF writes #cmd("RAKF0004"). If the
+      product returns an ACEE, it accepts any user id. The server then
       writes #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS
       REFUSED") and refuses every logon of a client (below). There is no test
       when #cmd("HTTPD003W") skipped the logon of the task, and none later. The
-      user id #cmd("HTTPPRB") is reserved.],
+      user id #cmd("HTTPPRB") is reserved. From HTTPD 4.6.0, a refusal with
+      #cmd("RC=8") is followed by a second test logon, with the user id
+      #cmd("STC") and the same password. An ACEE for that one has the same
+      effect.],
     [Logon of a client, RACINIT with user id and password], [A route with
       #cmd("AUTH=BASIC"), #cmd("AUTH=FORM") or #cmd("AUTH=TOKEN") checks the
       user id and the password of the client. A form login that works gives
