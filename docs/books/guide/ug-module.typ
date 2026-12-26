@@ -165,6 +165,14 @@ chapter "The Server Module Interface".
   )
 ]
 
+#idx("parameters", "named STRING")
+There is one exception. A query parameter or a form field with the name
+#cmd("STRING"), in any case, gets no variable of its own. #cmd("QUERY_STRING")
+and #cmd("POST_STRING") keep the whole query and the whole body, and a module
+that needs the value of such a parameter takes it from there. This applies from
+HTTPD 4.7.0. At an earlier level, the value of such a parameter replaces the
+whole string.
+
 Test the result for NULL before you use it. HELLO does this for the
 parameter #cmd("name") and for the body.
 

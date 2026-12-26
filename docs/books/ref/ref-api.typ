@@ -293,17 +293,25 @@ EBCDIC.
   [#cmd("REQUEST_VERSION")], [The version of the request: #cmd("HTTP/1.0") or #cmd("HTTP/1.1"). HTTPD rejects any other with the status 505.],
   [#cmd("REQUEST_PATH")], [The path of the URI, decoded, without the query. A module on a pattern that begins with #cmd("/") gets the path as it came. A module on an extension route gets only a path in plain form (@ref-http-path).],
   [#cmd("QUERY_STRING")], [The text after the question mark of the URI, not decoded. The variable exists only if the URI has a query.],
-  [#cmd("QUERY_name")], [One variable for each parameter of the query. The value is decoded, the name is not. A parameter without an equals sign has the value "".],
+  [#cmd("QUERY_name")], [One variable for each parameter of the query. The value is decoded, the name is not. A parameter without an equals sign has the value "". A parameter named #cmd("STRING") gets none (see below).],
   [#cmd("HTTP_name")], [One variable for each header of the request, for example #cmd("HTTP_Host") or #cmd("HTTP_Content-Type"). The name is as the client sent it. The value follows the colon, without leading blanks. The header #cmd("Cookie") makes no #cmd("HTTP_Cookie"); see the next row.],
   [#cmd("HTTP_Cookie-name")], [One variable for each cookie. A cookie without an equals sign has the value "".],
   [#cmd("POST_STRING")], [The body of a POST request (see below).],
-  [#cmd("POST_name")], [One variable for each field of a form body (see below).],
+  [#cmd("POST_name")], [One variable for each field of a form body (see below). A field named #cmd("STRING") gets none.],
   [#cmd("SERVER_ADDR")], [The address of the server end of the connection.],
   [#cmd("SERVER_PORT")], [The port of the server end of the connection.],
   [#cmd("SERVER_PROTOCOL")], [Always #cmd("HTTP/1.1"), also for an HTTP/1.0 request.],
   [#cmd("SERVER_SOFTWARE")], [#cmd("HTTPD/") and the version of the server.],
   [#cmd("SCRIPT_FILENAME")], [The document root and the request path. HTTPD sets it only for a route whose path begins with #cmd("*."), for example #cmd("*.lua"). If it cannot set the variable, the request fails with the status 500 and the module does not run.],
 )]
+
+#idx("parameters", "named STRING")
+A parameter of the query or a field of a form body with the name
+#cmd("STRING"), in any case, gets no variable of its own. Its variable would be
+#cmd("QUERY_STRING") or #cmd("POST_STRING"). These two hold the query and the
+body as received, and a module that needs the value of such a parameter takes it
+from there. The parameter counts towards the limit of 256. Before HTTPD 4.7.0,
+its value replaced #cmd("QUERY_STRING") or #cmd("POST_STRING").
 
 A request with more than 256 parameters in the query or in a form body gets
 the status 400 and the connection is closed. The request line must fit in the
