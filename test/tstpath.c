@@ -20,6 +20,7 @@
 #include <ctype.h>
 #include <time.h>
 #include <mbtcheck.h>
+#include "routepat.h"
 
 /* ---- what httpd.h would declare ---------------------------------------- */
 
@@ -226,16 +227,7 @@ http_find_route(HTTPD *unused, const char *path)
 
     (void)unused;
     for (n = 0; n < nroutes; n++) {
-        const char  *pat = routes[n].pattern;
-        size_t      len  = strlen(pat);
-        size_t      plen = strlen(path);
-
-        if (pat[0] == '*') {
-            if (plen >= len - 1 && strcmp(path + plen - (len - 1), pat + 1) == 0)
-                return &routes[n];
-        }
-        else if (pat[len - 1] == '*' ? strncmp(path, pat, len - 1) == 0
-                                     : strcmp(path, pat) == 0) return &routes[n];
+        if (route_matches(routes[n].pattern, path)) return &routes[n];
     }
     return NULL;
 }
