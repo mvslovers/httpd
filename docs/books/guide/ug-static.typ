@@ -498,8 +498,9 @@ not check that UFSD runs. The message
 #cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM") says that HTTPD could not
 get the storage for that block. It does not say that UFSD is down.
 
-HTTPD asks UFSD for a session when it opens a file, for each request. If UFSD
-gives no session, HTTPD has not looked for the file at all. It writes
+HTTPD asks UFSD for a session when it first opens a file on a connection, and
+keeps that session until the connection closes. If UFSD gives no session, HTTPD
+has not looked for the file at all. It writes
 #cmd("HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE"),
 at most once in 60 seconds, and answers with the status
 #cmd("503 Service Unavailable") and the body

@@ -467,8 +467,8 @@ release that you want directly, without the releases in between.
       this system.],
     [RAKF: user #cmd("HTTPD"), profile #cmd("MVSMF.CONSOLE")], [Keep them. Skip
       @ug-install-rakfsetup.],
-    [#cmd("HTTPD.WEBROOT.UFS"), mounted at #cmd("/www")], [Keep it. Skip
-      @ug-install-webroot.],
+    [#cmd("HTTPD.WEBROOT.UFS"), mounted at #cmd("/www")], [It is of format 1.
+      The upgrade to UFSD 2.0 converts it (@ug-install-webroot).],
     [#cmd("MVSMF.LINKLIB")], [Leave it. It is the library of mvsMF.],
   )
 ]
@@ -1199,9 +1199,16 @@ The user can log in after #cmd("S RAKFUSER") has loaded the table and written
 #idx("document root")
 Goal: UFSD has a file system mounted at the path of #cmd("DOCROOT"), and the
 file system holds the welcome page. Skip the task if you do not use static
-files, and if you already have a webroot disk that you serve. The data set
-#cmd("HTTPD.WEBROOT.UFS") is very likely that disk, and no upgrade touches it.
-TK5 Update 6 has it, mounted at #cmd("/www").
+files, and if you already have a webroot disk of format 2 that you serve. The
+data set #cmd("HTTPD.WEBROOT.UFS") is very likely your webroot disk, and no
+upgrade of HTTPD touches it.
+
+A webroot disk that HTTPD 4.6.0 or earlier served is of format 1, and UFSD 2.0
+does not mount it. Convert it (see "Converting a Disk of Format 1" in the _UFSD
+User's Guide_), or load the shipped image into a new data set and mount that.
+The shipped image holds the welcome page only, not the pages that you added.
+TK5 Update 6 has such a disk, mounted at #cmd("/www"). The upgrade to UFSD 2.0
+on TK5 converts it (see "TK5 Update 6" in the same book).
 
 The package carries the disk as a file, #cmd("httpd-webroot.img"). It is a
 1 MB file system image of disk format 2 with 256 blocks of 4096 bytes, and it
@@ -1226,7 +1233,8 @@ Guide_). The webroot disk of HTTPD 4.7.0 must be of format 2.]
 
 The block size 4096 is not a choice. The image is formatted with it, and UFSD
 compares the two when it mounts. A mismatch gives
-#cmd("UFSD062E SUPERBLOCK VALIDATION FAILED FOR HTTPD.WEBROOT.UFS"). The space
+#cmd("UFSD124E SUPERBLOCK READ/VALIDATION FAILED FOR DSN=HTTPD.WEBROOT.UFS").
+The space
 is counted in blocks of 4096 and has a primary extent only: the file system is
 addressed by block number inside the primary extent, so a block in a secondary
 extent would never be reached. The job card has no #cmd("NOTIFY") operand on
@@ -1267,8 +1275,10 @@ reads such an answer line by line.
 Stop UFSD. Upload the new image into the same data set. Start UFSD, then
 HTTPD.
 
-*What can go wrong.* #cmd("UFSD062E") at the mount: the block size is not
-4096, or the file was sent in text mode. A #cmd("404") on every request: the
+*What can go wrong.* #cmd("UFSD124E") at the mount: the block size is not
+4096. #cmd("UFSD044E"): the data set holds no file system of format 2, for
+example because the file was sent in text mode. #cmd("UFSD041E"): the disk is
+one of format 1. A #cmd("404") on every request: the
 mount point is not the document root, for example #cmd("/WWW") against
 #cmd("/www"). #cmd("HTTPD043W") at the first request for a file, and a 503:
 UFSD is not running, or it is not of the 2.0 line (see @ug-install-ufsd).
@@ -1528,8 +1538,13 @@ The display modules are not reachable. Nothing names them until you add a
       resource that has no profile (@ug-install-rakfsetup).],
     [#cmd("HTTPD043W") at the first request for a file, and a 503], [UFSD is
       not running, or it is not of the 2.0 line (@ug-install-ufsd).],
-    [#cmd("UFSD062E") at the mount], [The webroot data set has not the block
-      size 4096, or the image was sent in text mode (@ug-install-webroot).],
+    [#cmd("UFSD124E") at the mount], [The webroot data set has not the block
+      size 4096 (@ug-install-webroot).],
+    [#cmd("UFSD044E") at the mount], [The data set holds no file system of
+      format 2, for example because the image was sent in text mode
+      (@ug-install-webroot).],
+    [#cmd("UFSD041E") at the mount], [The webroot disk is of format 1, as
+      HTTPD 4.6.0 and earlier used it (@ug-install-webroot).],
     [#cmd("HTTPD020W") at the start], [The DD #cmd("HTTPPRM") is missing
       (@ug-install-proc).],
     [#cmd("HTTPD014E"), #cmd("HTTPD015E") or #cmd("HTTPD016E") at the start],

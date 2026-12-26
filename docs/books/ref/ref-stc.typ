@@ -1005,7 +1005,7 @@ The job allocates the data set with the attributes that the image needs.
   label of an existing data set and invents one only for a new data set. The job
   fixes #cmd("BLKSIZE=4096"), the block size that the image was formatted with.
   UFSD compares the two at MOUNT and refuses a mismatch with
-  #cmd("UFSD062E SUPERBLOCK VALIDATION FAILED FOR dsn").
+  #cmd("UFSD124E SUPERBLOCK READ/VALIDATION FAILED FOR DSN=dsn").
 - The space is in the primary extent only. The file system is addressed by block
   number inside the primary extent, so a block in a secondary extent would never
   be reached.

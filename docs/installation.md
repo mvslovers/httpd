@@ -708,7 +708,7 @@ development source.
 | `SYS2.PROCLIB(HTTPD)` | **keep it**, see point 6 |
 | `SYS2.SYSINLIB(HTTPPRM0)`, the configuration | keep it |
 | RAKF: the user `HTTPD` and the profile `MVSMF.CONSOLE` | keep them, skip step 8 |
-| `HTTPD.WEBROOT.UFS`, mounted by UFSD at `/www` | keep it, skip step 9 |
+| `HTTPD.WEBROOT.UFS`, mounted by UFSD at `/www` | it is of format 1: the UFSD 2.0 upgrade converts it (step 9) |
 | `MVSMF.LINKLIB` | leave it: it is mvsMF's library |
 
 1. Upload the two XMIT files ([step 3](#3-upload-the-two-xmit-files)). FTPD
@@ -1321,8 +1321,11 @@ client can log in.
 
 ## 9. The webroot disk
 
-**On TK5 Update 6 skip this step:** `HTTPD.WEBROOT.UFS` is there, and UFSD
-mounts it at `/www`.
+**On TK5 Update 6** the disk `HTTPD.WEBROOT.UFS` is of format 1, and UFSD 2.0
+does not mount it. The upgrade to UFSD 2.0 on TK5 converts it into a new disk
+and mounts that at `/www`; see
+[TK5 Update 6](https://github.com/mvslovers/ufsd/blob/main/docs/installation.md#tk5-update-6)
+in the UFSD installation guide. After that upgrade, skip this step.
 
 `DOCROOT` names a path in the UFSD filesystem, so the pages HTTPD serves live on
 a UFS disk and not in a library. The archive carries one ready to use:
@@ -1352,7 +1355,12 @@ nothing static to serve; every `MOD=` route works regardless.
 and refuses a disk of format 1 with `UFSD041E` (see the UFSD guide, "A Disk of
 Format 1").
 
-**Already have a webroot? Skip this step entirely.** Since 4.1.0 the name
+**A webroot disk that HTTPD 4.6.0 or earlier served is of format 1.** Convert
+it to format 2 (see "Converting a Disk of Format 1" in the UFSD User's Guide),
+or load the shipped image into a new data set and mount that. The shipped image
+holds the welcome page only, not the pages that you added to the old disk.
+
+**Already have a webroot of format 2? Skip this step entirely.** Since 4.1.0 the name
 carries no version, so `HTTPD.WEBROOT.UFS` is very likely the disk you are
 already serving — this is the one dataset an upgrade must leave alone, and
 section 12 never scratches it. The allocate below is `DISP=(NEW,CATLG)` and so
@@ -1500,10 +1508,11 @@ directory.
 
 | What you see | What it means |
 |---|---|
-| `UFSD062E SUPERBLOCK VALIDATION FAILED FOR …` | the dataset's `BLKSIZE` is not the image's 4096 — or the transfer was not binary |
+| `UFSD124E SUPERBLOCK READ/VALIDATION FAILED FOR DSN=…` | the dataset's `BLKSIZE` is not the image's 4096 |
+| `UFSD044E ddname: NOT A VALID UFS DISK …` | the dataset holds no file system of format 2, for example because the transfer translated the bytes; upload again in binary |
+| `UFSD041E ddname: FORMAT 1 DISK, …` | a webroot disk of an earlier HTTPD release (see above) |
 | `503` on `/`, and `HTTPD043W` on the console | UFSD is not running, or it is not a UFSD 2.0 (step 2) |
 | `404` on `/` | The image is mounted somewhere other than `DOCROOT` — also `/WWW` against `DOCROOT=/www`: `MOUNT LIST` shows the mount point as UFSD holds it — or UFSD refused the identity of the file session (`HTTPD046E`), or the server has no file system (`UFS=0`, or `HTTPD044W`) |
-| a page of mojibake | the transfer translated the bytes; upload again in binary |
 
 ### Replacing the content later
 
@@ -2760,7 +2769,9 @@ nothing above touches it.
 | A route answers `200` to anyone | It carries no `AUTH=`, or no route claims the path at all. Both are public by design — step 7. `/.dsrv?target=MOD` prints the policy each route actually got |
 | `401` on a route showing `AUTH=NONE` | Not HTTPD's gate. mvsMF runs its own auth track on `/zosmf/*` — establish which layer answered before debugging HTTPD's |
 | `S106` at start on a freshly installed library | The XMIT was uploaded in text mode. Re-upload in **binary** and re-run the install job |
-| `UFSD062E SUPERBLOCK VALIDATION FAILED` at `MOUNT` | The webroot dataset was not allocated `RECFM=U BLKSIZE=4096`, or the image was uploaded in text mode — step 9 |
+| `UFSD124E SUPERBLOCK READ/VALIDATION FAILED` at `MOUNT` | The webroot dataset was not allocated `RECFM=U BLKSIZE=4096` — step 9 |
+| `UFSD044E … NOT A VALID UFS DISK` at `MOUNT` | The data set holds no file system of format 2, for example because the image was uploaded in text mode — step 9 |
+| `UFSD041E … FORMAT 1 DISK` at `MOUNT` | The webroot disk is one that HTTPD 4.6.0 or earlier served. UFSD 2.0 does not mount it — step 9 |
 | `404` on `/` with UFSD running | The webroot is mounted somewhere other than `DOCROOT`, or nothing is mounted there at all — step 9 |
 | The step ends `CC 0000` but nothing was ever served | A clean `/P HTTPD` and a refused start are `CC 0000` and `CC 0008`. If it is 0000, the server ran — look for what stopped it |
 
