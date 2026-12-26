@@ -313,7 +313,7 @@ a request with two #cmd("Host") headers. A request with a malformed
 #cmd("Content-Length") gets 400. HTTP/1.1 requests without a #cmd("Host")
 header get 400 too. A path that is not in plain form gets 400, unless the
 pattern of the route begins with #cmd("/") (@ref-http-path). A method other than GET, HEAD, PUT, POST and DELETE gets
-405. A request with #cmd("Expect: 100-continue") is answered by the server
+405\. A request with #cmd("Expect: 100-continue") is answered by the server
 (HTTP/1.1 only). None of these requests reaches the module.
 
 The body of a request is treated by the method.

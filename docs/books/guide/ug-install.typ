@@ -413,8 +413,7 @@ is gone. Wait for it before you go on. There is no
 The capture is older than the two-job package. It shows the allocation job of
 the one-job package of 4.5.1, run a second time on a system that already had
 the libraries. The two-job package was not run against a running HTTPD, so
-where exactly its jobs wait was not measured. Wait for #cmd("$HASP395 HTTPD
-ENDED") before you submit the install job in any case.
+where exactly its jobs wait was not measured. Wait for #cmd("$HASP395 HTTPD ENDED") before you submit the install job in any case.
 
 == Setting the Shipped HTTPD Aside on TK5 Update 6 <ug-install-tk5u6>
 
@@ -551,8 +550,7 @@ says. On MVS/CE the job ran with the defaults, and both steps ended with 0000. *
 Leave the #cmd("COND") as it is. On another system write the volumes that you
 want the libraries on. If the library is to be on the APF list, #cmd("TGTVOL")
 is the volume of the entry (@ug-install-auth). A volume that is not mounted
-does not fail the job, it holds it: the console shows #cmd("IEF238D ... REPLY
-DEVICE NAME OR 'CANCEL'"). Reply #cmd("CANCEL"), correct the volume and submit
+does not fail the job, it holds it: the console shows #cmd("IEF238D ... REPLY DEVICE NAME OR 'CANCEL'"). Reply #cmd("CANCEL"), correct the volume and submit
 the job again. The header of the job says so; that case was not run here.
 
 The job has two steps:
@@ -1370,8 +1368,7 @@ output of #cmd("GUARD") shows the status that it looked at:
 #screen(raw(read("../ex/ug-install/accept-guard.txt")))
 
 The output of #cmd("ACCEPT") has five #cmd("HMA2380") lines with
-#cmd("LIBRARY=AHTTPLOD"), and it ends with #cmd("HMA2270 ACCEPT PROCESSING
-SUCCESSFULLY COMPLETED"):
+#cmd("LIBRARY=AHTTPLOD"), and it ends with #cmd("HMA2270 ACCEPT PROCESSING SUCCESSFULLY COMPLETED"):
 
 #screen(raw(read("../ex/ug-install/accept-smp.txt")))
 
@@ -1451,8 +1448,7 @@ The display modules are not reachable. Nothing names them until you add a
       again (@ug-install-alloc).],
     [The accept job ends with 8 in #cmd("NOTAPPL")], [The SYSMOD is not applied
       (@ug-install-accept).],
-    [The accept job ends with a JCL error, #cmd("HTTPLOAD - DATA SET NOT
-      FOUND")], [The accept job has run before. Nothing is left to accept
+    [The accept job ends with a JCL error, #cmd("HTTPLOAD - DATA SET NOT FOUND")], [The accept job has run before. Nothing is left to accept
       (@ug-install-accept).],
     [The RECEIVE step ends with a return code that is not zero], [The XMIT
       file was sent in text mode, or its record format is not FB 80
