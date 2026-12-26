@@ -1,4 +1,4 @@
--- static/ ships as a formatted UFS370 image, because a UFS disk cannot travel
+-- static/ ships as a formatted UFS disk image, because a UFS disk cannot travel
 -- any of the ways the rest of the package does: SMP has no element type for a
 -- DSORG=PS/RECFM=U image and must never touch site content, and TSO RECEIVE
 -- allocates its own target and refuses to merge into an existing dataset -- a
@@ -15,8 +15,8 @@
 --
 -- The image is disk format 2 (UFS1), the only format UFSD 2.0 mounts; UFSD
 -- refuses a format 1 disk.  `ufsd-utils create` writes format 2 from release
--- 2.0.0 on, and that is why the pin in mbt.toml must not go below it: an older
--- ufsd-utils writes format 1 and the image no UFSD 2.0 will mount.
+-- 2.0.0 on, so the pin in mbt.toml must not go below that: an older ufsd-utils
+-- does not know `--format 2` and the build fails.
 --
 -- The task is written out here and does not use mbt-ufs's ufs.webroot, because
 -- the plugin (0.1.0) always passes --owner and --group to `create`, and format

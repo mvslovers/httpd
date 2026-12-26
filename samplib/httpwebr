@@ -3,18 +3,19 @@
 //*
 //* HTTPWEBR - allocate the dataset the webroot disk is uploaded to
 //*
-//* The release archive carries httpd-webroot.img: a formatted UFS370
-//* filesystem holding the pages HTTPD serves from DOCROOT.  You upload
-//* it with IND$FILE and mount it with UFSD.  The installation guide
-//* has the whole procedure -- this job is only its first step.
+//* The release archive carries httpd-webroot.img: a UFS filesystem of
+//* disk format 2 holding the pages HTTPD serves from DOCROOT.  You
+//* upload it with IND$FILE and mount it with UFSD 2.0.  The
+//* installation guide has the whole procedure -- this job is only its
+//* first step.
 //*
 //* RUN THIS BEFORE THE UPLOAD.  IND$FILE allocates an existing dataset
 //* DISP=SHR and takes the DCB from its label; it invents one only when
 //* the dataset is not there.  Allocating it here is what pins
 //* BLKSIZE=4096, the block size the image was formatted with.  UFSD
-//* compares the two at MOUNT and refuses a mismatch with:
+//* refuses a dataset with another block size at MOUNT:
 //*
-//*     UFSD062E SUPERBLOCK VALIDATION FAILED FOR <dsn>
+//*     UFSD124E SUPERBLOCK READ/VALIDATION FAILED FOR DSN=<dsn>
 //*
 //* Primary extent only, on purpose.  The filesystem is addressed by
 //* block number within the primary extent, so blocks in a secondary

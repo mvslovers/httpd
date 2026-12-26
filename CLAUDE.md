@@ -49,7 +49,7 @@ every merge, and if it ever disagrees with `gh issue list`, the tracker wins.
 "mvslovers/crypto370" = ">=1.0.1"
 
 [tools]
-ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "1.0.1" }
+ufsd-utils = { repo = "mvslovers/ufsd-utils", version = "2.0.0" }
 
 [plugins]
 "mvslovers/mbt-stc" = "^0.1"

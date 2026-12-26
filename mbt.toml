@@ -651,7 +651,7 @@ target = "HTTPD.DEV.LINKLIB"
 #
 #   load modules -> XMIT -> staging HTTPLOAD -> SMP ++MOD -> HTTPD.LINKLIB
 #   samplib/     -> XMIT -> TSO RECEIVE                   -> HTTPD.SAMPLIB
-#   static/      -> UFS370 image -> IND$FILE              -> HTTPD.WEBROOT.UFS
+#   static/      -> UFS image    -> IND$FILE              -> HTTPD.WEBROOT.UFS
 #
 # The webroot disk (issue #252) rides neither of the first two, and not because
 # of a gap in the tooling: SMP has no element type for a DSORG=PS/RECFM=U image
