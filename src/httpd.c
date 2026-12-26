@@ -101,10 +101,16 @@ close_stale_port(int port)
 ** established exactly as reliably as the static's initializer was. */
 
 /* Does the security system take any userid?  Log on with a userid and password
-** that cannot exist.  A system that checks answers no (RAKF 2.x: RC 28); old
-** RAKF without its USERS/PROFILES tables answers every request with a fixed
-** STC/STCGROUP ACEE and RC 0.  Then no login can be trusted, and the flag in
-** the HTTPD block makes every login path refuse (HTTPD042W).
+** that cannot exist.  A system that checks answers no (RC 28 for the unknown
+** user); old RAKF without its USERS/PROFILES tables answers every request with
+** RC 0 and the STC/STCGROUP ACEE.  Then no login can be trusted, and the flag
+** in the HTTPD block makes every login path refuse (HTTPD042W).
+**
+** racf_login() does not hand out an ACEE that carries another user's name: it
+** returns NULL with RC 8, so on such a system the first logon looks refused.
+** RC 8 alone proves nothing -- a system that checks answers it too, if a user
+** HTTPPRB is defined.  So ask again as STC, the one name the open system's
+** ACEE does carry: only a system that does not check accepts that password.
 **
 ** Runs inside stc_identity()'s supervisor window: RACINIT needs key 0.  The
 ** flag is in the HTTPD block, not in module storage (see the note above). */
@@ -113,6 +119,10 @@ sec_probe(HTTPD *httpd)
 {
 	int		racf_rc	= 0;
 	ACEE	*acee	= racf_login("HTTPPRB", "NOT.A.PW", NULL, &racf_rc);
+
+	if (!acee && racf_rc == 8) {
+		acee = racf_login("STC", "NOT.A.PW", NULL, &racf_rc);
+	}
 
 	if (acee) {
 		racf_logout(&acee);

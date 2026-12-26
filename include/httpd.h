@@ -343,7 +343,7 @@ struct httproute {
 
 /* AUTH= selects TWO things, and neither of them is the credential source:
    whether the route needs authentication at all, and how an unauthenticated
-   request is challenged.  The source is not per-route -- resolve_credential()
+   request is challenged.  The source is not per-route -- http_resolve_credential()
    runs in httppc() BEFORE the route is even looked up, so every route already
    accepts every source (Sec-Token, LtpaToken2, Bearer, Basic).
 
@@ -695,7 +695,8 @@ extern const char *http_realm(HTTPD *)                                     asm("
 #define HTTP_SESSION_NOMEM   (-4)   /* out of storage, or RACF failed otherwise */
 extern int http_new_session(HTTPC *)                                       asm("HTTPNSES");
 extern double httpsecs(double *psecs)									asm("HTTPSECS");
-extern CRED *httptkcr(const char *b64, unsigned maxage)					asm("HTTPTKCR");
+extern CRED *httptkcr(const char *b64, unsigned maxage, unsigned addr)		asm("HTTPTKCR");
+extern void http_resolve_credential(HTTPC *httpc)						asm("HTTPRSCR");
 extern int httpcred(HTTPC *httpc)										asm("HTTPCRED");
 extern int dbgfail(HTTPD *httpd, FILE *fp)								asm("DBGFAIL");
 extern void dbgopen(HTTPD *httpd)									asm("DBGOPEN");

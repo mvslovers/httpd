@@ -145,7 +145,7 @@ sign), the name of the field, a description, and the contents.
 
 The pages use the status 200 and the type #cmd("text/html"). A problem such as
 a missing address is reported in the text of the page, still with the status
-200.
+200\.
 
 ==== Target HTTPD <ref-dm-dsrv-httpd>
 
@@ -154,7 +154,7 @@ table that follows has one row for every field of the control block, in order of
 offset. The fields are these.
 
 #tab(caption: [The fields shown for target HTTPD])[
-  #table(columns: (1.5in, 1fr),
+  #table(columns: (1.75in, 1fr),
     [Field], [Contents],
     [#cmd("eye")], [The eye catcher of the block.],
     [#cmd("httpx")], [The address of the function vector (@ref-api-vector). A
@@ -526,7 +526,7 @@ buffer; the logical record length and the block size; the file position; the
 buffer address (a link opens it) with the pointers into it; the flags, which
 are decoded as #cmd("DYNAMIC"), #cmd("OPEN"), #cmd("READ"), #cmd("WRITE"),
 #cmd("APPEND"), #cmd("BINARY"), #cmd("RECORD"), #cmd("BSAM"), #cmd("TERM"),
-#cmd("ERROR") and #cmd("EOF"); the record format, which is decoded (fixed,
+#cmd("ERROR") and #cmd("EOF")\; the record format, which is decoded (fixed,
 variable or undefined, and the attributes blocked, spanned, ASA, machine
 control, key length); the DD name, the member, the data set name and the mode.
 

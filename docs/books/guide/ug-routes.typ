@@ -57,6 +57,12 @@ For a request on an extension route HTTPD sets the variable
 request, so that the module knows which file the client asked for. No other
 route gets this variable.
 
+#idx("HTTPLUA")#idx("HTTPREXX")
+HTTPLUA 1.0.0 and HTTPREXX 1.0.0, the server modules for Lua and REXX, run the
+file that this variable names and no other. Give them extension routes, for
+example #cmd("MOD=HTTPLUA *.lua"). On a prefix pattern or a plain path they
+answer with the status 404.
+
 Each #cmd("MOD") line adds one route. Many routes can use the same module, as
 the examples in this chapter show. HTTPD reads at most 8 words of a line.
 Words after the eighth are ignored without a message.
@@ -78,9 +84,10 @@ public explicitly.
 
 Two details prevent surprises:
 
-- A pattern that ends in #cmd("/*") does not claim the directory itself. A
-  route for #cmd("/private/*") does not cover the path #cmd("/private").
-  Add a plain-path route when you need that.
+- A pattern that ends in #cmd("/*") does not claim the path without the slash.
+  A route for #cmd("/private/*") covers #cmd("/private/") and everything below
+  it. It does not cover the path #cmd("/private")
+  (@ug-routes-directory).
 - A line that is only options, such as
   #cmd("LOC=AUTH=BASIC RES=FACILITY:HTTPD.ADMIN"), has no path. HTTPD does not
   start with such a line, because the path would be public
@@ -103,7 +110,10 @@ Write the specific routes first and the general ones last.
 === What a Pattern Matches
 
 HTTPD matches the path of the request, without the query string. A pattern is
-of one of two kinds.
+of one of two kinds. A path that is not in plain form, such as a path with
+#cmd("//") or with a part #cmd("..") between two slashes, gets the status 400
+(@ug-static-path). From HTTPD 4.7.0 on this holds for every route, so no module
+receives such a path.
 
 #tab(caption: [The two kinds of pattern])[
   #table(columns: (1.2in, 1fr),
@@ -140,9 +150,33 @@ A path that no route claims is public and is served as a file:
 
 #screen(raw(read("../ex/ug-routes/pattern-exact-other.txt")))
 
-If you want to protect everything below a directory, write
-#cmd("LOC=/pub/*"). A route for a directory and for everything below it needs
-two lines, one for the directory and one with the trailing #cmd("/*").
+=== A Directory and Everything Below It <ug-routes-directory>
+
+#idx("directory", "route")#idx("index file", "route")
+If you want to protect a directory and everything below it, write one line,
+such as #cmd("LOC=/private/*"). It covers the path #cmd("/private/"), the index
+page of the directory (@ug-static-dirs) and all files below it. It does not
+cover #cmd("/private") without the slash. HTTPD serves no directory for that
+path (@ug-static-dirs). Add a line #cmd("LOC=/private") only if HTTPD shall ask
+for a login there too.
+
+Do not put a second line #cmd("LOC=/private/") with a login above the first
+one. The path #cmd("/private/") then belongs to one route and the file
+#cmd("/private/index.html") to another. HTTPD does not send an index file from
+another route that asks for a login. The directory answers 404, also to a user
+who is logged in. The member has these two lines:
+
+#screen(raw(read("../ex/ug-routes/dir-two-lines-prm.txt")))
+
+The directory is not found, although the file is there and its own path serves
+it:
+
+#screen(raw(read("../ex/ug-routes/dir-two-lines.txt")))
+
+With only the line #cmd("LOC=/private/*"), the same request gets the index
+page:
+
+#screen(raw(read("../ex/ug-routes/dir-one-line.txt")))
 
 === The First Line Wins
 
@@ -176,9 +210,12 @@ without a login and check that you get the 401.]
 #idx("/login")#idx("/logout")
 The paths #cmd("/login") and #cmd("/logout") belong to HTTPD. A request for one
 of them goes to the login code of HTTPD whatever the routes say. Do not write
-a route for them. The paths that match #cmd("/login.*") and
-#cmd("/favicon.*") are exempt from the login for the methods GET and HEAD, so
-that the login page can load its parts (@ug-security).
+a route for them. A path #cmd("/login.")#var("ext") or
+#cmd("/favicon.")#var("ext") directly under #cmd("/") needs no login for the
+methods GET and HEAD on a #cmd("LOC") route, so that the login page can load its
+parts. On a #cmd("MOD") route it needs the login of that route, from HTTPD 4.7.0
+on (@ug-security-exempt). A path that no route matches is public. A file of such
+a name in a directory below #cmd("/") is an ordinary file.
 
 == The Standard Module: mvsMF <ug-routes-mvsmf>
 
@@ -293,8 +330,7 @@ starts. The failure comes with the first request:
 
 #screen(raw(read("../ex/ug-routes/nosuch-module-request.txt")))
 
-The client gets the status 503 and the text #cmd("External program NOSUCH was
-not found"). The console shows the system message #cmd("IEA703I 806- 4") and,
+The client gets the status 503 and the text #cmd("External program NOSUCH was not found"). The console shows the system message #cmd("IEA703I 806- 4") and,
 after it, #cmd("HTTPD908E") (the last two lines of the start capture above).
 The completion code S806 means that the system found the module neither in the
 #cmd("STEPLIB") nor in the link list. If you see this, check the name in the
@@ -332,9 +368,9 @@ Read the console lines one after the other.
   no profile for #cmd("FACILITY:HTTPD.NOPROFILE"), so any user who is logged in
   passes. The text says the route is #cmd("NOT GATED"). A mistake in the
   resource name gives the same message (@ug-security). A class that RAKF does
-  not define gives the same message with RAKF 1.2.x (measured on TK5). With
-  RAKF 2.0.0 (MVS/CE) it gives no message and a 403 for every request. With
-  #cmd("RES_NOPROFILE=DENY") in the member the message is #cmd("HTTPD426W") and
+  not define gives the same message with RAKF 1.2.x (measured on TK5 before
+  Update 6). With RAKF 2 (MVS/CE, TK5 Update 6) it gives no message and a 403
+  for every request. With #cmd("RES_NOPROFILE=DENY") in the member the message is #cmd("HTTPD426W") and
   the route refuses every request (@ug-security-noprofile).
 - #cmd("HTTPD440W") is the missing module of the first route.
 

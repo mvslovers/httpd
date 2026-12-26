@@ -1,0 +1,3 @@
+ADDUSER WEBTEST PASSWORD(TEST123) DFLTGRP(USER)
+ADDUSER: User WEBTEST  successfully defined
+ADDUSER: Run RAKFUSER to activate the changes

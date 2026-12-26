@@ -146,8 +146,7 @@ shows
 HTTPD908E EXTERNAL PROGRAM REXX failed with U0801 ABEND
 ```)
 
-and the client gets status 503 with the text #cmd("External program REXX failed
-with U0801 ABEND"). The other requests of the server go on. A module that is
+and the client gets status 503 with the text #cmd("External program REXX failed with U0801 ABEND"). The other requests of the server go on. A module that is
 linked against a LIBC/370 older than 1.0.3 does not ask for the stack with a
 condition and abends #cmd("S80A") instead, from inside the system.
 #cmd("HTTPD904E") and #cmd("HTTPD999E") are the same shortage in the storage of
@@ -436,11 +435,13 @@ authorization of the STEPLIB and of the task with SVC 244.
 #idx("HTTPD004I")
 #idx("HTTPD004W")
 #idx("RACINIT")
-RAKF has no table of started procedures. It uses the name of the procedure only
-to find out that the caller is a started task, and it gives every started task
-the same account, STC/STCGROUP. On a standard RAKF profile set this account
-holds ALTER authority on every data set of the system. HTTPD does not keep it.
-At the start the server logs on as the user id of #cmd("STCUSER") and
+RAKF 1.2.x (TK5 before Update 6) has no table of started procedures. It uses
+the name of the procedure only to find out that the caller is a started task,
+and it gives every started task the same account, STC/STCGROUP. RAKF 2 (TK5
+Update 6, MVS/CE) looks for a user with the name of the procedure in its user
+table and uses it. A started task without one gets STC/STCGROUP and the message
+#cmd("RAKF0010I"). On a standard RAKF profile set the group STCGROUP holds ALTER
+authority on every data set of the system. At the start the server logs on as the user id of #cmd("STCUSER") and
 #cmd("STCGROUP") (@ref-stc-exec).
 
 The server reads these two keywords from the PARM string and not from the
@@ -457,7 +458,11 @@ The logon works in this order:
   without a password.
 + When the call works, the new ACEE becomes the resting identity of the address
   space, and the server writes #cmd("HTTPD004I"). When it fails, the server
-  writes #cmd("HTTPD004W") and keeps the identity that the task had.
+  writes #cmd("HTTPD004W") and keeps the identity that the task had. From
+  HTTPD 4.6.0 the call fails with #cmd("RC=8") also when the product hands back
+  another user than the one asked for, as RAKF 1.2.x (TK5 before Update 6) does
+  without a valid user
+  table.
 
 #tab(caption: [The messages for the identity])[
   #table(columns: (0.95in, 1fr),
@@ -473,8 +478,11 @@ The logon works in this order:
   )
 ]
 
-A failed logon is a warning and does not stop the start. The inherited identity
-is the more powerful one, so the warning needs action: define the user id.
+A failed logon is a warning and does not stop the start. The task then does not
+run under the user that you named, so the warning needs action: define the user
+id. An inherited STC/STCGROUP, as with RAKF 1.2.x (TK5 before Update 6), has far
+more authority than the server needs. On TK5 Update 6 the task of the procedure
+#cmd("HTTPD") inherits the user #cmd("HTTPD") instead.
 
 The new ACEE is not freed while the server runs. The server also keeps the old
 ACEE and does not release it. When the logon fails, the task would otherwise be
@@ -510,10 +518,12 @@ which resource a request is checked against, with the keyword #cmd("RES=")
       after the logon of the task and in the same supervisor state. A product
       that checks refuses it, and RAKF writes #cmd("RAKF0004"). If the
       product returns an ACEE, it accepts any user id. The server then
-      writes #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS
-      REFUSED") and refuses every logon of a client (below). There is no test
+      writes #cmd("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED") and refuses every logon of a client (below). There is no test
       when #cmd("HTTPD003W") skipped the logon of the task, and none later. The
-      user id #cmd("HTTPPRB") is reserved.],
+      user id #cmd("HTTPPRB") is reserved. From HTTPD 4.6.0, a refusal with
+      #cmd("RC=8") is followed by a second test logon, with the user id
+      #cmd("STC") and the same password. An ACEE for that one has the same
+      effect.],
     [Logon of a client, RACINIT with user id and password], [A route with
       #cmd("AUTH=BASIC"), #cmd("AUTH=FORM") or #cmd("AUTH=TOKEN") checks the
       user id and the password of the client. A form login that works gives
@@ -540,7 +550,8 @@ which resource a request is checked against, with the keyword #cmd("RES=")
       #cmd("HTTPD426W NO PROFILE FOR class:resource -- path REFUSES ALL REQUESTS"),
       and every request that reaches the check gets status 403. A typing error
       in the resource name looks like this. A class that RAKF does not define looks like this
-      with RAKF 1.2.x and does not with RAKF 2.0.0, see below.],
+      with RAKF 1.2.x (TK5 before Update 6) and does not with RAKF 2 (MVS/CE, TK5
+      Update 6), see below.],
     [Authorization by SVC 244], [The security product allows or refuses the SVC
       for the account of the task. The server does not check the profile
       itself.],
@@ -558,16 +569,18 @@ does not change what a system answers with 0 or with 8.
 
 #idx("RAKF0012")
 The level of RAKF decides what a class that it does not define gives. RAKF 2.0.0
-(MVS/CE) gives the return code 8 for a class that is not in the class
-descriptor table of the system. It writes #cmd("RAKF0012 UNDEFINED CLASS class")
+(MVS/CE) and 2.1.1 (TK5 Update 6) give the return code 8 for a class that is not in the class
+descriptor table of the system. They write #cmd("RAKF0012 UNDEFINED CLASS class")
 to the console. The route refuses every request, the probe stays silent and
 #cmd("RES_NOPROFILE") changes nothing. A class with a typing error gives this
-answer. RAKF 1.2.x (measured on TK5) gives the return code 4 for such a class,
+answer. RAKF 1.2.x (measured on TK5 before Update 6) gives the return code 4 for
+such a class,
 with no message: the probe writes #cmd("HTTPD425W") or, with
 #cmd("RES_NOPROFILE=DENY"), #cmd("HTTPD426W"), and without the keyword the route
-is open. A resource name with a typing error gives the return code 4 on both
-levels when no profile covers the misspelled name. A measurement with the RAKF
-of MVS/CE (RAKF 2.0.0) and with that of TK5 (RAKF 1.2.x) gave the return code 0
+is open. A resource name with a typing error gives the return code 4 on all
+these levels when no profile covers the misspelled name. A measurement with the RAKF
+of MVS/CE (RAKF 2.0.0) and with that of TK5 before Update 6 (RAKF 1.2.x) gave
+the return code 0
 on both for a batch user, the operator #cmd("IBMUSER"), for the classes
 #cmd("TAPEVOL"), #cmd("DASDVOL") and #cmd("TERMINAL") without a profile. The
 start probe, which runs with the identity of the server, stays silent for these
@@ -773,15 +786,18 @@ install job does. The _HTTPD User's Guide_ explains how to install it, in
 === The FMID <ref-stc-fmid>
 
 The FMID of a release is #cmd("THTP") and three digits: the major version, the
-minor version and the patch version. HTTPD 4.4.0 is #cmd("THTP440"), and
-HTTPD 4.5.0 is #cmd("THTP450"). A release spends its FMID once, and the FMID is
+minor version and the patch version. HTTPD 4.5.0 is #cmd("THTP450"), and
+HTTPD 4.6.0 is #cmd("THTP460"). A release spends its FMID once, and the FMID is
 never used again. No component of the version may exceed 9, because a FMID has
 7 characters and no room for a second digit. A patch is a new function level and
 not a PTF on the old one. The package build makes no PTF.
 
 The build derives the FMID and the predecessor from the version in the project
 file. Version 4.5.0 gives #cmd("THTP450") and deletes #cmd("THTP440"). A patch
-release needs an explicit FMID.
+release needs an explicit FMID. A release that has to delete something else than
+the derived predecessor names it in the project file: 4.6.0 deletes
+#cmd("THTP451") and #cmd("THTP450"), because the derived value would name
+#cmd("THTP450") only.
 
 Each release deletes its predecessor. The SYSMOD carries a #cmd("++VER")
 statement with the operand #cmd("DELETE"), for example

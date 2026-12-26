@@ -19,6 +19,7 @@ int main(int argc, char **argv)
 	unsigned	saltlen = strlen(salt);
 	unsigned 	count;
 	unsigned	n;
+	char		line[128];	/* wtof() has no 64 bit conversions */
 	utime64_t	before;
 	utime64_t	after;
 	__64		usec;
@@ -35,13 +36,17 @@ int main(int argc, char **argv)
     before = utime64(NULL);
 	after = utime64(NULL);
 	__64_sub(&after, &before, &usec);
-	wtof("before=%llu, after=%llu, usec=%llu", before.u64, after.u64, usec.u64);
+	snprintf(line, sizeof(line), "before=%llu, after=%llu, usec=%llu",
+		before.u64, after.u64, usec.u64);
+	wtof("%s", line);
 	
     before = utime64(NULL);
 	rc = cred_init(salt, saltlen);
 	after = utime64(NULL);
 	__64_sub(&after, &before, &usec);
-	wtof("cred_init(\"%s\",%u) rc=%d usec=%llu", salt, saltlen, rc, usec.u64);
+	snprintf(line, sizeof(line), "cred_init(\"%s\",%u) rc=%d usec=%llu",
+		salt, saltlen, rc, usec.u64);
+	wtof("%s", line);
 	if (rc==0) {
 		key = credkey();
 		// wtodumpf(key, sizeof(CREDKEY), "CREDKEY");

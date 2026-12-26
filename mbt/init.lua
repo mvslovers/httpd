@@ -1,4 +1,4 @@
--- static/ ships as a formatted UFS370 image, because a UFS disk cannot travel
+-- static/ ships as a formatted UFS disk image, because a UFS disk cannot travel
 -- any of the ways the rest of the package does: SMP has no element type for a
 -- DSORG=PS/RECFM=U image and must never touch site content, and TSO RECEIVE
 -- allocates its own target and refuses to merge into an existing dataset -- a
@@ -13,13 +13,31 @@
 -- included.  Only 0x85 and 0xF7 fail to round-trip, so a text file must avoid
 -- characters whose UTF-8 encoding contains them.
 --
--- The plugin's defaults are what the image always was: 1M, block size 4096,
--- owner IBMUSER, group SYSPROG, built before `mbt package` and `mbt dist`.
--- 1M is 256 blocks of 4096, which the inode list caps at 62 files -- the same
--- 62 any disk up to 512 blocks gets, so a larger image buys space, not files.
--- Owner and group are metadata: UFSD enforces the MOUNT's OWNER(), not the
--- inode owner.  They are fixed anyway, so a release artifact does not carry
--- whatever userid happened to build it.
-local ufs = require("mvslovers/mbt-ufs")
-
-ufs.webroot { from = "static", image = "build/webroot/httpd-webroot.img" }
+-- The image is disk format 2 (UFS1), the only format UFSD 2.0 mounts; UFSD
+-- refuses a format 1 disk.  `ufsd-utils create` writes format 2 from release
+-- 2.0.0 on, so the pin in mbt.toml must not go below that: an older ufsd-utils
+-- does not know `--format 2` and the build fails.
+--
+-- The task is written out here and does not use mbt-ufs's ufs.webroot, because
+-- the plugin (0.1.0) always passes --owner and --group to `create`, and format
+-- 2 refuses both: it stores a numeric uid and gid, and the root directory gets
+-- 0 and 0.  Owner and group are metadata either way: UFSD enforces the MOUNT's
+-- OWNER(), not the inode owner.  They are left at their defaults, so a release
+-- artifact does not carry whatever userid happened to build it.
+--
+-- 1M is 256 blocks of 4096.  Format 2 sizes its inodes with one per 8192 bytes
+-- of the volume, which is 128 for this image, 125 of them free; a larger image
+-- buys space, and files in proportion.  Built before `mbt package` and
+-- `mbt dist`, which put it into the archive.
+mbt.task {
+  name        = "webroot",
+  description = "UFS image build/webroot/httpd-webroot.img (disk format 2), from static/",
+  before      = { "package", "dist" },
+  inputs      = { "static" },
+  outputs     = { "build/webroot/httpd-webroot.img" },
+  run = function(ctx)
+    local ufs, img = ctx.tool("ufsd-utils"), ctx.out[1]
+    ctx.exec { ufs, "create", img, "--format", "2", "--size", "1M", "--blksize", "4096" }
+    ctx.exec { ufs, "cp", "-r", "static/", img .. ":/" }
+  end,
+}

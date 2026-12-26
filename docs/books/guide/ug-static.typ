@@ -150,6 +150,35 @@ not add the slash for the client. It does not answer with a redirect:
 So a link to a directory has to end in a slash. The path #cmd("/docs") gets
 the answer above, and the path #cmd("/docs/") gets the index file.
 
+The other way round, a slash at the end always means a directory. A file name
+with a slash behind it is not found:
+
+#screen(raw(read("../ex/ug-static/file-slash.txt")))
+
+=== Index Files and Routes <ug-static-index>
+
+#idx("index file", "route")
+An index file has a path of its own, such as #cmd("/docs/index.html"), and a
+route can claim that path. For the directory URL #cmd("/docs/") HTTPD sends the
+file only in one of these cases:
+
+- No route claims the path of the file.
+- The route of the file has no program and asks for no login.
+- The route of the file is the same line that claims the directory URL.
+
+Otherwise HTTPD passes over the file. It goes on from #cmd("index.html") to
+#cmd("default.html"), and when neither can be sent, the answer is 404, also to
+a user who is logged in. It is a 403 instead if UFSD refused the user a file
+that HTTPD did try to open (@ug-static-identity). This has two effects on the
+member:
+
+- Protect a directory with one line, such as #cmd("LOC=/docs/*"). Two lines
+  with a login, one for #cmd("/docs/") and one for #cmd("/docs/*"), are two
+  routes (@ug-routes-directory).
+- An index file that a #cmd("MOD") route claims is not sent for the directory
+  URL, and HTTPD does not run the module for that URL either. A request that
+  names the file goes to the module.
+
 == Content Types <ug-static-mime>
 
 #idx("MIME types")
@@ -242,7 +271,8 @@ scan.
 #idx("path", "decoding")
 #idx("percent encoding")
 #idx("path traversal")
-HTTPD does five things to the path of a request before it joins it to the
+#idx("plain form", "path")#idx("400 Bad Request")
+HTTPD does six things to the path of a request before it joins it to the
 document root:
 
 - It cuts off the query. The text after the first question mark is not part of
@@ -252,12 +282,28 @@ document root:
   sign stays a plus sign in the path. To ask for a blank in a file name, write
   #cmd("%20"). A percent sign that is not followed by two hexadecimal digits,
   and the escape #cmd("%00"), stay as they are.
-- It refuses a path with two dots in a row. The check is on the decoded
-  path, so #cmd("%2e%2e") does not help either. The answer is a 404. A file
-  name that has two dots in a row, such as #cmd("a..b.txt"), cannot be served.
-- It cuts the path to 255 characters, and the joined name of the document root
-  and the path to 255 characters. The client is not told.
+- It takes the path only in plain form. A path in plain form begins with
+  #cmd("/"), holds no #cmd("//"), and has no part between two slashes, or after
+  the last one, that is #cmd(".") or #cmd(".."). One slash at the end is plain
+  and means a directory (@ug-static-dirs). The check is on the decoded path, so
+  #cmd("%2e%2e") and #cmd("%2f") do not get round it. Any other path gets the
+  status 400, and HTTPD closes the connection. From HTTPD 4.7.0 on this holds
+  for every route, also for one that runs a module (@ug-routes).
+- It refuses a path with two dots in a row, anywhere in a name, with a 404. A
+  file name such as #cmd("a..b.txt") cannot be served.
+- It refuses a name that is too long. The document root and the decoded path
+  together can be at most 251 characters. With the document root
+  #cmd("/www"), that leaves 247 characters for the path. A longer request
+  gets a 404.
 - It looks at the extension for the content type (@ug-static-mime).
+
+A path with two slashes in a row is not in plain form:
+
+#screen(raw(read("../ex/ug-static/path-not-plain.txt")))
+
+The curl option #cmd("--path-as-is") makes curl send the path as you typed it.
+Without it, curl removes the parts #cmd(".") and #cmd("..") from a URL before
+it sends the request.
 
 The answer for a path that does not name a file is the 404 that the first
 chapter shows. Its text contains the decoded path:
@@ -416,8 +462,11 @@ cannot tell the two apart. The rules for the choice between 403 and 404:
 
 - *403* when UFSD refuses the open with a permission error. That holds for the
   path, and for #cmd("index.html") and #cmd("default.html") of a directory
-  request. If one of them is refused, the answer is 403, also when another is
-  not there.
+  request. If HTTPD can send neither of the two and one of them is refused, the
+  answer is 403, also when the other is not there. A refused
+  #cmd("index.html") does not stop a #cmd("default.html") that the user may
+  read. A file that HTTPD passes over because of its route is not opened
+  (@ug-static-index).
 - *404* for everything else: no file, a directory without an index file, a path
   with two dots, and every other failure to open the file.
 
@@ -431,9 +480,8 @@ may search its directory (@ug-security).
 
 HTTPD does not read a file under an identity that UFSD has not confirmed. If
 UFSD does not set the identity, HTTPD does not use the session for the file and
-writes
-#cmd("HTTPD046E UFS SESSION IDENTITY NOT SET, RC=rc, FILE ACCESS REFUSED") once
-after the start. The request gets no file, and the answer is a 404
+writes #cmd("HTTPD046E UFS SESSION IDENTITY NOT SET, RC=rc, FILE ACCESS REFUSED")
+once after the start. The request gets no file, and the answer is a 404
 (@ug-static-noufsd). The next request tries again.
 
 == When UFSD Is Not There <ug-static-noufsd>
@@ -486,6 +534,11 @@ is in the image. See also @ug-trouble.
   (@ug-static-dirs).
 - *A file with a double dot in its name is not found.* HTTPD refuses any path
   with two dots in a row (@ug-static-path).
+- *A directory gives 404 although it has an index file.* A route other than the
+  one of the directory URL claims the file (@ug-static-index).
+- *A request gets 400.* The path holds #cmd("//") or a part #cmd(".") or
+  #cmd("..") (@ug-static-path). A program that builds a URL from two parts, both
+  with a slash, sends #cmd("//").
 - *A browser shows an old copy of a file.* Among the files,
   only HTML documents get #cmd("Cache-Control: no-store"), and HTTPD sends no
   #cmd("Last-Modified") or #cmd("ETag") for any file. The browser decides by

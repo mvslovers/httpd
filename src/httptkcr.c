@@ -21,7 +21,14 @@ cred_overage(CRED *cred, unsigned maxage)
 ** httptkcr() - decode a base64 session-token string into a CREDTOK and resolve
 ** the session (NULL on a miss).  Shared by the Sec-Token / LtpaToken2 cookies
 ** and the Bearer header; cred_find_by_token() refreshes cred->last (M2).
-** maxage is the hard credential max-age in seconds, 0 for none.
+** maxage is the hard credential max-age in seconds, 0 for none.  addr is the
+** client address of the request.
+**
+** A token presented from another address than the one it was issued to is
+** rejected (#517): for this request it is no token at all, so neither the gate
+** nor a module sees a user, and the next credential source is still tried.
+** The entry is not freed -- the session belongs to the client it was issued
+** to.
 **
 ** An over-age credential is rejected HERE and not only by the reaper: the sweep
 ** runs every ~60 s (httpd.c), so a reaper-only max-age would keep answering
@@ -40,7 +47,7 @@ cred_overage(CRED *cred, unsigned maxage)
 ** private session (CRED_FLAG_SESSION) is never marked, so it is not affected.
 */
 CRED *
-httptkcr(const char *b64, unsigned maxage)
+httptkcr(const char *b64, unsigned maxage, unsigned addr)
 {
 	CREDTOK	tok;
 	CRED	*cred;
@@ -60,6 +67,7 @@ httptkcr(const char *b64, unsigned maxage)
 	cred = cred_find_by_token(&tok);
 	if (cred && (cred->flags & CRED_FLAG_STALE)) cred = NULL;
 	if (cred && cred_overage(cred, maxage)) cred = NULL;
+	if (cred && cred->id.addr != addr) cred = NULL;
 
 	return cred;
 }

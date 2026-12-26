@@ -37,10 +37,15 @@ order and takes the first one that gives a user:
 + the header #cmd("Authorization: Bearer") with a session token,
 + the header #cmd("Authorization: Basic") with user ID and password.
 
+#idx("login", "bound to the address")
 The login is bound to the address of the client. A token that was issued to
-one address does not work from another. Every route accepts every source. The
-#cmd("AUTH=") mode of a route does not choose the source. It decides only what
-a client without a login gets.
+one address does not work from another. HTTPD handles the request as if it did
+not carry that token, and tries the next source. From HTTPD 4.6.0 this holds on
+every route. An older HTTPD refuses the token only where the route asks for a
+login: on a public route, a module still sees the user of the token.
+
+Every route accepts every source. The #cmd("AUTH=") mode of a route does not
+choose the source. It decides only what a client without a login gets.
 
 HTTPD changes the user ID and the password to upper case and uses the first 8
 characters of each.
@@ -288,10 +293,15 @@ stays valid for Basic requests until the cache entry expires.]
 
 #idx("STCUSER")#idx("STCGROUP")#idx("ACEE")#idx("HTTPD004I")#idx("HTTPD004W")
 #idx("started task identity")
-RAKF has no table of started procedures. It gives every started task the same
-account, STC/STCGROUP. On a standard RAKF profile set this account has ALTER
-access to every data set. HTTPD does not want that. At the start it logs on as
-a user ID of its own, with RACINIT and no password.
+RAKF 1.2.x (TK5 before Update 6) has no table of started procedures. It gives
+every started task the same account, STC/STCGROUP. RAKF 2 (TK5 Update 6,
+MVS/CE) gives a started task the user that has the name of its procedure, and
+STC/STCGROUP when there is no such user (message #cmd("RAKF0010I")). On a
+standard RAKF profile set the group STCGROUP has ALTER access to every data
+set. HTTPD does not want that. At the start it logs on as a user ID of its own,
+with RACINIT and no password. RAKF 2 takes the group of this user from the user
+table. The group that #cmd("HTTPD004I") names is the one that HTTPD asked
+for.
 
 The user ID and the group come from the PARM string of the procedure, not from
 the Parmlib member:
@@ -323,8 +333,9 @@ guide:
   the logon. It also keeps the identity that the task had.
 - #cmd("RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB") belongs to
   a good start from HTTPD 4.5.1. It is the refusal of the test logon that the
-  server makes after #cmd("HTTPD004I") (@ug-security-open). A start without
-  it, or with #cmd("HTTPD042W") instead, is not a good start.
+  server makes after #cmd("HTTPD004I") (@ug-security-open). A start with
+  #cmd("HTTPD042W") is not a good start, and neither is a start without this
+  line, unless a user #cmd("HTTPPRB") is defined.
 
 The user ID of #cmd("STCUSER") needs READ access to the Parmlib member and to
 the document root. A server module that sets no identity of its own uses the
@@ -345,35 +356,63 @@ HTTPD has no user database. A login is a question to the security product:
 is this user ID valid with this password? The answer is only worth something
 if the product says no to a user it does not know.
 
-*RAKF 1.2.x can say yes to everybody.* RAKF 1.2.x, the version on TK5, keeps
+*RAKF 1.2.x can say yes to everybody.* RAKF 1.2.x, the version on TK5 before
+Update 6, keeps
 its users in a table that it loads at the IPL from the member
 #cmd("SYS1.SECURE.CNTL(USERS)"). When the table is missing or invalid, RAKF
 1.2.x has nobody to compare with. It answers every logon with return code 0
 and hands back the account #cmd("STC") in the group #cmd("STCGROUP"), the
-account that it gives to every started task. RAKF 2.0.0 (MVS/CE) behaves
-differently: it refuses a user that it does not know.
+account that it gives to every started task. With a valid table, RAKF 2 (TK5
+Update 6, MVS/CE) refuses a user that it does not know.
 
-An invalid table is easy to make. On RAKF 1.2.x a line with a blank password
-is enough: the load stops with #cmd("RAKFUIDS2") and #cmd("RAKFUIDSX")
+An invalid table is easy to make. On RAKF 1.2.x (TK5 before Update 6) a line
+with a blank password is enough: the load stops with #cmd("RAKFUIDS2") and #cmd("RAKFUIDSX")
 (@ug-install-rakfsetup), and nothing of the table is loaded.
 
-#note[This was measured on TK5. TK4- was not measured. The statements in this
-section about RAKF 1.2.x are for TK5.]
+#note[This was measured on TK5 before Update 6. TK4- was not measured. The
+statements in this section about RAKF 1.2.x are for TK5 before Update 6.]
+
+*TK5 Update 6 does not get this far.* #idx("TK5 Update 6", "user table")
+#idx("IEF174I")
+Update 6 has RAKF 2.1.1. When its user table is invalid at the IPL, the system
+does not come up. JES2 does not start, so there is no HTTPD that could write
+#cmd("HTTPD042W"). This was measured with two invalid lines, one without a
+group name and one with an Operations flag that is neither #cmd("Y") nor
+#cmd("N"). The console of the first:
+
+#screen(raw(read("../ex/ug-security/u6-ipl-bad-table.txt")))
+
+On a running system the same mistake does no harm yet. #cmd("S RAKFUSER") ends
+with #cmd("RAKFUIDS2"), #cmd("RAKFUIDSX") and the abend U0200, and the old
+table stays in force. So after every change of #cmd("SYS1.SECURE.CNTL(USERS)")
+run #cmd("S RAKFUSER") and look for #cmd("RAKFUIDS4  USER TABLE UPDATED")
+before the next IPL.
 
 === How HTTPD Reacts
 
 HTTPD 4.5.1 and later look for this state themselves. At the start, after the
-logon of the started task, the server makes one logon with the user ID
+logon of the started task, the server makes a test logon with the user ID
 #cmd("HTTPPRB") and a password that cannot be right. A security product that
 checks refuses it. RAKF writes #cmd("RAKF0004") for it, and that is the line
-you see in every healthy start (@ug-ops-start-healthy). A product that gives
-an ACEE back for it accepts any user ID. The server then writes
+you see in every healthy start (@ug-ops-start-healthy). RAKF 1.2.x (TK5 before
+Update 6) without its
+user table does not refuse the logon, but hands back the account #cmd("STC").
+From HTTPD 4.6.0 the server gets no account that belongs to another user ID.
+It sees a refusal with the return code 8 instead, and it asks a second time,
+with the user ID #cmd("STC") and the same password. A security product that
+accepts a test logon accepts any user ID. The server then writes
 
 #screen(```
 HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED
 ```)
 
-and goes on with the start. The server runs, and it refuses every login:
+and goes on with the start. From HTTPD 4.6.0 the logon of the started task
+fails in this state too. RAKF hands back the account #cmd("STC") and not the
+user that was asked for, so the server writes
+#cmd("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR HTTPD/USER RC=8") in place of
+#cmd("HTTPD004I"), and the task keeps the identity that it was started with.
+
+The server runs, and it refuses every login:
 
 - A Basic request with a user ID and a password gets 401, as for a wrong
   password.
@@ -403,10 +442,14 @@ Look at the console at the start. These lines say that RAKF has no valid table:
     [Message], [Meaning],
     [#cmd("HTTPD042W")], [HTTPD found that the product accepts any user ID.
       This is the sign that counts. The server writes it once, at the start.],
+    [#cmd("HTTPD004W")], [From HTTPD 4.6.0, with #cmd("RC=8"), in place of
+      #cmd("HTTPD004I"): the started task did not get its own user, and it
+      keeps the account #cmd("STC").],
     [#cmd("RAKF0001"), #cmd("RAKF0002")], [RAKF has no valid user table
       (#cmd("USERID TABLE INVALID OR MISSING")) and lets the task in
-      (#cmd("STC ACCESS ALLOWED")). In the capture the pair appears twice: for
-      the logon of the started task, and for #cmd("HTTPPRB").],
+      (#cmd("STC ACCESS ALLOWED")). In the capture the pair appears three
+      times: for the logon of the started task, for #cmd("HTTPPRB") and for
+      #cmd("STC").],
     [#cmd("RAKF0003"), #cmd("RAKF0009")], [RAKF has no valid profile table
       (#cmd("RESOURCE TABLE INVALID/MISSING")). The second line names the
       data set or the resource that was checked. You see the pair for each
@@ -416,8 +459,9 @@ Look at the console at the start. These lines say that RAKF has no valid table:
 
 The two kinds of line do not always come together. A rejected user table gives
 #cmd("RAKF0001"), #cmd("RAKF0002") and #cmd("HTTPD042W") and no
-#cmd("RAKF0003"). In a healthy start there is exactly one RAKF line from the
-server, #cmd("RAKF0004") for #cmd("HTTPPRB"), and no #cmd("HTTPD042W").
+#cmd("RAKF0003"). In a healthy start, with no user #cmd("HTTPPRB") defined,
+there is exactly one RAKF line from the server, #cmd("RAKF0004") for
+#cmd("HTTPPRB"), and no #cmd("HTTPD042W").
 
 The display module HTTPDSRV shows the state in the row
 #cmd("httpd->sec_open") of the server block (@ug-ops-dm-dsrv). The row says
@@ -455,17 +499,23 @@ when HTTPD started, the logon of the started task fails with
 
 - *The user ID #cmd("HTTPPRB") is reserved.* Do not define a user with this
   name. The server makes one failed logon with it at every start. For a user
-  of that name it would be one failed password attempt each time.
+  of that name it would be one failed password attempt each time. With such a
+  user, HTTPD 4.6.0 also makes the second test logon, with #cmd("STC"), on a
+  healthy system. That one is refused too, and the start writes no
+  #cmd("HTTPD042W"). On TK5 Update 5 RAKF then writes #cmd("RAKF0004") for
+  #cmd("HTTPPRB") and for #cmd("STC"), on MVS/CE only for #cmd("STC").
 - *The user ID #cmd("STC") is no login.* HTTPD refuses a login with this user
-  ID in every case, because it is the account of the started tasks on RAKF
-  1.2.x. The client sees the 401 or the login page, and no message is written.
+  ID in every case, because it is the account that RAKF gives to a started
+  task without a user of its own, and that RAKF 1.2.x (TK5 before Update 6)
+  gives to every logon without a user table. The client sees the 401 or the login page, and no message is written.
 
 The test needs the same supervisor state as the logon of the started task. If
 the server could not enter it (#cmd("HTTPD003W")), it makes no test and
 writes no #cmd("HTTPD042W"). Cure #cmd("HTTPD003W") first (@ug-trouble-stc).
 
 HTTPD before 4.5.1 does not look for this state and has no
-#cmd("HTTPD042W"). Use HTTPD 4.5.1 or later where RAKF 1.2.x runs.
+#cmd("HTTPD042W"). Use HTTPD 4.5.1 or later where RAKF 1.2.x runs (TK5 before
+Update 6).
 
 == RES=: Checking a Profile <ug-security-res>
 
@@ -507,12 +557,11 @@ counts the request as permitted. Whether the product gives that answer for an
 unprotected resource depends on its settings. If it refuses instead (return
 code 8 or above), the user gets the 403. A typing error in the resource name
 looks the same as a missing profile. A class that RAKF does not define depends on
-the level of RAKF. RAKF 2.0.0 (MVS/CE) gives the return code 8, so every user
-gets the 403 and HTTPD writes no #cmd("HTTPD425W"). RAKF 1.2.x (measured on TK5)
-gives the return code 4, so the class looks like a missing profile.
+the level of RAKF. RAKF 2.0.0 (MVS/CE) and 2.1.1 (TK5 Update 6) give the
+return code 8, so every user gets the 403 and HTTPD writes no
+#cmd("HTTPD425W"). RAKF 1.2.x (measured on TK5 before Update 6) gives the return code 4, so the class looks like a missing profile.
 HTTPD therefore asks once for each route with #cmd("RES=") at the start. For a
-route without a profile it writes #cmd("HTTPD425W NO PROFILE FOR
-class:resource -- path NOT GATED"). The route still works, and every user who
+route without a profile it writes #cmd("HTTPD425W NO PROFILE FOR class:resource -- path NOT GATED"). The route still works, and every user who
 is logged in passes. Look for #cmd("HTTPD425W") after each change. The probe
 is not made for #cmd("AUTH=NONE") routes. To make such a route refuse instead,
 set #cmd("RES_NOPROFILE=DENY") (@ug-security-noprofile).]
@@ -526,10 +575,10 @@ for PUT, POST or DELETE.
 #idx("RES=", "profile missing")#idx("403", "no profile")
 The default is the permissive reading of the note above. A route that was
 written to close a resource is open to every user who can log in as long as its
-profile is forgotten, misspelled or not loaded yet. The mvsMF console route
-(#cmd("FACILITY:MVSMF.CONSOLE")) is the case that matters: without its profile
-every user who can log in may issue operator commands through mvsMF up to
-1.3.0.
+profile is forgotten, misspelled or not loaded yet. #cmd("RES=") on an mvsMF
+route needs mvsMF 1.4.0 or later. From that level on, mvsMF checks
+#cmd("FACILITY:MVSMF.CONSOLE") for its console service itself and refuses every
+user while the profile is missing.
 
 The keyword #cmd("RES_NOPROFILE=DENY") turns the missing profile into a closed
 route. It is one setting for the whole server, not an option of a route. A
@@ -600,20 +649,30 @@ and it does not change the answer of a profile that exists.
 == What Needs No Login <ug-security-exempt>
 
 #idx("exempt paths")#idx("public paths")
-Some requests pass without a login, whatever the route says.
+These requests pass without a login.
 
 - A path that no route claims. HTTPD serves it as a file.
 - A route with #cmd("AUTH=NONE"). That includes the two #cmd("MVSMF") routes
   for #cmd("/zosmf/info") and #cmd("/zosmf/services/authenticate") in the member of
   @ug-routes-mvsmf. mvsMF does its own authentication there.
-- The paths that match #cmd("/login.*") and #cmd("/favicon.*"), for the methods
-  GET and HEAD. The case counts. This lets the login page load. A
-  #cmd("MOD") route that claims such a path runs its module without a login.
+- The own files of the login page on a #cmd("LOC") route: a path
+  #cmd("/login.")#var("ext") or #cmd("/favicon.")#var("ext") directly under
+  #cmd("/"), such as #cmd("/login.css") or #cmd("/favicon.ico"), for the methods
+  GET and HEAD. The case counts. This lets the login page load. A file of such a
+  name in a directory, such as #cmd("/docs/login.css"), needs the login of its
+  route.
 - The paths #cmd("/login") and #cmd("/logout"). HTTPD handles them itself,
   whatever the routes or the method.
 
 Everything else needs the login that its route asks for. The display modules
 are no exception. They have routes with #cmd("AUTH=") like any module.
+
+From HTTPD 4.7.0 on a #cmd("MOD") route that matches a login page file asks for
+its login for that file, too. A route such as #cmd("MOD=")#var("module")
+#cmd("/* AUTH=FORM") therefore covers #cmd("/favicon.ico"), the picture on the
+login page. To let the page load it, write a line
+#cmd("LOC=/favicon.ico AUTH=NONE") above that route. The file then comes from
+the document root.
 
 A route that stands above another one decides for the paths of both
 (@ug-routes-order). Check a protected path after each change of the routes
@@ -647,8 +706,9 @@ message is about the security product and not about a login:
   )
 ]
 
-A logout without a login answers #cmd("You are not logged in. No logout
-performed."), and the console stays quiet.
+A logout without a login answers #cmd("You are not logged in. No logout performed."), and the console stays quiet. From HTTPD 4.6.0 a #cmd("/logout")
+with a token from another address gets the same answer, and the login does not
+end.
 
 The next capture shows a session on the console. The line from RAKF in the
 middle is not an HTTPD message. RAKF reports a login of an unknown user ID,
@@ -681,15 +741,20 @@ HTTPD is a small server. Know the limits before you open it to a network.
 - *A wrong resource name opens the route.* HTTPD warns once at the
   start (#cmd("HTTPD425W")) and not again. With #cmd("RES_NOPROFILE=DENY") the
   route is closed instead (@ug-security-noprofile). A class that RAKF does not
-  define closes the route for every user with RAKF 2.0.0 (MVS/CE), with or
-  without the keyword, and opens it with RAKF 1.2.x (measured on TK5), like a
-  wrong resource name.
+  define closes the route for every user with RAKF 2 (MVS/CE, TK5 Update 6),
+  with or without the keyword, and opens it with RAKF 1.2.x (measured on TK5
+  before Update 6), like a wrong resource name.
 - *A password is at most 8 characters.* HTTPD changes the user ID and the
   password to upper case and cuts both at 8 characters.
 - *The cache can outlive a password change.* See @ug-security-pwchange.
 - *HTTPD does not write failed logins to the console.* The client sees the
-  401 or the form text. RAKF may write a message of its own, as the capture
-  above shows.
+  401 or the form text. What the console shows comes from RAKF. With RAKF 2
+  (MVS/CE, and TK5 Update 6), a user ID that RAKF does not know gives
+  #cmd("RAKF0004") for each attempt, as the capture above shows. A wrong
+  password for a user ID that exists gives no line at all. So the console does
+  not show that somebody is guessing the password of a known user. This is so
+  for Basic authentication and for the login form. RAKF 1.2.x (TK5 before
+  Update 6) was not measured for this.
 - *HTTPD relies on the security product to refuse.* HTTPD 4.5.1 and later test
   this once at the start. If the product accepts any user ID, HTTPD refuses all
   logins (@ug-security-open). The test does not run again while the server

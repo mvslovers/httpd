@@ -510,6 +510,7 @@ static int
 d_cthdmgr(CTHDMGR *mgr)
 {
     const char  *state  = "unknown";
+    char        num[24];        /* a 64 bit counter, 20 digits */
     if (!mgr) goto quit;
 
     switch(mgr->state) {
@@ -528,8 +529,10 @@ d_cthdmgr(CTHDMGR *mgr)
         (unsigned)mgr->worker, (unsigned)mgr->queue, mgr->state, state);
     wtof(MSG_D_MGR4,
         mgr->mintask, mgr->maxtask);
+    /* wtof() has no 64 bit conversions since libc370 2.30.0 */
+    snprintf(num, sizeof(num), "%llu", mgr->dispatched.u64);
     wtof(MSG_D_MGR5,
-        array_count(&mgr->worker), mgr->dispatched.u64);
+        array_count(&mgr->worker), num);
 
 quit:
     return 0;
@@ -586,6 +589,7 @@ static int
 d_cthdwork(CTHDWORK *work)
 {
     const char  *state = "unknown";
+    char        num[24];        /* a 64 bit value, 20 digits or 16 hex */
 
     if (!work) goto quit;
 
@@ -604,14 +608,18 @@ d_cthdwork(CTHDWORK *work)
         (unsigned)work->mgr, (unsigned)work->task, (unsigned)work->queue);
     wtof(MSG_D_WORK3,
         work->state, state);
+    snprintf(num, sizeof(num), "%016llX", work->start_time.u64);
     wtof(MSG_D_WORK4,
-        work->start_time.u64, work->start_time.u64 ? ctime64(&work->start_time) : "");
+        num, work->start_time.u64 ? ctime64(&work->start_time) : "");
+    snprintf(num, sizeof(num), "%016llX", work->wait_time.u64);
     wtof(MSG_D_WORK5,
-        work->wait_time.u64, work->wait_time.u64 ? ctime64(&work->wait_time) : "");
+        num, work->wait_time.u64 ? ctime64(&work->wait_time) : "");
+    snprintf(num, sizeof(num), "%016llX", work->disp_time.u64);
     wtof(MSG_D_WORK6,
-        work->disp_time.u64, work->disp_time.u64 ? ctime64(&work->disp_time) : "");
+        num, work->disp_time.u64 ? ctime64(&work->disp_time) : "");
+    snprintf(num, sizeof(num), "%llu", work->dispatched.u64);
     wtof(MSG_D_DISPCNT,
-        work->dispatched.u64);
+        num);
 
     if (work->state==CTHDWORK_STATE_RUNNING && work->queue) {
         /* since we're not holding any lock, we want to use try() to handle unexpected failures */

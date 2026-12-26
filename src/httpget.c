@@ -20,9 +20,12 @@ open_denied(HTTPC *httpc, const UCHAR *path)
 {
     int urc;
 
-    /* http_open() turns a path with ".." away before it asks UFSD, so the
-       last code of the session is not this open's */
-    if (!httpc->ufs || strstr(path, "..")) return 0;
+    /* http_open() turns a path with ".." or one that does not fit away
+       before it asks UFSD, so the last code of the session is not this
+       open's */
+    if (!httpc->ufs || strstr(path, "..") ||
+        strlen(httpc->httpd->docroot) + strlen(path) >= UFS_PATH_MAX)
+        return 0;
     urc = ufs_last_rc(httpc->ufs);
     return urc == UFSD_RC_EACCES || urc == UFSD_RC_PERM;
 }
@@ -41,6 +44,19 @@ forbidden(HTTPC *httpc)
     rc = http_printf(httpc, "\r\n");
     if (rc) return rc;
     return http_printf(httpc, "403 Forbidden\n");
+}
+
+/* an index file of a module route is not sent as a static file, and one under
+   a route with a policy of its own is served only as a request of that route */
+static int
+index_served(HTTPC *httpc, const UCHAR *dir, const UCHAR *index)
+{
+    const HTTPROUTE *own = http_find_route(httpc->httpd, (const char *)index);
+
+    if (!own) return 1;
+    if (own->pgm) return 0;
+    return own->auth == HTTP_AUTH_NONE ||
+           own == http_find_route(httpc->httpd, (const char *)dir);
 }
 
 extern int
@@ -75,16 +91,18 @@ httpget(HTTPC *httpc)
         goto quit;
     }
 
-    /* try to open path from UFS */
-    mime = http_mime(path);
-    open_path = path;
-    fp = http_open(httpc, path, mime);
-    if (fp || httpc->ufp) goto okay;
-    if (open_denied(httpc, open_path)) denied = 1;
-
-    /* If the path is for a directory, try index.html / default.html */
+    /* A path ending in "/" names a directory: try index.html / default.html,
+       never the name itself (UFS would take "file/" for the file) */
     len = strlen(path);
-    if (path[len-1]=='/') {
+    if (path[len-1]!='/') {
+        /* try to open path from UFS */
+        mime = http_mime(path);
+        open_path = path;
+        fp = http_open(httpc, path, mime);
+        if (fp || httpc->ufp) goto okay;
+        if (open_denied(httpc, open_path)) denied = 1;
+    }
+    else {
         /* path is client-controlled and bounded only by CBUFSIZE (4000),
            not by sizeof(buf); reject candidates that would not fit the
            appended index filename rather than overflowing buf[] */
@@ -95,18 +113,22 @@ httpget(HTTPC *httpc)
         }
         memcpy(buf, path, len);
         strcpy(&buf[len], "index.html");
-        mime = http_mime(buf);
-        open_path = buf;
-        fp = http_open(httpc, buf, mime);
-        if (fp || httpc->ufp) goto okay;
-        if (open_denied(httpc, open_path)) denied = 1;
+        if (index_served(httpc, path, buf)) {
+            mime = http_mime(buf);
+            open_path = buf;
+            fp = http_open(httpc, buf, mime);
+            if (fp || httpc->ufp) goto okay;
+            if (open_denied(httpc, open_path)) denied = 1;
+        }
 
         strcpy(&buf[len], "default.html");
-        mime = http_mime(buf);
-        open_path = buf;
-        fp = http_open(httpc, buf, mime);
-        if (fp || httpc->ufp) goto okay;
-        if (open_denied(httpc, open_path)) denied = 1;
+        if (index_served(httpc, path, buf)) {
+            mime = http_mime(buf);
+            open_path = buf;
+            fp = http_open(httpc, buf, mime);
+            if (fp || httpc->ufp) goto okay;
+            if (open_denied(httpc, open_path)) denied = 1;
+        }
     }
 
     /* a file the user may not read: 403, whatever the other candidates said */
@@ -151,14 +173,10 @@ okay:
         UFS *ufs = http_get_ufs(httpc);
         if (ufs) {
             UFSDLIST st;
-            UCHAR ufspath[256];
-            const char *dr = httpc->httpd->docroot;
-            if (dr[0]) {
-                snprintf((char *)ufspath, sizeof(ufspath), "%s%s",
-                         dr, open_path);
-            } else {
-                snprintf((char *)ufspath, sizeof(ufspath), "%s", open_path);
-            }
+            UCHAR ufspath[UFS_PATH_MAX];
+            /* open_path is the name http_open() accepted, so it fits */
+            snprintf((char *)ufspath, sizeof(ufspath), "%s%s",
+                     httpc->httpd->docroot, open_path);
             if (ufs_stat(ufs, (const char *)ufspath, &st) == 0
                 && st.filesize > 0) {
                 rc = http_printf(httpc, "Content-Length: %u\r\n",

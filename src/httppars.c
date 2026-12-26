@@ -3,10 +3,16 @@
 ** Transitions to next state as needed.
 */
 #include "httpd.h"
+#include "httpform.h"
 
 /* cap on the combined query + POST parameter count (memory-exhaustion DoS):
    each parameter allocates an HTTPV and grows the env array */
 #define HTTP_MAX_PARAMS 256
+
+/* QUERY_STRING and POST_STRING hold the query and the form body as received.
+   A parameter of this name, in any case, gets no variable of its own: it
+   would replace them, variable names being compared without case (#535). */
+#define PARAM_RESERVED  "STRING"
 
 static int http_set_post_env(HTTPC *httpc, const UCHAR *name, const UCHAR *value);
 
@@ -63,11 +69,12 @@ httppars(HTTPC *httpc)
             if (++nparam > HTTP_MAX_PARAMS) goto badrequest;
 
             p = strchr(buf,'=');
+            if (p) *p++=0;  /* "=" -> 0 byte */
+            if (http_cmp(buf, PARAM_RESERVED)==0) continue;
             if (!p) {
                 if (http_set_query_env(httpc, buf, "")) goto failed;
             }
             else {
-                *p++=0;     /* "=" -> 0 byte */
 				p = http_decode(p);
                 if (http_set_query_env(httpc, buf, p)) goto failed;
             }
@@ -209,7 +216,7 @@ postdata:
     // wtof("%s: HTTP_CONTENT-TYPE=\"%s\"", __func__, p);
 
     /* if not form data then leav it alone */
-    if (http_cmp(p, "application/x-www-form-urlencoded")!=0) goto postother;
+    if (!httpform(p)) goto postother;
 
     /* retrieve the form data and decode into "POST_..." variables.  Read at
        most the declared Content-Length so we never slurp bytes belonging to a
@@ -243,11 +250,12 @@ postdata:
         if (++nparam > HTTP_MAX_PARAMS) goto badrequest;
 
         p = strchr(buf,'=');
+        if (p) *p++=0;      /* "=" -> 0 byte */
+        if (http_cmp(buf, PARAM_RESERVED)==0) continue;
         if (!p) {
             if (http_set_post_env(httpc, buf, "")) goto failed;
         }
         else {
-            *p++=0;     /* "=" -> 0 byte */
             http_decode(p);
             if (http_set_post_env(httpc, buf, p)) goto failed;
         }

@@ -69,6 +69,7 @@ The member has one setting on each line, in the form #cmd("KEYWORD=VALUE").
 - Blanks around the keyword and around the value are removed. HTTPD changes the
   keyword to upper case. The value keeps its case. That matters for
   #cmd("REALM"), for paths and for module names in routes.
+- A line that is empty or holds only blanks is ignored.
 - A line that starts with #cmd("#") or #cmd("*") is a comment. A comment is a
   whole line. HTTPD has no comment at the end of a line, so text after a value
   is part of the value.
@@ -77,8 +78,8 @@ The member has one setting on each line, in the form #cmd("KEYWORD=VALUE").
 - When a keyword stands twice, the last line wins. The exceptions are
   #cmd("MOD") and #cmd("LOC"), where each line adds a route.
 
-A line without an equals sign gives #cmd("HTTPD026W"). A keyword that HTTPD
-does not know gives #cmd("HTTPD029W"). @ug-config-bad shows both.
+Any other line without an equals sign gives #cmd("HTTPD026W"). A keyword
+that HTTPD does not know gives #cmd("HTTPD029W"). @ug-config-bad shows both.
 
 == A Minimal Member <ug-config-min>
 
@@ -516,8 +517,8 @@ lines between #cmd("HTTPD000I") and #cmd("HTTPD001I").
 === A Line Without an Equals Sign
 
 #idx("HTTPD026W")
-A line that is not a comment and has no equals sign gives #cmd("HTTPD026W")
-with the text of the line.
+A line that is not blank, is not a comment and has no equals sign gives
+#cmd("HTTPD026W") with the text of the line.
 
 #screen(raw(read("../ex/ug-config/warn-unrecognized-line-prm.txt")))
 #screen(raw(read("../ex/ug-config/warn-unrecognized-line.txt")))
