@@ -95,9 +95,10 @@ cred_session(CRED ***array, CREDKEY *key, CRED *from, int *why)
 
 	/* the session's own ACEE.  RACF is asked again although the source was
 	   just authenticated: an ACEE is freed with the CRED that holds it, and
-	   the source and the session end at different times.  No log on refusal --
-	   RAKF writes its own RAKF0004, and the password must not reach a console
-	   (#116). */
+	   the source and the session end at different times.  No log on refusal:
+	   RAKF 2.x writes nothing for a wrong password of an existing user (#553),
+	   and httpd deliberately writes nothing either -- cred_login() says why.
+	   The password must never reach a console (#116). */
 	acee = racf_login((char *)user, (char *)pass, 0, &rc);
 	scrub(pass, sizeof(pass));
 	if (acee && !credunam((char *)user, (unsigned char *)acee->aceeusri, acee->aceeusrl)) {
