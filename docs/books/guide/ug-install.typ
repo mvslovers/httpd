@@ -237,15 +237,14 @@ HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE
 ```)
 
 HTTPD asks UFSD for a session when it looks for a file, and the warning says
-that UFSD gave none. Either UFSD does not run, or it is of the other line (see
-below). From the message the two cases look alike, and so they do to the client.
+that UFSD gave none. The usual cause is that UFSD does not run, or that it is
+of the other line (see below). From the message the two cases look alike, and so they do to the client.
 The request gets the status #cmd("503 Service Unavailable") and the body
 #cmd("503 file system not available: UFSD not reachable or a different level"),
 not a 404. HTTPD writes the warning at most once in 60 seconds, however many
 requests come. It asks for a session again with each request, so the files are
-served again as soon as UFSD runs, without a restart of HTTPD. A request that
-gets no further than the path check, an empty path for example, still gets its
-404.
+served again as soon as UFSD runs, without a restart of HTTPD. A connection
+that was open while UFSD stopped is the exception (@ug-static-noufsd).
 
 Beware of one thing: #cmd("HTTPD001I") says #cmd("READY - SERVING /www") also
 when UFSD is not there. The message names the document root and does not say
@@ -256,8 +255,8 @@ the _HTTPD Reference_).
 
 If you want static files, UFSD must run before HTTPD, as a started task of its
 own. HTTPD 4.7.0 needs UFSD of the 2.0 line. UFSD 1.x does not work with it,
-and the other way round: a UFSD 1.x gets no session from this HTTPD, and a
-UFSD 2.0 gets none from an HTTPD of 4.6.0 or earlier. The build for UFSD 1.5.x
+and the other way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD
+4.6.0 or earlier gets none from a UFSD 2.0. The build for UFSD 1.5.x
 is HTTPD 4.6.0. The _UFSD User's Guide_ installs UFSD.
 
 The SYSMOD does not carry the UFSD line, because a prerequisite (#cmd("REQ")) of

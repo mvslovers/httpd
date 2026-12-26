@@ -745,6 +745,8 @@ The next messages do not change the return code.
     [#cmd("HTTPD034W")], [The server runs without worker threads.],
     [#cmd("HTTPD039W")], [The server runs with the debug output off.],
     [#cmd("HTTPD044W")], [The server runs without a file system.],
+    [#cmd("HTTPD043W")], [The server runs. A request for a file gets a 503, until
+      UFSD gives a session.],
     [#cmd("HTTPD046E")], [The server runs. Static files get a 404, until the
       identity of a session can be set.],
     [#cmd("HTTPD047E")], [The server runs, and logins do not work.],

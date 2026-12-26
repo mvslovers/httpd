@@ -430,14 +430,17 @@ rest of this range reports the start of the listener.
       [From HTTPD 4.7.0. A request for a file needs a session with UFSD, and
       UFSD gave none. UFSD does not run, or it is of the other line (HTTPD
       4.7.0 works with UFSD 2.0, and a UFSD 1.x gives no session), or the
-      session could not be opened for another reason, such as a lack of
-      storage. The text names none of them, because the server cannot tell them
-      apart.],
-      a: [The request is answered with the status 503 and the body
-      #cmd("503 file system not available: UFSD not reachable or a different level"). The server writes the message at most once in 60 seconds. It
+      session could not be opened for another reason, for example because UFSD
+      has no free session or the server has no storage for it. The text names
+      no cause, because the server cannot tell them apart. A module that asks
+      for the session with #cmd("http_get_ufs") makes the server write the
+      message too.],
+      a: [A request for a static file is answered with the status 503 and the body
+      #cmd("503 file system not available: UFSD not reachable or a different level"). A module gets NULL in place of the session. The server writes the message at most once in 60 seconds. It
       keeps the time of the last message in the field #cmd("ufsgone_last") of
       its block (target #cmd("HTTPD") of HTTPDSRV), and the message carries no count. The
-      server goes on and asks for a session again with the next request.],
+      server goes on and asks for a session again with the next request on the
+      connection.],
       o: [Start UFSD, or install the UFSD 2.0 that goes with this HTTPD. See
       'UFSD Is Optional' in the _HTTPD User's Guide_.]),
     ..r("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM",

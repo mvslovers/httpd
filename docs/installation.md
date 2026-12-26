@@ -254,13 +254,16 @@ level`, not `404`. The text names no cause, because UFSD that does not run and
 UFSD of the other line (see below) look alike from HTTPD. The next request asks
 for a session again, so files are served as soon as UFSD runs, without a restart
 of HTTPD. If every request for a file gets `503`, check that UFSD runs and that
-it is a UFSD 2.0. If every request gets `404`, check that the image is mounted
-at the `DOCROOT` (step 9). A server started with `UFS=0` has no file system
+it is a UFSD 2.0. A connection that already holds a session when UFSD is stopped
+or restarted answers its next file request with `404`
+([httpd#514](https://github.com/mvslovers/httpd/issues/514)). If every request
+gets `404`, look for `HTTPD046E` on the console and check that the image is
+mounted at the `DOCROOT` (step 9). A server started with `UFS=0` has no file system
 handle and keeps the `404`.
 
 **HTTPD 4.7.0 needs the UFSD 2.0 line.** UFSD 1.x does not work with it, and the
-other way round: a UFSD 1.x gets no session from this HTTPD, and a UFSD 2.0 gets
-none from an HTTPD of 4.6.0 or earlier. The build for UFSD 1.5.x is HTTPD 4.6.0.
+other way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD 4.6.0 or
+earlier gets none from a UFSD 2.0. The build for UFSD 1.5.x is HTTPD 4.6.0.
 The SYSMOD does not carry this as a prerequisite (SMP4 `REQ` means one exact
 level), so the line is yours to check. The range is the `[dependencies]` entry
 of `mbt.toml`.

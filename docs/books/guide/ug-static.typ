@@ -490,6 +490,7 @@ once after the start. The request gets no file, and the answer is a 404
 == When UFSD Is Not There <ug-static-noufsd>
 
 #idx("UFSD", "not running")
+#idx("HTTPD043W")
 #idx("HTTPD044W")
 #idx("UFS=0")
 HTTPD reads static files through UFSD. It creates the control block of its
@@ -505,10 +506,16 @@ has not looked for the file at all. It writes
 at most once in 60 seconds, and answers with the status
 #cmd("503 Service Unavailable") and the body
 #cmd("503 file system not available: UFSD not reachable or a different level").
-UFSD does not run, or it is of the other line: HTTPD 4.7.0 needs UFSD 2.0
-(@ug-install-ufsd). The answer does not say which of the two it is. The next
+The usual cause is that UFSD does not run, or that it is of the other line:
+HTTPD 4.7.0 needs UFSD 2.0 (@ug-install-ufsd). The answer does not say which it
+is. The next
 request asks for a session again, so the files are served again as soon as
 UFSD runs.
+
+#note[*A defect* (httpd\#514): a connection that already holds a session when
+UFSD is stopped or restarted answers its next file request with a 404, not with
+a 503 or with the file, and HTTPD writes no #cmd("HTTPD043W") for that request.
+Send the request again on a new connection.]
 
 With a session, the answer is the 404 of @ug-first-404 in each of these cases:
 
