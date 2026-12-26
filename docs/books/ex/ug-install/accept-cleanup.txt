@@ -1,4 +1,4 @@
-IDCAMS  SYSTEM SERVICES                                           TIME: 19:36:45        11/08/26     PAGE   1
+IDCAMS  SYSTEM SERVICES                                           TIME: 00:01:17        12/26/26     PAGE   1
 
   DELETE HTTPD.HTTPLOAD NONVSAM SCRATCH PURGE
 IDC0550I ENTRY (A) HTTPD.HTTPLOAD DELETED

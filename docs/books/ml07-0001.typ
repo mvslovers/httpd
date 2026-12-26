@@ -11,31 +11,36 @@
   edition: [
     #text(font: head-font, weight: "bold", size: 11pt)[First Edition (October 2026)]
 
-    This edition applies to Version 4 Release 5 of HTTPD, the HTTP server for
-    MVS 3.8j (httpd 4.5.1), and to all subsequent releases and modifications
+    This edition applies to Version 4 Release 6 of HTTPD, the HTTP server for
+    MVS 3.8j (httpd 4.6.0), and to all subsequent releases and modifications
     until otherwise indicated in new editions.
 
     The console sessions that show a start of the server or its version were
-    captured on an MVS/CE system, a throwaway container, and on a TK5 system,
-    from a build of the 4.5.1 source made before the release was published.
-    The build stamp in them is shown as #raw("nnnnnnn"). A start of the
-    published package of 4.5.1 was not captured for this edition. Two
-    sessions come from builds of the 4.5.0 and 4.5.1 source that show the
-    version #raw("4.5.1-DEV") or #raw("4.5.0-DEV"): the start on a system
-    without a user table in the chapter on security and the banner in the
+    captured on an MVS/CE system, a throwaway container, and on TK5 systems,
+    from test packages of 4.6.0 built before the release was published. The
+    build stamp in them is shown as #raw("nnnnnnn"). A start of the published
+    package of 4.6.0 was not captured for this edition. The start on a system
+    without a user table, in the chapter on security, comes from the later of
+    these packages, on a TK5 Update 5 system. One session comes from a build of
+    the 4.5.0 source and shows the version #raw("4.5.0-DEV"): a banner in the
     chapter on removing HTTPD. The other console and client sessions may come
     from earlier builds of 4.5.0 and 4.5.1.
     The sessions in the chapters on installing and upgrading HTTPD were
-    captured on a TK5 system: the install on a system without HTTPD and the
-    upgrade from 4.5.0 to 4.5.1. A first install on an MVS/CE system showed
-    the same start. The sessions of the section on TK5 Update 6 come from a
-    TK5 Update 6 system and a build of the later development source.
+    captured with the earlier test package: the install on a TK5 Update 6 system
+    that had no HTTPD from SMP, and the upgrade from 4.5.1 to 4.6.0 on a TK5
+    system. A first install on an MVS/CE system showed the same start. The
+    sessions of the section on TK5 Update 6 come from a TK5 Update 6 system and
+    a build of the later development source. The session of the allocation job
+    on a system that still ran HTTPD comes from the one-job package of 4.5.1.
     The sessions in the chapter on removing HTTPD were captured on
-    release 4.4.0 on a TK5 system, except the section on a development build,
-    which comes from builds of 4.5.0. The removal job for 4.5.0
-    was run on a TK5 system as well. The removal job for 4.5.1 was run on an
-    MVS/CE system that held the released 4.5.0 and on a TK5 system that held
-    4.5.1. The chapters name what they measured.
+    release 4.4.0 on a TK5 system. The exceptions are the section on a
+    development build, which comes from builds of 4.5.0, and the sessions of
+    #cmd("RESTORE") and #cmd("REJECT"), which come from the earlier test package of
+    4.6.0. The removal job for 4.5.0 was run on a TK5 system as well. The
+    removal job for 4.5.1 was run on an MVS/CE system that held the released
+    4.5.0 and on a TK5 system that held 4.5.1. The removal job for 4.6.0 was
+    run on a TK5 system that had installed 4.6.0 first and on one that had been
+    upgraded to it. The chapters name what they measured.
 
     Comments on this book may be addressed to the issue tracker of the
     mvslovers/httpd repository on GitHub.
@@ -61,7 +66,7 @@ upgrade and remove it. Every configuration keyword, console command,
 interface function, record layout and message in full is the subject of the
 companion volume, the _HTTPD Reference_.
 
-The book describes HTTPD 4.5, as it comes with the release. HTTPREXX and
+The book describes HTTPD 4.6, as it comes with the release. HTTPREXX and
 HTTPLUA, the server modules for REXX Server Pages and for Lua, are projects of
 their own, and their repositories describe them.
 

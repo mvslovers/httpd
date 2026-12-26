@@ -149,8 +149,9 @@ Look at the capture. There is no #cmd("HTTPD036I") and no #cmd("HTTPD417I"):
 the server has the port 8080 and no routes. It runs, but it is not the server
 that the member would have given you. Treat #cmd("HTTPD020W") as a failed
 start: stop the server, correct the member name or the library, and start
-again. A line in the member that is not of the form #cmd("KEYWORD=VALUE") gives
-#cmd("HTTPD026W") in the same way and the server goes on (@ug-config).
+again. A line in the member that is not blank, is not a comment and is not of
+the form #cmd("KEYWORD=VALUE") gives #cmd("HTTPD026W") in the same way and the
+server goes on (@ug-config).
 
 == Stopping <ug-ops-stop>
 

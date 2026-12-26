@@ -209,7 +209,9 @@ the start ends with the return code 8.]
       #cmd("STCGROUP=").]),
     ..r("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR {user}/{group} RC={rc}",
       [The security product refused the identity. #var("rc") is the return
-      code of the call.],
+      code of the call. With #cmd("RC=8") on RAKF 1.2.x, from HTTPD 4.6.0,
+      the cause can also be a user table that is missing or invalid. The server
+      then writes #cmd("HTTPD042W") too.],
       a: [The start goes on with the inherited identity.]),
     ..r("HTTPD005I {text}",
       [The version of the C library that is linked into the server, in upper
@@ -315,7 +317,7 @@ rest of this range reports the start of the listener.
       [The hint that follows #cmd("HTTPD025W").]),
     ..r("HTTPD026W UNRECOGNIZED CONFIGURATION LINE: {line}",
       [A line of the configuration is not blank, is not a comment and has no
-      equal sign. The form is #cmd("KEYWORD=VALUE"). A comment starts with #cmd("\#") or
+      equal sign. The form is #cmd("KEYWORD=VALUE"). A comment starts with #cmd("#") or
       #cmd("*"). The text shows the first 40 characters of the line.],
       a: [The line is skipped. The server goes on.]),
     ..r("HTTPD026E SESSION_TIMEOUT ({minutes} MIN) <= CLIENT_TIMEOUT ({seconds} SEC), RAISE IT",
@@ -405,14 +407,16 @@ rest of this range reports the start of the listener.
       [The socket thread did not end in time. The server detaches the task.]),
     ..r("HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED",
       [From HTTPD 4.5.1. At the start, after the identity of the started task
-      is set, the server logs on once with the user ID #cmd("HTTPPRB") and a
-      password that cannot be right. The security product returned an ACEE
-      for it, so it accepts any user ID. RAKF 1.2.x does this when its user
+      is set, the server makes a test logon with the user ID #cmd("HTTPPRB")
+      and a password that cannot be right. From HTTPD 4.6.0, when that logon
+      is refused with the return code 8, a second one follows with the user ID
+      #cmd("STC"). The security product accepted a test logon, so it accepts
+      any user ID. RAKF 1.2.x does this when its user
       table is missing or invalid, and the console then also shows
       #cmd("RAKF0001") and #cmd("RAKF0002"), and #cmd("RAKF0003") and
       #cmd("RAKF0009") if the profile table is missing too. A product that
-      checks gives no ACEE, and RAKF writes #cmd("RAKF0004") for the user ID
-      #cmd("HTTPPRB") instead.],
+      checks refuses the test logon, and RAKF writes #cmd("RAKF0004") for the
+      user ID #cmd("HTTPPRB") instead.],
       a: [The start goes on. Every Basic, form and token login is refused,
       with the same answer as for a wrong password, and the server writes no
       message for it. Routes that need no login are served as before. The

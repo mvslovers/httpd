@@ -35,7 +35,7 @@ shows what HTTPD made of the file (@ref-con).
   change the case of a value. The tables below say where HTTPD compares a value
   without regard to case.
 - A line that is empty or holds only blanks and tabs is ignored. A line is a
-  comment if its first character after the leading blanks is #cmd("\#") or
+  comment if its first character after the leading blanks is #cmd("#") or
   #cmd("*"). A comment takes the whole line. HTTPD knows no comment at the end of a line: the text after a value
   belongs to the value.
 - HTTPD reads at most 255 characters of a line at a time. It takes the rest of
