@@ -617,7 +617,8 @@ The server does these steps in this order.
 + The server sets up the codepage tables, initializes the file system and opens
   the debug DD when the member asks for it. A file system that does not start
   gives #cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM"). The server goes on
-  without static file serving.
+  without static file serving. This step does not contact UFSD. If UFSD gives
+  no session later, the first request for a file writes #cmd("HTTPD043W").
 + The server binds the listener (@ref-stc-bind).
 + The server tests the SMF recording. When a level is set and SMF is not
   active, it writes #cmd("HTTPD430W SMF TYPE n CONFIGURED BUT SMF INACTIVE")
@@ -744,6 +745,8 @@ The next messages do not change the return code.
     [#cmd("HTTPD034W")], [The server runs without worker threads.],
     [#cmd("HTTPD039W")], [The server runs with the debug output off.],
     [#cmd("HTTPD044W")], [The server runs without a file system.],
+    [#cmd("HTTPD043W")], [The server runs. A request for a file gets a 503, until
+      UFSD gives a session.],
     [#cmd("HTTPD046E")], [The server runs. Static files get a 404, until the
       identity of a session can be set.],
     [#cmd("HTTPD047E")], [The server runs, and logins do not work.],
@@ -835,8 +838,8 @@ release, for example #cmd("4.4.0-dev") for a development build.
       ends after the APPLY.],
     [#cmd("httpd-version-accept.jcl")], [The job that accepts the SYSMOD. You
       submit it when you have tried the product, and it runs once per release.],
-    [#cmd("httpd-webroot.img")], [The document root as a UFS370 image. SMP does
-      not know it.],
+    [#cmd("httpd-webroot.img")], [The document root as a file system image of disk
+      format 2. SMP does not know it.],
   )
 ]
 
@@ -992,8 +995,8 @@ The sample library #cmd("HTTPD.SAMPLIB") has three members.
 
 #idx("webroot image")
 #idx("httpd-webroot.img")
-#idx("UFS370", "webroot")
-The file #cmd("httpd-webroot.img") is a formatted UFS370 file system with the
+#idx("disk format 2", "webroot")
+The file #cmd("httpd-webroot.img") is a file system of disk format 2 with the
 pages that HTTPD serves from its document root. The operator uploads it with
 IND\$FILE into the data set that the job #cmd("HTTPWEBR") allocated, and mounts
 it with UFSD.
@@ -1004,7 +1007,7 @@ The job allocates the data set with the attributes that the image needs.
   label of an existing data set and invents one only for a new data set. The job
   fixes #cmd("BLKSIZE=4096"), the block size that the image was formatted with.
   UFSD compares the two at MOUNT and refuses a mismatch with
-  #cmd("UFSD062E SUPERBLOCK VALIDATION FAILED FOR dsn").
+  #cmd("UFSD124E SUPERBLOCK READ/VALIDATION FAILED FOR DSN=dsn").
 - The space is in the primary extent only. The file system is addressed by block
   number inside the primary extent, so a block in a secondary extent would never
   be reached.

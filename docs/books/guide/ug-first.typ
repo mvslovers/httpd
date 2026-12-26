@@ -220,8 +220,11 @@ last one on its connection. @ug-static-methods shows examples.
   #cmd("HTTPD001I") and #cmd("HTTPD054I") on the console. @ug-trouble covers
   a start that fails.
 - *Every request for a file gets a 404, also the one for #cmd("/").* The
-  document root has no files, or HTTPD cannot reach it. @ug-static describes
-  the document root and the web root image.
+  document root has no files, or nothing is mounted at its path. @ug-static
+  describes the document root and the web root image.
+- *Every request for a file gets a 503.* HTTPD gets no session from UFSD, and
+  the console shows #cmd("HTTPD043W"). UFSD does not run, or it is not of the
+  2.0 line (@ug-install-ufsd).
 - *A request for the path of a server module gets a 401.* The route needs a
   login (@ug-security).
 - *The page is old.* A browser shows what it kept in its cache. HTML

@@ -54,12 +54,15 @@ is in it:
 
 #screen(raw(read("../ex/ug-static/image-build.txt")))
 
-Read the output of the first command as follows. The image is 1 MB. It has
-256 blocks of 4096 bytes, and 2 of them hold the inode table with room for 64
-inodes. #cmd("--owner") and #cmd("--group") set the owner and the group of the
-root directory. The size and the number of inodes limit how many files and how
-much data the image holds. Use #cmd("--size") to make it larger, and see the
-_UFSD User's Guide_ for the other options.
+The tool must be #cmd("ufsd-utils") 2.0.0 or later. It writes disk format 2 by
+default, and UFSD 2.0 mounts no other format. Read the output of the first
+command as follows. The image is 1 MB. It has 256 blocks of 4096 bytes in one
+cylinder group, and the group has 128 inodes. The size of the image limits how
+many files and how much data it holds, and a larger image has more inodes. Use
+#cmd("--size") to make it larger, and see the _UFSD User's Guide_ for the other
+options. Format 2 stores the owner of a file as a number. The root directory
+gets the user number 0 and the group number 0, and the command refuses
+#cmd("--owner") and #cmd("--group"), which belong to format 1.
 
 The output of #cmd("cp -r") has one line for each file and each directory. At
 the end of each file line the tool says #cmd("txt") or #cmd("bin"). It stores
@@ -487,20 +490,35 @@ once after the start. The request gets no file, and the answer is a 404
 == When UFSD Is Not There <ug-static-noufsd>
 
 #idx("UFSD", "not running")
+#idx("HTTPD043W")
 #idx("HTTPD044W")
 #idx("UFS=0")
 HTTPD reads static files through UFSD. It creates the control block of its
 file system when it starts. This step does not contact UFSD, and HTTPD does
 not check that UFSD runs. The message
 #cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM") says that HTTPD could not
-create that block. It does not say that UFSD is down.
+get the storage for that block. It does not say that UFSD is down.
 
-HTTPD asks UFSD for a session when it opens a file, for each request. In each
-of these cases HTTPD gets no file, and the answer is the 404 of
-@ug-first-404:
+HTTPD asks UFSD for a session when it first opens a file on a connection, and
+keeps that session until the connection closes. If UFSD gives no session, HTTPD
+has not looked for the file at all. It writes
+#cmd("HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE"),
+at most once in 60 seconds, and answers with the status
+#cmd("503 Service Unavailable") and the body
+#cmd("503 file system not available: UFSD not reachable or a different level").
+The usual cause is that UFSD does not run, or that it is of the other line:
+HTTPD 4.7.0 needs UFSD 2.0 (@ug-install-ufsd). The answer does not say which it
+is. The next
+request asks for a session again, so the files are served again as soon as
+UFSD runs.
 
-- HTTPD cannot get a session from UFSD, for example because UFSD is not
-  running. HTTPD writes no message.
+#note[*A defect* (httpd\#514): a connection that already holds a session when
+UFSD is stopped or restarted answers its next file request with a 404, not with
+a 503 or with the file, and HTTPD writes no #cmd("HTTPD043W") for that request.
+Send the request again on a new connection.]
+
+With a session, the answer is the 404 of @ug-first-404 in each of these cases:
+
 - UFSD gets the session but does not set its identity
   (@ug-static-identity). HTTPD writes #cmd("HTTPD046E") once. The return code
   in it is 84 when HTTPD is not authorized to set an identity, and -1 when the
@@ -509,12 +527,13 @@ of these cases HTTPD gets no file, and the answer is the 404 of
 - The file or the directory is not in the image.
 
 The Parmlib keyword #cmd("UFS=0") switches the file system off. HTTPD then
-serves no file, and every path that no route claims gets a 404. Leave the
-keyword at its default if you want to serve files. A route with a program is
-dispatched without the file system.
+has no handle for UFSD, asks for no session, and every path that no route
+claims gets a 404, not a 503. Leave the keyword at its default if you want to
+serve files. A route with a program is dispatched without the file system.
 
-When every static request gets a 404, look for #cmd("HTTPD046E") on the console
-first. Then check in this order: that UFSD runs, that
+When every static request gets a 503, UFSD does not run or it is not of the 2.0
+line. When every static request gets a 404, look for #cmd("HTTPD046E") on the
+console first. Then check in this order: that UFSD runs, that
 the image is mounted (the operator command #cmd("F UFSD,MOUNT LIST") shows the
 mounts), that the mount point is the value of #cmd("DOCROOT"), and that the file
 is in the image. See also @ug-trouble.

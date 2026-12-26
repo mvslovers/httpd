@@ -164,6 +164,7 @@ The time limits count in whole seconds. #cmd("D CONFIG") shows the values of
 #idx("UFS")
 #idx("CODEPAGE")
 #idx("HTTPD044W")
+#idx("HTTPD043W")
 #idx("HTTPD070E")
 #tab(caption: [Keywords of the files and of the character set])[
   #table(columns: (1.55in, 0.8in, 1fr),
@@ -177,7 +178,9 @@ The time limits count in whole seconds. #cmd("D CONFIG") shows the values of
       and a text that is not a number mean no. If yes, HTTPD creates its UFS
       system at start. If that fails, HTTPD writes #cmd("HTTPD044W") and goes
       on without it. If no, HTTPD does not create the UFS system and serves no
-      file from it. Leave it at the default.],
+      file from it. A request for a file then gets a 404. If the UFS system
+      exists and UFSD gives no session, the request gets a 503 and the message
+      #cmd("HTTPD043W"). Leave it at the default.],
     [#cmd("CODEPAGE")], [CP037], [The table that translates between the ASCII on
       the wire and the EBCDIC in HTTPD. The names are #cmd("CP037"),
       #cmd("IBM1047") and #cmd("LEGACY"), in any case. #cmd("LEGACY") is the

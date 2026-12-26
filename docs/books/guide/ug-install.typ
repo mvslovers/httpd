@@ -138,8 +138,8 @@ the release. The webroot image has no version in its name.
       scratches the staging library. You submit it when you have tried the
       product (@ug-install-accept).],
     [#cmd("httpd-webroot.img")], [The webroot disk: a 1 MB file system image
-      with the welcome page. It is not part of the SMP installation
-      (@ug-install-webroot).],
+      of disk format 2 with the welcome page. It is not part of the SMP
+      installation (@ug-install-webroot).],
   )
 ]
 
@@ -227,27 +227,47 @@ else. The setting #cmd("DOCROOT") names a path in that file system. Without
 UFSD there is nothing to serve statically.
 
 Nothing about the installation needs UFSD. The SYSMOD declares no
-prerequisite. A UFSD that cannot be reached at the start is a warning and not
-a failure:
+prerequisite. HTTPD does not contact UFSD when it starts and writes no message
+about it. The server starts and listens, and every #cmd("MOD=") route works.
+Only the requests for static files fail, and the first one of them writes a
+warning:
 
 #screen(```
-HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM
+HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE
 ```)
 
-The server starts and listens, and every #cmd("MOD=") route works. Only the
-requests for static files fail. Beware of one thing: #cmd("HTTPD001I") still
-says #cmd("READY - SERVING /www") in this case. The message names the
-document root and does not say that the file system is there. If you want a
-server without static files, put #cmd("UFS=0") in the Parmlib member. That
-skips the initialisation and the warning ("The HTTPPRM Keywords" in the
-_HTTPD Reference_).
+HTTPD asks UFSD for a session when it looks for a file, and the warning says
+that UFSD gave none. The usual cause is that UFSD does not run, or that it is
+of the other line (see below). From the message the two cases look alike, and so they do to the client.
+The request gets the status #cmd("503 Service Unavailable") and the body
+#cmd("503 file system not available: UFSD not reachable or a different level"),
+not a 404. HTTPD writes the warning at most once in 60 seconds, however many
+requests come. It asks for a session again with each request, so the files are
+served again as soon as UFSD runs, without a restart of HTTPD. A connection
+that was open while UFSD stopped is the exception (@ug-static-noufsd).
+
+Beware of one thing: #cmd("HTTPD001I") says #cmd("READY - SERVING /www") also
+when UFSD is not there. The message names the document root and does not say
+that the file system is there. If you want a server without static files, put
+#cmd("UFS=0") in the Parmlib member. That skips the file system and the
+warning, and every request for a file gets a 404 ("The HTTPPRM Keywords" in
+the _HTTPD Reference_).
 
 If you want static files, UFSD must run before HTTPD, as a started task of its
-own. HTTPD 4.6.0 needs UFSD 1.5.x, not UFSD 2.0. It is built against UFSD
-1.5.2 or later, and the build refuses UFSD 2.0 and later. Install a UFSD of the
-1.5 line if you want static files with HTTPD 4.6.0. The SYSMOD does not say so,
-because a prerequisite (#cmd("REQ")) of SMP4 means one exact level: the line is
-yours to check. The _UFSD User's Guide_ installs UFSD.
+own. HTTPD 4.7.0 needs UFSD of the 2.0 line. UFSD 1.x does not work with it,
+and the other way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD
+4.6.0 or earlier gets none from a UFSD 2.0. The build for UFSD 1.5.x
+is HTTPD 4.6.0. The _UFSD User's Guide_ installs UFSD.
+
+The SYSMOD does not carry the UFSD line, because a prerequisite (#cmd("REQ")) of
+SMP4 means one exact level: the line is yours to check. A UFSD 2.0 mounts disks
+of format 2 only, and so the document root disk must be of that format
+(@ug-install-webroot).
+
+HTTPD writes #cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM") when it cannot
+get the storage for its file system handle at the start. The message does not
+say anything about UFSD. A server that wrote it serves no file, and every
+request for a file gets a 404.
 
 === mvsMF Is Optional <ug-install-mvsmf>
 
@@ -446,8 +466,8 @@ release that you want directly, without the releases in between.
       this system.],
     [RAKF: user #cmd("HTTPD"), profile #cmd("MVSMF.CONSOLE")], [Keep them. Skip
       @ug-install-rakfsetup.],
-    [#cmd("HTTPD.WEBROOT.UFS"), mounted at #cmd("/www")], [Keep it. Skip
-      @ug-install-webroot.],
+    [#cmd("HTTPD.WEBROOT.UFS"), mounted at #cmd("/www")], [It is of format 1.
+      The upgrade to UFSD 2.0 converts it (@ug-install-webroot).],
     [#cmd("MVSMF.LINKLIB")], [Leave it. It is the library of mvsMF.],
   )
 ]
@@ -1178,12 +1198,20 @@ The user can log in after #cmd("S RAKFUSER") has loaded the table and written
 #idx("document root")
 Goal: UFSD has a file system mounted at the path of #cmd("DOCROOT"), and the
 file system holds the welcome page. Skip the task if you do not use static
-files, and if you already have a webroot disk that you serve. The data set
-#cmd("HTTPD.WEBROOT.UFS") is very likely that disk, and no upgrade touches it.
-TK5 Update 6 has it, mounted at #cmd("/www").
+files, and if you already have a webroot disk of format 2 that you serve. The
+data set #cmd("HTTPD.WEBROOT.UFS") is very likely your webroot disk, and no
+upgrade of HTTPD touches it.
+
+A webroot disk that HTTPD 4.6.0 or earlier served is of format 1, and UFSD 2.0
+does not mount it. Convert it (see "Converting a Disk of Format 1" in the _UFSD
+User's Guide_), or load the shipped image into a new data set and mount that.
+The shipped image holds the welcome page only, not the pages that you added.
+TK5 Update 6 has such a disk, mounted at #cmd("/www"). The upgrade to UFSD 2.0
+on TK5 converts it (see "TK5 Update 6" in the same book).
 
 The package carries the disk as a file, #cmd("httpd-webroot.img"). It is a
-1 MB file system image with 256 blocks of 4096 bytes, and it holds one page,
+1 MB file system image of disk format 2 with 256 blocks of 4096 bytes, and it
+holds one page,
 #cmd("index.html"): the welcome page. The image travels outside SMP, because
 SMP has no element type for a data set with undefined records, and because
 site content is the one thing an install must never replace.
@@ -1198,9 +1226,14 @@ statement is
 //             DCB=(DSORG=PS,RECFM=U,BLKSIZE=4096)
 ```)
 
+#note[UFSD 2.0 mounts file systems of format 2 only and refuses a disk of
+format 1 with #cmd("UFSD041E") (see "A Disk of Format 1" in the _UFSD User's
+Guide_). The webroot disk of HTTPD 4.7.0 must be of format 2.]
+
 The block size 4096 is not a choice. The image is formatted with it, and UFSD
 compares the two when it mounts. A mismatch gives
-#cmd("UFSD062E SUPERBLOCK VALIDATION FAILED FOR HTTPD.WEBROOT.UFS"). The space
+#cmd("UFSD124E SUPERBLOCK READ/VALIDATION FAILED FOR DSN=HTTPD.WEBROOT.UFS").
+The space
 is counted in blocks of 4096 and has a primary extent only: the file system is
 addressed by block number inside the primary extent, so a block in a secondary
 extent would never be reached. The job card has no #cmd("NOTIFY") operand on
@@ -1241,12 +1274,13 @@ reads such an answer line by line.
 Stop UFSD. Upload the new image into the same data set. Start UFSD, then
 HTTPD.
 
-*What can go wrong.* #cmd("UFSD062E") at the mount: the block size is not
-4096, or the file was sent in text mode. A #cmd("404") on every request: the
+*What can go wrong.* #cmd("UFSD124E") at the mount: the block size is not
+4096. #cmd("UFSD044E"): the data set holds no file system of format 2, for
+example because the file was sent in text mode. #cmd("UFSD041E"): the disk is
+one of format 1. A #cmd("404") on every request: the
 mount point is not the document root, for example #cmd("/WWW") against
-#cmd("/www"). A start with #cmd("HTTPD044W"): HTTPD could not create its
-handle to the file system (see @ug-static-noufsd). If UFSD is not running,
-there is no message at the start (see @ug-install-ufsd).
+#cmd("/www"). #cmd("HTTPD043W") at the first request for a file, and a 503:
+UFSD is not running, or it is not of the 2.0 line (see @ug-install-ufsd).
 
 == Starting HTTPD <ug-install-start>
 
@@ -1451,7 +1485,7 @@ With the shipped member and nothing else installed, HTTPD answers on the port
   the message #cmd("HTTPD908E").
 - Every other path is a request for a static file, from the document root. With
   the webroot disk mounted, a request for #cmd("/") returns the welcome page.
-  Without UFSD, such a request fails.
+  Without UFSD, such a request gets a 503 (@ug-install-ufsd).
 - A path that no route claims is public. A route without #cmd("AUTH=") is
   public too. So do not add a route without a mode.
 
@@ -1501,10 +1535,15 @@ The display modules are not reachable. Nothing names them until you add a
       Correct the tables, IPL, and restart HTTPD (@ug-security-open).],
     [#cmd("HTTPD425W") or #cmd("HTTPD426W") at the start], [A route names a
       resource that has no profile (@ug-install-rakfsetup).],
-    [#cmd("HTTPD044W") at the start], [HTTPD could not create its handle to
-      the file system and serves no static file (@ug-static-noufsd).],
-    [#cmd("UFSD062E") at the mount], [The webroot data set has not the block
-      size 4096, or the image was sent in text mode (@ug-install-webroot).],
+    [#cmd("HTTPD043W") at the first request for a file, and a 503], [UFSD is
+      not running, or it is not of the 2.0 line (@ug-install-ufsd).],
+    [#cmd("UFSD124E") at the mount], [The webroot data set has not the block
+      size 4096 (@ug-install-webroot).],
+    [#cmd("UFSD044E") at the mount], [The data set holds no file system of
+      format 2, for example because the image was sent in text mode
+      (@ug-install-webroot).],
+    [#cmd("UFSD041E") at the mount], [The webroot disk is of format 1, as
+      HTTPD 4.6.0 and earlier used it (@ug-install-webroot).],
     [#cmd("HTTPD020W") at the start], [The DD #cmd("HTTPPRM") is missing
       (@ug-install-proc).],
     [#cmd("HTTPD014E"), #cmd("HTTPD015E") or #cmd("HTTPD016E") at the start],
