@@ -551,14 +551,20 @@ accept job would have scratched.
 #idx("THTP450", "development build")
 A development build of the source tree is packaged under the FMID of the
 release that the tree is heading for. A build of 4.5.0-dev carries
-#cmd("THTP450"), the id of the release that the tree becomes. If you installed such a package
-with SMP, the system holds an id that the job of @ug-remove-uclin does not name.
-The job of @ug-remove-451 names #cmd("THTP450") and #cmd("THTP451"). The sessions
-of this section were measured with the changes of @ug-remove-45, which the job
-of @ug-remove-451 contains, on a development build under #cmd("THTP450"). A
-development build under #cmd("THTP451") is covered by the same blocks, and that
-was not run. The rest of the section is for the job of @ug-remove-uclin as
-printed, and for an id later than #cmd("THTP451").
+#cmd("THTP450"), a build of 4.5.1-dev #cmd("THTP451") and a build of 4.6.0-dev
+#cmd("THTP460"). The job of @ug-remove-46 names all three, so run it as
+printed. A development build under #cmd("THTP451") or #cmd("THTP460") is covered
+by the same blocks as the release of that id, and that was not run.
+
+A development build of a later release carries a later id, which that job does
+not name. If you installed such a package with SMP, the rest of this section is
+for you.
+
+*How to read the ids in this section.* The sessions were measured before 4.5.0
+was released. They used the job of @ug-remove-uclin on systems that held the
+development build #cmd("THTP450"). For a development build of a later release,
+read #cmd("THTP450") below as the id of that build and #cmd("THTP440") as
+#cmd("THTP460"). This reading was not measured.
 
 *What the job does on such a system.* The sessions of this section were
 measured with SMP 4 (#cmd("HMASMP LVL 04.48")) on two systems. The TK5 system
@@ -611,13 +617,16 @@ page headers.
 
 #screen(raw(read("../ex/ug-remove/dev-list-mod.txt")))
 
-#cmd("FMID = THTP450") puts you in this section. So does any other id except
-#cmd("THTP400"), #cmd("THTP410"), #cmd("THTP420"), #cmd("THTP430") and
-#cmd("THTP440"). Those five are releases, the job of @ug-remove-uclin removes
-them, and this section is not yours. Only #cmd("THTP450") has been measured. A
-package that was built with a throwaway id of its own is the same case with
-another name, and that was not measured. Read your id wherever this section
-says #cmd("THTP450").
+#cmd("FMID = THTP460") is the release 4.6.0, and #cmd("FMID = THTP451") or
+#cmd("THTP450") is an earlier release or a development build that carries its
+id. The job of @ug-remove-46 names all three. An id later than #cmd("THTP460")
+means that you are in the right section. #cmd("THTP400"), #cmd("THTP410"),
+#cmd("THTP420"), #cmd("THTP430") and #cmd("THTP440") are releases that the job
+removes, and this section is not yours either. Only #cmd("THTP450") has been
+measured as a development build, and an id later than #cmd("THTP460") was not
+run. A package that was built with a throwaway id of its own is the same case
+with another name, and that was not measured. Read your id wherever this
+section says #cmd("THTP450").
 
 *Change the job in three places*, in both zones. They are the changes of
 @ug-remove-45, with the placement that the measured job had.
@@ -625,14 +634,16 @@ says #cmd("THTP450").
 + Add a block for #cmd("THTP450"): #cmd("UCLIN CDS .") (#cmd("UCLIN ACDS .") in
   the ACDS), #cmd("DEL SYSMOD(THTP450) ."), #cmd("ENDUCL .") and
   #cmd("RESETRC ."). Put it ahead of the block #cmd("DEL SYSMOD(THTP440) .").
-  Each zone has one more block then, and the job has 37 #cmd("DEL") statements,
-  21 against the CDS and 16 against the ACDS.
+  Each zone has one more block then. The job as printed for 4.4.0 grew from 35
+  to 37 #cmd("DEL") statements, 21 against the CDS and 16 against the ACDS. For
+  a later release the job of @ug-remove-46 grows from 61 to 63, 34 against the
+  CDS and 29 against the ACDS.
 + In the five #cmd("DEL SYSMOD(THTP440) MOD(...)") blocks, name #cmd("THTP450")
   in place of #cmd("THTP440"). The modules of such a system belong to the newest
   id. The block #cmd("DEL SYSMOD(THTP440) .") stays.
 + Add #cmd("LIST CDS SYSMOD(THTP450) .") and #cmd("LIST ACDS SYSMOD(THTP450) .")
   to the #cmd("LIST") step, each ahead of the #cmd("THTP440") statement of its
-  zone. The step has twelve statements then.
+  zone. The step has twelve statements then, eighteen for a later release.
 
 *What the changed job does.* It was measured on the two systems above and in
 four further runs. Every statement that names #cmd("THTP450") ends with
