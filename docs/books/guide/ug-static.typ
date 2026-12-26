@@ -97,8 +97,10 @@ describes the Parmlib member and the operator commands. UFSD changes an
 operator command to upper case before it reads it. A mount point such as
 #cmd("/www") therefore comes from the Parmlib statement (@ug-install).
 
-To replace the content, stop HTTPD and UFSD, upload the new image to the same
-data set, and start UFSD, then HTTPD. @ug-ops describes stopping and starting.
+To replace the content, stop HTTPD and UFSD, upload the new image to the data
+set that the #cmd("MOUNT") statement names, and start UFSD, then HTTPD. After a
+disk of format 1 was converted, that data set has another name: on TK5 Update 6
+it is #cmd("HTTPD.WEBROOT.UFS2"). @ug-ops describes stopping and starting.
 
 == Changing the Document Root <ug-static-change>
 
@@ -528,7 +530,7 @@ Send the request again on a new connection.]
 
 With a session, the answer is the 404 of @ug-first-404 in each of these cases:
 
-- UFSD gets the session but does not set its identity
+- UFSD gives the session but does not set its identity
   (@ug-static-identity). HTTPD writes #cmd("HTTPD046E") once. The return code
   in it is 84 when HTTPD is not authorized to set an identity, and -1 when the
   call to UFSD cannot be made.

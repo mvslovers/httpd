@@ -667,8 +667,10 @@ Protect the object itself:
   services of mvsMF 1.4.0 and later ask the security product about the data set
   themselves before they read or change it or a member of it, on whatever route
   the request came in. A data set that no profile covers is permitted. The list
-  of data set names is not checked. "Controlling Access to Data Sets" in the
-  _mvsMF User's Guide_ has the access that each request needs.
+  of data set names is not checked. mvsMF does not check the creation of a data
+  set itself either: the system creates it under the user of the request, and
+  RAKF can refuse it there. "Controlling Access to Data Sets" in the _mvsMF
+  User's Guide_ has the access that each request needs.
 - *UFS files with HTTPD 4.7.0 and later.* These levels need UFSD 2.0, which
   checks the owner, the group and the mode of a file for the user of the
   request. Set them on the file: a new file has the mode #cmd("rw-r--r--"),

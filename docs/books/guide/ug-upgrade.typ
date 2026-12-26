@@ -3,15 +3,15 @@
 = Upgrading HTTPD <ug-upgrade>
 
 #idx("upgrade")
-This chapter moves a system that runs an older HTTPD to HTTPD 4.6.0. It is
-written for a system that HTTPD 4.0.x, 4.1.x, 4.2.x, 4.3.x, 4.4.x or 4.5.x
-installed by SMP, and it has a section for a system that still runs
-HTTPD 3.x. The releases that 4.6.0 replaces in one step are 4.5.0 and 4.5.1. A
-system at an older release goes to 4.5.0 first (@ug-upgrade-hops). A system
-without HTTPD needs @ug-install, and a system that should lose HTTPD needs
-@ug-remove.
+This chapter moves a system that runs HTTPD 4.6.0 to HTTPD 4.7.0. The upgrade
+of HTTPD comes together with an upgrade of UFSD: HTTPD 4.7.0 works with
+UFSD 2.0 only (@ug-install-ufsd). A system at an older release goes to 4.6.0
+first (@ug-upgrade-hops). A system that still runs HTTPD 3.x has a section of
+its own (@ug-upgrade-3x). A system without HTTPD needs @ug-install, and so does
+TK5 Update 6, whose HTTPD SMP does not know (@ug-install-tk5u6). A system that
+should lose HTTPD needs @ug-remove.
 
-The upgrade is the same two jobs as in @ug-install, with a different
+The upgrade of HTTPD is the same two jobs as in @ug-install, with a different
 effect: the install job, which ends after the APPLY, and the accept job, which
 you submit when you have tried the new level. Each release names its
 predecessor in the SYSMOD. When SMP applies the
@@ -26,42 +26,55 @@ new release, it deletes the load modules of the old one from
   deletes the load modules of the old one from #cmd("HTTPD.LINKLIB"). The
   accept job does the same in #cmd("HTTPD.AHTTPLOD"), and it records the new
   level as accepted (@ug-upgrade-accept).
-- It does not touch the document root disk.
+- It does not touch the document root disk. UFSD 2.0 does not mount the disk
+  that HTTPD 4.6.0 served: you convert it, as a step of the upgrade of UFSD
+  (@ug-upgrade-ufsd).
 - It does not touch your procedure, your Parmlib member or your RAKF
   definitions. SMP never writes to #cmd("PARMLIB") or to a procedure library.
-  What changed in the sample members is yours to compare and to carry over
+  What changed for your own files is yours to compare and to carry over
   (@ug-upgrade-review).
-- It leaves no way back. The old FMID is deleted, and SMP cannot restore the
-  old modules. After the install job, #cmd("RESTORE") of the new level is
-  refused already (#cmd("HMA2452"), @ug-remove-applied), and after the accept job
-  nothing in SMP takes the new level out.
+- It leaves no way back through SMP. The old FMID is deleted, and SMP cannot
+  restore the old modules. After the install job, #cmd("RESTORE") of the new
+  level is refused already (#cmd("HMA2452"), @ug-remove-applied), and after the
+  accept job nothing in SMP takes the new level out.
 
-The captures in this chapter come from the upgrade from 4.5.1 to 4.6.0 on a
-TK5 system. Every step of the install job ended with return code 0000 except
-the APPLY, which ended with return code 0004 and
-#cmd("HMA2461 SYSMOD THTP451 NOT FOUND ON SMPSCDS LIBRARY"). Every step of the
+Do the tasks in this order:
+
+#tab(caption: [The tasks of the upgrade])[
+  #table(columns: (0.5in, 1fr),
+    [Task], [What you do],
+    [1], [Check the level and keep what the upgrade replaces
+      (@ug-upgrade-before).],
+    [2], [Send the XMIT files (@ug-upgrade-upload).],
+    [3], [Stop HTTPD and UFSD (@ug-upgrade-stop).],
+    [4], [Upgrade UFSD to 2.0 and convert the document root disk
+      (@ug-upgrade-ufsd).],
+    [5], [Run the install job (@ug-upgrade-job, @ug-upgrade-result).],
+    [6], [Start UFSD and then HTTPD, and verify (@ug-upgrade-verify).],
+    [7], [Run the accept job (@ug-upgrade-accept).],
+  )
+]
+
+The captures in this chapter come from one upgrade from 4.6.0 to 4.7.0 on a
+throwaway TK5 Update 6 container on 2026-12-26. HTTPD 4.6.0 had been installed
+there by SMP from its published package. UFSD had been upgraded to
+2.0.0-rc1, the release candidate, because 2.0.0 was not published yet. Every
+step of the install job of HTTPD ended with return code 0000 except the APPLY,
+which ended with return code 0004 and
+#cmd("HMA2461 SYSMOD THTP460 NOT FOUND ON SMPSCDS LIBRARY"). Every step of the
 accept job ended with 0000, except #cmd("NOTAPPL"), which did not run.
 
-The package was a test build of the 4.6.0 source by mbt 3.2.0 on a workstation
-(FMID #cmd("THTP460") deleting #cmd("THTP451") and #cmd("THTP450")). It is not
-the package that the CI builds for the release, because that one did not exist
-yet. It ran on 2026-12-25 on a throwaway TK5 container that had come to 4.5.1
-by the released packages, one upgrade after the other. All captures of this
-chapter are from this one upgrade. The build stamp in the start-up banner is not
-the one of the published package (@ug-upgrade-verify). The file names in your
-package carry the number of your release.
-
-A system at 4.5.0 upgrades to 4.6.0 in one step too. That upgrade was run with
-the same package: the #cmd("APPLY") ended with 0004 and
-#cmd("HMA2461 SYSMOD THTP450 NOT FOUND ON SMPSCDS LIBRARY"), with five
-#cmd("HMA2240") and five #cmd("HMA2380") lines, the accept job ended with 0000,
-and HTTPD 4.6.0 started. In both zones #cmd("THTP450") and #cmd("THTP451") then
-show #cmd("DELBY = THTP460").
+The package of 4.7.0 was a test build of the source by mbt 3.2.0 on a
+workstation, with only the version set to 4.7.0 (FMID #cmd("THTP470") deleting
+#cmd("THTP460")). It is not the package that the CI builds for the release,
+because that one did not exist yet. The build stamp in the start-up banner is
+not the one of the published package (@ug-upgrade-verify). The file names in
+your package carry the number of your release.
 
 == Release by Release <ug-upgrade-hops>
 
 #idx("FMID")
-#idx("THTP460")
+#idx("THTP470")
 Go from release to release. Do not skip one that the next release does not
 delete. The reason is in the way SMP
 decides who owns a module.
@@ -70,8 +83,9 @@ The FMID of a release is #cmd("THTP") and the three digits of its version.
 For a minor release, the package build derives the FMID and the predecessor
 from the version number. A patch release has no derived id, so the project file
 of 4.5.1 named both: #cmd("THTP451"), deleting #cmd("THTP450"). The project file
-of 4.6.0 names the two ids that it deletes, #cmd("THTP451") and
-#cmd("THTP450"), because the derived value would name #cmd("THTP450") only. A
+of 4.6.0 named the two ids that it deletes, #cmd("THTP451") and
+#cmd("THTP450"), because the derived value would name #cmd("THTP450") only. The
+derived value is right for 4.7.0: it deletes #cmd("THTP460"). A
 release deletes only what its SYSMOD names.
 
 #tab(caption: [Releases, FMIDs and what each one deletes])[
@@ -84,18 +98,19 @@ release deletes only what its SYSMOD names.
     [4.5.0], [#cmd("THTP450")], [#cmd("THTP440")],
     [4.5.1], [#cmd("THTP451")], [#cmd("THTP450")],
     [4.6.0], [#cmd("THTP460")], [#cmd("THTP451") and #cmd("THTP450")],
+    [4.7.0], [#cmd("THTP470")], [#cmd("THTP460")],
   )
 ]
 
-SMP keys the ownership of a module on its name. The SYSMOD of 4.6.0 can take
-over #cmd("HTTPD") from #cmd("THTP451") or #cmd("THTP450") because it deletes
-both. It cannot take it over from #cmd("THTP440") or from an older FMID. If the
-system is at 4.4.0 and you install 4.6.0, the SYSMOD does not own the module,
-and the install copies nothing. This rule is SMP's and holds for every pair of
-releases. It was run for 4.4.0 and 4.5.1 on a TK5 system: every step of the
-install job of 4.5.1 ended with return code 0000, the #cmd("APPLY") had no
-#cmd("HMA2380") line, and the banner of the started server still showed 4.4.0.
-The library kept the modules of 4.4.0.
+SMP keys the ownership of a module on its name. The SYSMOD of 4.7.0 can take
+over #cmd("HTTPD") from #cmd("THTP460") because it deletes it. It cannot take
+it over from #cmd("THTP451") or from an older FMID. If the system is at 4.5.1
+and you install 4.7.0, the SYSMOD does not own the module, and the install
+copies nothing. This rule is SMP's and holds for every pair of releases. It was
+run for 4.4.0 and 4.5.1 on a TK5 system: every step of the install job of 4.5.1
+ended with return code 0000, the #cmd("APPLY") had no #cmd("HMA2380") line, and
+the banner of the started server still showed 4.4.0. The library kept the
+modules of 4.4.0.
 
 A skipped release has a sign in the output. The #cmd("APPLY") step has no
 #cmd("HMA2240") lines (a deleted load module) and no #cmd("HMA2380") lines (a
@@ -115,10 +130,13 @@ is applied, so it does not notice a skipped release either: look for the
 release before you install the next. A hop over a release that is applied and
 not accepted was not run for this book.
 
-A system at 4.0.x needs the packages of 4.1.0, 4.2.0, 4.3.0, 4.4.0 and 4.5.0
-before the package of 4.6.0. A release 4.5.1 between 4.5.0 and 4.6.0 is not
-needed. The hop from 4.0.x to 4.1.0 is different from the others, and
-@ug-upgrade-40x describes it.
+*From an older release.* First bring the system to 4.6.0, with the packages of
+the releases and with UFSD 1.5.x: HTTPD 4.6.0 and earlier do not work with
+UFSD 2.0. A system at 4.5.0 or 4.5.1 installs the package of 4.6.0, and a
+system at 4.4.0 the package of 4.5.0 first. A system at 4.0.x needs the
+packages of 4.1.0, 4.2.0, 4.3.0, 4.4.0, 4.5.0 and 4.6.0. The hop from 4.0.x to
+4.1.0 is different from the others, and @ug-upgrade-40x describes it. Then go
+on with this chapter.
 
 == Before You Start <ug-upgrade-before>
 
@@ -138,9 +156,9 @@ release you install:
 //LISTCDS  EXEC SMPAPP
 //SMPCNTL  DD  *
  RESETRC .
- LIST CDS SYSMOD(THTP451) .
- LIST CDS LMOD(HTTPD) .
  LIST CDS SYSMOD(THTP460) .
+ LIST CDS LMOD(HTTPD) .
+ LIST CDS SYSMOD(THTP470) .
 /*
 ```)
 
@@ -148,11 +166,14 @@ The output of this job, on the system before the upgrade:
 
 #screen(raw(read("../ex/ug-upgrade/before-smp-list.txt")))
 
-Read three facts. The line #cmd("LASTUPD = THTP451") under the load module
+Read three facts. The line #cmd("LASTUPD = THTP460") under the load module
 #cmd("HTTPD") is the present level: the module in the library comes from that
-FMID. The SYSMOD #cmd("THTP451") has the status #cmd("REC  APP  ACC") and the
-line #cmd("DELETE VER(001) = THTP450"), the one it replaced. And the new
-SYSMOD #cmd("THTP460") is not known: the answer is the list of selected
+FMID. That does not hold after an install that skipped a release: the line then
+names the new FMID although no module was copied, and the release in the message
+#cmd("HTTPD000I") of the last start is the present level. The SYSMOD
+#cmd("THTP460") has the status #cmd("REC  APP  ACC") and the line
+#cmd("DELETE VER(001) = THTP451   THTP450"), the ids that it deletes. And
+the new SYSMOD #cmd("THTP470") is not known: the answer is the list of selected
 entries that were not found or not eligible, and the step ends with return
 code 04. That is the answer you want before the upgrade.
 
@@ -176,7 +197,9 @@ before you submit the job. Your procedure and your Parmlib member belong in
 A way back is yours to build, outside SMP. Copy #cmd("HTTPD.LINKLIB") to a data
 set of another name before the upgrade, with the utility you prefer. In an
 emergency a #cmd("STEPLIB") that names the copy starts the old modules. The
-copy needs an APF entry of its own for that. This book shows no session of it.
+copy needs an APF entry of its own for that. The old modules work with a
+UFSD 1.5.x only, so this way back needs the way back of UFSD as well (see
+"Going Back" in the _UFSD User's Guide_). This book shows no session of it.
 
 *The STEPLIB.* Look at the #cmd("STEPLIB") of your procedure. If it names a
 development library before #cmd("HTTPD.LINKLIB"), that library wins, and the
@@ -185,16 +208,30 @@ The system takes the first library of the concatenation that has the module.
 "The Started Task and the Package" in the _HTTPD Reference_, section "The
 STEPLIB", has the rule.
 
-== Upgrading by One Release <ug-upgrade-hop>
+== Upgrading from 4.6.0 <ug-upgrade-hop>
 
-An upgrade has the same tasks as an installation, without the allocation.
+An upgrade has the same tasks as an installation, without the allocation, and
+with the upgrade of UFSD in the middle.
 
-=== Stop the Server <ug-upgrade-stop>
+=== Send the XMIT Files <ug-upgrade-upload>
+
+Goal: the two XMIT files of the new release are on the system as data sets
+with fixed records of 80 bytes, sent in binary. The session is the same as for
+an installation:
+
+#screen(raw(read("../ex/ug-upgrade/upload-ftp.txt")))
+
+The names of the data sets are yours. The install job takes them
+(@ug-upgrade-job). @ug-install explains the upload, and what to do with a text
+transfer. The servers still run at this point. That matters if mvsMF is your
+upload path: it ends with HTTPD, in the next task.
+
+=== Stop the Server and UFSD <ug-upgrade-stop>
 
 #idx("stop")
-Goal: nothing has #cmd("HTTPD.LINKLIB") open. The started task loads from the
-library, and the install job writes into it. A job that cannot get the library
-waits (@ug-install describes the wait).
+Goal: nothing has #cmd("HTTPD.LINKLIB") open, and UFSD can be replaced. The
+started task loads from the library, and the install job writes into it. A job
+that cannot get the library waits (@ug-install describes the wait).
 
 Stop the server with the console command #cmd("P HTTPD"):
 
@@ -207,18 +244,40 @@ message #cmd("HTTPD099I") says the shutdown is complete. The line
 There is no #cmd("F HTTPD,SHUTDOWN"), although the comments in the sample
 procedure list it ("Console Commands" in the _HTTPD Reference_).
 
-=== Send the XMIT Files <ug-upgrade-upload>
+Then stop every other program that uses UFSD, and then UFSD with
+#cmd("P UFSD"). FTPD may stay up: it needs UFSD only for the files of UFSD, so
+you can send the jobs of the upgrade through it. Without FTPD, submit them from
+TSO.
 
-Goal: the two XMIT files of the new release are on the system as data sets
-with fixed records of 80 bytes, sent in binary. The session is the same as for
-an installation:
+=== Upgrade UFSD to 2.0 <ug-upgrade-ufsd>
 
-#screen(raw(read("../ex/ug-upgrade/upload-ftp.txt")))
+#idx("UFSD", "upgrade")
+#idx("webroot", "conversion")
+#idx("UFSMIGR")
+Goal: UFSD 2.0 is installed, and the document root disk is a disk of format 2.
 
-The names of the data sets are yours. The install job takes them in the next
-task. @ug-install explains the upload, and what to do with a text transfer.
-Use FTP or another route that does not need the HTTP server. If mvsMF is your
-upload path, it is stopped now.
+Follow "Upgrading to UFSD 2.0.0" in the _UFSD User's Guide_. On TK5 Update 6,
+where SMP does not know UFSD, follow its section "TK5 Update 6" (that is the
+case of a system whose HTTPD you installed there, @ug-install-tk5u6). The
+webroot disk #cmd("HTTPD.WEBROOT.UFS") is one of the disks that you convert.
+UFSD 2.0 mounts no disk of format 1, and reports #cmd("UFSD041E") for one.
+
+In the run behind this chapter, the conversion made a new data set,
+#cmd("HTTPD.WEBROOT.UFS2"), and the Parmlib member of UFSD named it in place of
+the old one at #cmd("/www"). The old disk is not written. If you have no page
+of your own on it, you can also load the image of the package into a new data
+set (@ug-install-webroot).
+
+Every other program that uses UFSD needs a level that is built for UFSD 2.0.
+mvsMF is one: it runs in the task of HTTPD. With HTTPD 4.7.0 and UFSD 2.0, the
+data set requests of mvsMF 1.4.1 worked in the run, and its file requests
+failed: a list of a directory with the status 404, the read of a file with 500.
+The file requests come back with mvsMF 1.6.0, which is built for UFSD 2.0.
+A server module of your own that is linked with the file system library of
+UFSD 1.x needs a new build ("The Clients" in the _UFSD User's Guide_).
+
+Do not start HTTPD 4.6.0 again at this point: it gets no file from a UFSD 2.0.
+Go on with the install job.
 
 === Edit and Submit the Install Job <ug-upgrade-job>
 
@@ -274,15 +333,15 @@ name of your data set.
 #screen(raw(read("../ex/ug-upgrade/inst-smp-receive.txt")))
 
 The second line of the SYSMOD is the one that makes the upgrade:
-#cmd("++VER(Z038) DELETE(THTP451,THTP450)"). It names the predecessors.
+#cmd("++VER(Z038) DELETE(THTP460)"). It names the predecessor.
 
-*APPLYCHK.* A dry run. It changes nothing. The summary names the predecessors
+*APPLYCHK.* A dry run. It changes nothing. The summary names the predecessor
 as deleted:
 
 #screen(raw(read("../ex/ug-upgrade/inst-smp-applycheck.txt")))
 
-The return code is 00. The lines #cmd("THTP450 DELETED") and
-#cmd("THTP451 DELETED") show the two FMIDs that the SYSMOD deletes. The step has no #cmd("HMA2240") and no
+The return code is 00. The line #cmd("THTP460 DELETED") shows the FMID that the
+SYSMOD deletes. The step has no #cmd("HMA2240") and no
 #cmd("HMA2380"), because a check does not do the work.
 
 *APPLY.* This step does the work:
@@ -293,21 +352,22 @@ Read these lines in order:
 
 + #cmd("HMA2240 SUCCESSFULLY DELETED LMOD ... ON LINKLIB LIBRARY"), five
   times. SMP deletes the load modules of the old FMID from
-  #cmd("HTTPD.LINKLIB"). This is the delete that the SYSMOD asked for.
+  #cmd("HTTPD.LINKLIB"), through the DD name #cmd("LINKLIB") under which 4.6.0
+  installed them (@ug-install-result). This is the delete that the SYSMOD asked
+  for.
 + #cmd("HMA4180 INLINE JCLIN PROCESSING SUCCESSFUL"). SMP has read the JCLIN
   of the new SYSMOD.
-+ #cmd("HMA2380 COPY SUCCESSFUL - MOD=... - LIBRARY=LINKLIB"), five times. SMP
-  copies the new load modules in. This is the line that separates a real
-  upgrade from a silent one. Count it.
-+ #cmd("HMA2270 APPLY PROCESSING SUCCESSFULLY COMPLETED FOR SYSMOD THTP460").
-+ #cmd("HMA2461 SYSMOD THTP451 NOT FOUND ON SMPSCDS LIBRARY"), and the return
++ #cmd("HMA2380 COPY SUCCESSFUL - MOD=... - LIBRARY=HTPLINK"), five times. SMP
+  copies the new load modules in, through the DD name of 4.7.0. This is the
+  line that separates a real upgrade from a silent one. Count it.
++ #cmd("HMA2270 APPLY PROCESSING SUCCESSFULLY COMPLETED FOR SYSMOD THTP470").
++ #cmd("HMA2461 SYSMOD THTP460 NOT FOUND ON SMPSCDS LIBRARY"), and the return
   code 04. SMP looks for a backup entry of the deleted FMID, and a deleted FMID
   has none. The message comes after the success message and does not undo it.
 
-The page at the end, #cmd("DELETED FUNCTION REPORT"), shows #cmd("THTP460") as
-the function that deleted #cmd("THTP451"). #cmd("THTP450") is marked
-#cmd("PREVIOUSLY DELETED"): 4.5.1 had deleted it already. The report is the
-second proof that the predecessor is gone.
+The page at the end, #cmd("DELETED FUNCTION REPORT"), shows #cmd("THTP470") as
+the function that deleted #cmd("THTP460"). The report is the second proof that
+the predecessor is gone.
 
 The copy runs through the utility IEBCOPY. Its listing from the same step:
 
@@ -341,12 +401,12 @@ one. That is right: the accept job moves it.
 //LISTCDS  EXEC SMPAPP
 //SMPCNTL  DD  *
  RESETRC .
- LIST CDS SYSMOD(THTP460) .
+ LIST CDS SYSMOD(THTP470) .
  LIST CDS LMOD(HTTPD) .
- LIST ACDS SYSMOD(THTP460) .
+ LIST ACDS SYSMOD(THTP470) .
  LIST ACDS MOD(HTTPD) .
- LIST CDS SYSMOD(THTP451) .
- LIST ACDS SYSMOD(THTP451) .
+ LIST CDS SYSMOD(THTP460) .
+ LIST ACDS SYSMOD(THTP460) .
 /*
 ```)
 
@@ -355,14 +415,17 @@ The output, for the state after the install job:
 #screen(raw(read("../ex/ug-upgrade/applied-smp-list.txt")))
 
 Read the two zones apart. In the target zone (#cmd("LIST CDS")) the new SYSMOD
-#cmd("THTP460") has the status #cmd("REC  APP"), the line
-#cmd("DELETE VER(001) = THTP451   THTP450") and the five modules. The old SYSMOD
-#cmd("THTP451") has lost its status, and it shows only the line
-#cmd("DELBY = THTP460"): the FMID that deleted it. And the load module
-#cmd("HTTPD") has #cmd("LASTUPD = THTP460"). In the distribution zone
-(#cmd("LIST ACDS")) nothing has moved: #cmd("THTP460") is not found (the answer
+#cmd("THTP470") has the status #cmd("REC  APP"), the line
+#cmd("DELETE VER(001) = THTP460") and the five modules. The old SYSMOD
+#cmd("THTP460") has lost its status, and it shows only the line
+#cmd("DELBY = THTP470"): the FMID that deleted it. And the load module
+#cmd("HTTPD") has #cmd("LASTUPD = THTP470"), and
+#cmd("SYSTEM LIBRARY = HTPLINK") where it had #cmd("LINKLIB") before. In the
+distribution zone
+(#cmd("LIST ACDS")) nothing has moved: #cmd("THTP470") is not found (the answer
 with the return code 04 is the one you want here), the module #cmd("HTTPD") has
-#cmd("LASTUPD = THTP451"), and #cmd("THTP451") is still #cmd("REC  APP  ACC").
+#cmd("LASTUPD = THTP460"), and #cmd("THTP460") is still #cmd("REC  APP  ACC")
+(with #cmd("RGN"), as SMP marks an accepted function).
 
 *The library.* The IEHLIST listing after the upgrade:
 
@@ -373,17 +436,22 @@ Compare it with the listing before. The five names are the same. The
 copies. If the listing is the same as before, the copy did not happen. The
 listing was taken after the install job.
 
-*The start.* Start the server with the old procedure and the old Parmlib
-member:
+*The start.* Start UFSD, and then the server with the old procedure and the old
+Parmlib member:
 
 #screen(raw(read("../ex/ug-upgrade/start-new.txt")))
 
 The message #cmd("HTTPD000I") carries the version of the build, and
-#cmd("HTTPD001I") says that the server is ready. The three #cmd("HTTPD036I")
+#cmd("HTTPD001I") says that the server is ready. The four #cmd("HTTPD036I")
 lines are the routes of the member. If the version is not the one you
-installed, look at the #cmd("STEPLIB") (@ug-upgrade-before). Send a request to
-the server, as in @ug-first. The capture is of a start between the install job
-and the accept job.
+installed, look at the #cmd("STEPLIB") (@ug-upgrade-before). The capture is of
+a start between the install job and the accept job.
+
+*A request.* #cmd("HTTPD001I") does not say that the files are there. Send a
+request for a page of the document root, as in @ug-first. A 200 shows that
+HTTPD, UFSD and the converted disk work together. A 503 with
+#cmd("HTTPD043W") on the console means that HTTPD gets no session from UFSD
+(@ug-static-noufsd).
 
 The stamp in #cmd("HTTPD000I") is shown as #cmd("nnnnnnn"): the package of the
 capture was built before the release was published, so yours differs. The line
@@ -409,7 +477,7 @@ Its four steps are #cmd("GUARD"), #cmd("NOTAPPL"), #cmd("ACCEPT") and
 
 #screen(raw(read("../ex/ug-upgrade/accept-joblog.txt")))
 
-*The gate.* The #cmd("GUARD") step is a #cmd("LIST CDS SYSMOD(THTP460)"). It
+*The gate.* The #cmd("GUARD") step is a #cmd("LIST CDS SYSMOD(THTP470)"). It
 ends with 0 when the new function is in the target zone and with 4 when it is
 not. It does not look at the return code of the install job, and that is why the
 0004 of the #cmd("APPLY") does not matter here. With 4, the #cmd("NOTAPPL") step
@@ -443,10 +511,10 @@ ends in a JCL error at the #cmd("ACCEPT") step, and nothing is accepted twice.
 
 #screen(raw(read("../ex/ug-upgrade/after-smp-list.txt")))
 
-The new SYSMOD #cmd("THTP460") has the status #cmd("REC  APP  ACC") in the
+The new SYSMOD #cmd("THTP470") has the status #cmd("REC  APP  ACC") in the
 target zone and #cmd("REC  APP  ACC  RGN") in the distribution zone. The old
-SYSMOD #cmd("THTP451") shows only #cmd("DELBY = THTP460") in both zones, and
-#cmd("HTTPD") has #cmd("LASTUPD = THTP460") in both. The old FMID stays in the
+SYSMOD #cmd("THTP460") shows only #cmd("DELBY = THTP470") in both zones, and
+#cmd("HTTPD") has #cmd("LASTUPD = THTP470") in both. The old FMID stays in the
 inventory as a mark and is never used again.
 
 == What the SMP Upgrade Deletes <ug-upgrade-deletes>
@@ -461,7 +529,7 @@ deletes them for the FMID that owns them.
   #cmd("HMA2240") and #cmd("HMA2380") lines of the APPLY, in the install job).
 - *In the distribution library.* The same five, from #cmd("HTTPD.AHTTPLOD")
   (the same messages in the ACCEPT, in the accept job).
-- *In the inventory.* The predecessor #cmd("THTP451") becomes a mark with the
+- *In the inventory.* The predecessor #cmd("THTP460") becomes a mark with the
   line #cmd("DELBY"). The listing shows it for the CDS after the install job,
   and for the ACDS after the accept job. The load module entries move to the new
   FMID in the same two steps.
@@ -475,20 +543,17 @@ book does not show what SMP does with a foreign member in
 mvsMF, in a library of their own.
 
 *What was verified.* The FMID rule comes from the project file. The entry
-#cmd("[smp] prefix = \"THTP\"") makes the build derive the FMID from the
-version, #cmd("THTP460") here, and the project file of 4.6.0 names
-#cmd("delete = [\"THTP451\", \"THTP450\"]") itself. A package build of 4.6.0
-produced #cmd("++FUNCTION(THTP460)") and
-#cmd("++VER(Z038) DELETE(THTP451,THTP450)"). The other rows of the table in
+#cmd("[smp] prefix = \"THTP\"") makes the build derive the FMID and the
+predecessor from the version, #cmd("THTP470") and #cmd("THTP460") here. A
+package build of 4.7.0 produced #cmd("++FUNCTION(THTP470)") and
+#cmd("++VER(Z038) DELETE(THTP460)"). The other rows of the table in
 @ug-upgrade-hops come from the project file and from the measured installs of
-the releases. The step output in this chapter is from the upgrade 4.5.1 to
-4.6.0 (the package is named at the start of the chapter). After it,
-#cmd("THTP460") is a #cmd("FUNCTION") with the line
-#cmd("DELETE VER(001) = THTP451   THTP450"), #cmd("THTP451") shows
-#cmd("DELBY = THTP460") and no modules, and #cmd("HTTPD.LINKLIB") holds the
-five members of the package. The upgrades from 4.3.0 to 4.4.0, from 4.4.0 to
-4.5.0 and from 4.5.0 to 4.5.1 were run on the same system before, each with
-five modules deleted and five copied.
+the releases. The step output in this chapter is from the upgrade 4.6.0 to
+4.7.0 (the run is described at the start of the chapter). After it,
+#cmd("THTP470") is a #cmd("FUNCTION") with the line
+#cmd("DELETE VER(001) = THTP460"), #cmd("THTP460") shows
+#cmd("DELBY = THTP470") and no modules, and #cmd("HTTPD.LINKLIB") holds the
+five members of the package.
 
 == Upgrading from HTTPD 4.0.x <ug-upgrade-40x>
 
@@ -505,12 +570,15 @@ hop that needs the allocation job. Every hop after it does not.
   make it authorized, with an APF entry or through RAKF ("Authority" in
   @ug-install). The volume matters: the APF entry names it.
 + Send the XMIT files, edit the install job and submit it, as in
-  @ug-upgrade-hop. The #cmd("APPLY") step deletes #cmd("THTP400") from the
+  @ug-upgrade-upload and @ug-upgrade-job. The #cmd("APPLY") step deletes #cmd("THTP400") from the
   new, empty library without a complaint, copies the five modules in, and ends
-  with 0004. Then submit the accept job (@ug-upgrade-accept).
-+ Install 4.2.0, 4.3.0, 4.4.0, 4.5.0 and 4.6.0 in turn, each with its install
-  job and its accept job, as in @ug-upgrade-hop and @ug-upgrade-accept. These
-  hops skip the allocation job.
+  with 0004. There is no accept job: the install job of this package accepts
+  the function itself.
++ Install 4.2.0, 4.3.0, 4.4.0 and 4.5.0 in turn, each with its install job,
+  which accepts the function as well. Then install 4.6.0 with its install job
+  and its accept job, as in @ug-upgrade-job and @ug-upgrade-accept. These hops
+  skip the allocation job.
++ Upgrade to 4.7.0 as in @ug-upgrade-hop.
 
 The install of 4.1.0 leaves the old libraries as they were. After the
 crossing, check these points:
@@ -540,7 +608,7 @@ run mvsMF 1.3.0 or earlier or a JES2 with a prefix other than #cmd("SYS1")
 (@ug-install).
 
 *A clean cut instead.* If you have all the packages, but would rather not
-install five releases in turn, you can remove HTTPD with @ug-remove and then
+install seven releases in turn, you can remove HTTPD with @ug-remove and then
 install the current release with @ug-install. The removal job frees the
 FMIDs and scratches the libraries, and the installation is the one for a new
 system. Keep a copy of your procedure, your Parmlib member and your webroot disk
@@ -628,7 +696,7 @@ strict parser, and routing by the extension of a file with #cmd("MOD=") (@ug-rou
 + Install the 4.x package (@ug-install).
 + Copy the sample Parmlib member and the sample procedure, and edit them for
   your system. Remove #cmd("CONFIG=") from the procedure.
-+ Start UFSD, and mount the webroot.
++ Start UFSD 2.0, and mount the webroot.
 + Move your routes into the member, each with an #cmd("AUTH=").
 + Install FTPD as a separate task, if you used the FTP server.
 + Decide on #cmd("SMF").
@@ -642,8 +710,29 @@ in an old member is wrong because a newer sample exists, but a newer sample
 can contain a thing that your member lacks. Compare your member with the new
 sample #cmd("HTTPD.SAMPLIB(HTTPPRM0)"), and your
 procedure with #cmd("HTTPD.SAMPLIB(HTTPD)"), by eye or with the compare tool
-of your system. These are the changes that a reader of an older release needs
-to look for. The first two matter for the safety of the system.
+of your system.
+
+*New in 4.7.0.* The sample members differ from those of 4.6.0 in their comments
+only. Nothing in your member or in your procedure has to change for the start.
+The behaviour of the server changes in these points, and your content, your
+routes and your clients can be concerned:
+
+- *Who reads a file.* HTTPD 4.7.0 reads each file as the user of the login that
+  the request carries, and as _nobody_ without a login. UFSD 2.0 checks the
+  owner, the group and the mode of the file. A file that the user may not read
+  gets 403. A converted disk keeps the owner, the group and the mode of each
+  file, so look at files that not everybody may read (@ug-static-identity).
+- *The form of a path.* A path that is not in plain form, such as one with
+  #cmd("//"), gets 400 on every route, also on one that runs a module. A client
+  or a page that joins #cmd("dir/") and #cmd("/name") is concerned
+  (@ug-static-path).
+- *The files of the login page.* #cmd("/favicon.")#var("ext") and
+  #cmd("/login.")#var("ext") need no login only on a #cmd("LOC") route. On a
+  #cmd("MOD") route that matches them, they need the login of that route
+  (@ug-security-exempt).
+
+*From earlier releases.* If your member comes from a release before 4.6.0, look
+for these points as well. The first two matter for the safety of the system.
 
 - *The console route of mvsMF.* Since 4.4.0 the sample member has the route
   #cmd("MOD=MVSMF /zosmf/restconsoles/*") with
@@ -737,6 +826,17 @@ upgrade.
       and wait for #cmd("$HASP395 HTTPD ENDED").],
     [A RECEIVE step fails.], [The upload was not binary, or the record format
       is wrong. Send the file again (@ug-install).],
+    [Every request for a file gets 503, and the console shows
+      #cmd("HTTPD043W").], [UFSD does not run, or it is a UFSD 1.x. Start
+      UFSD 2.0 (@ug-upgrade-ufsd). A restart of HTTPD is not needed.],
+    [Every request for a file gets 404, and UFSD reported #cmd("UFSD041E").],
+    [The Parmlib member of UFSD still names a disk of format 1. Name the
+      converted disk (@ug-upgrade-ufsd).],
+    [A file that was served before gets 403.], [The user of the request may not
+      read it (@ug-static-identity).],
+    [A file request of mvsMF fails with 404 or 500, while its data set requests
+      work.], [The level of mvsMF is not built for UFSD 2.0
+      (@ug-upgrade-ufsd).],
     [The version in #cmd("HTTPD000I") is the old one.], [The
       #cmd("STEPLIB") names another library first, or an old copy of the
       module is in the link list. Check both.],

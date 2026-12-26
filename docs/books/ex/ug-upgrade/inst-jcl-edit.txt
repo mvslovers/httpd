@@ -1,4 +1,4 @@
-$ diff httpd-4.6.0-inst.jcl.orig httpd-4.6.0-inst.jcl
+$ diff httpd-4.7.0-inst.jcl.orig httpd-4.7.0-inst.jcl
 69c69
 <   RECEIVE INDSN('CHANGE.ME.HTTPLOAD') -
 ---
