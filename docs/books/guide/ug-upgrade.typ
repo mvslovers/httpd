@@ -388,8 +388,8 @@ and the accept job.
 The stamp in #cmd("HTTPD000I") is shown as #cmd("nnnnnnn"): the package of the
 capture was built before the release was published, so yours differs. The line
 #cmd("RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB") comes from the
-test of the security system at the start. It is expected on TK5 (RAKF 1.2.x)
-and MVS/CE (RAKF 2.0.0), and "Starting HTTPD" in @ug-install explains it. If
+test of the security system at the start. It is expected on TK5 before Update 6
+(RAKF 1.2.x), TK5 Update 6 (RAKF 2.1.1) and MVS/CE (RAKF 2.0.0), and "Starting HTTPD" in @ug-install explains it. If
 the line #cmd("HTTPD042W") appears instead, the upgrade did not cause it: look
 at the tables of RAKF (@ug-security-open).
 
@@ -748,7 +748,8 @@ upgrade.
       MVS/CE since 4.5.1: the test of the security system. No user
       #cmd("HTTPPRB") needs to exist.],
     [#cmd("HTTPD042W") at the start, and every login is refused.], [The
-      security software accepts any user ID. On RAKF 1.2.x the user table is
+      security software accepts any user ID. On RAKF 1.2.x (TK5 before Update 6)
+      the user table is
       missing or was rejected at the IPL. Correct the tables, IPL, and restart
       HTTPD (@ug-security-open). Until then the server refuses every login.],
     [#cmd("HTTPD440W") at the start.], [A route names a module that HTTPD does

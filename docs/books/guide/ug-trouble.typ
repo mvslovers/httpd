@@ -570,7 +570,8 @@ has #cmd("RES=") and a mode other than #cmd("NONE"), and it writes
 #cmd("HTTPD425W NO PROFILE FOR class:resource -- path NOT GATED") for each one
 that has no profile (see the capture in @ug-trouble-skip). A typing error in
 the resource name looks the same. A class that RAKF does not define gives the
-same with RAKF 1.2.x (measured on TK5). RAKF 2.0.0 (MVS/CE) gives the return
+same with RAKF 1.2.x (measured on TK5 before Update 6). RAKF 2 (MVS/CE, TK5
+Update 6) gives the return
 code 8 instead, with no #cmd("HTTPD425W"), and no user passes. Treat #cmd("HTTPD425W") as an
 error of your configuration. "What the Server Asks of the Security Product"
 in the _HTTPD Reference_ describes the check.
@@ -645,10 +646,15 @@ At the start the server logs on as the user id of #cmd("STCUSER") and the group
 of #cmd("STCGROUP"), which the procedure passes in the PARM string. When the
 logon fails, the server writes #cmd("HTTPD004W") and keeps the identity that the
 task inherited. A cause is that the user id is not defined. With #cmd("RC=8")
-on RAKF 1.2.x, from HTTPD 4.6.0, the cause can also be a user table that is
-missing or invalid (@ug-trouble-open). The server goes on,
-and that is the danger: on a standard RAKF profile set the inherited account
-holds ALTER authority on every data set of the system. Define the user id and
+on RAKF 1.2.x (TK5 before Update 6), from HTTPD 4.6.0, the cause can also be a
+user table that is
+missing or invalid (@ug-trouble-open). The server goes on under the inherited
+identity, and that can be dangerous. With RAKF 1.2.x (TK5 before Update 6), and
+with RAKF 2 (MVS/CE, TK5 Update 6) when the user table has no user with the name
+of the procedure, this is the account STC/STCGROUP. On a standard RAKF profile
+set it holds ALTER authority on every data set of the system. When RAKF 2 has a
+user with the name of the procedure, the task keeps that user. On TK5 Update 6
+this is the user #cmd("HTTPD"). Define the user id and
 the group, then restart. #cmd("HTTPD003W") says that the server
 could not enter supervisor state and so skipped the logon. "The Identity of the
 Task" in "The Started Task and the Package" in the _HTTPD Reference_ has the
@@ -664,10 +670,11 @@ that need no login. Before the message the console shows #cmd("RAKF0001") and
 #cmd("HTTPPRB") and #cmd("STC"), and #cmd("RAKF0003") and #cmd("RAKF0009") if
 the profile table is missing as well.
 
-*Cause.* RAKF 1.2.x has no valid user table, for example because the load of
+*Cause.* RAKF 1.2.x (TK5 before Update 6) has no valid user table, for example because the load of
 #cmd("SYS1.SECURE.CNTL(USERS)") was rejected at the IPL (#cmd("RAKFUIDS2"),
 #cmd("RAKFUIDSX")). RAKF then accepts every user ID. HTTPD 4.5.1 and later
-find this at the start and refuse all logins.
+find this at the start and refuse all logins. On TK5 Update 6 (RAKF 2.1.1) an
+invalid user table stops the system at the IPL instead (@ug-security-open).
 
 *Cure.* Correct the tables before the next IPL and read the lines of the load
 in the log. Then restart HTTPD. A running server does not test again, and a

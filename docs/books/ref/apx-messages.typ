@@ -209,7 +209,8 @@ the start ends with the return code 8.]
       #cmd("STCGROUP=").]),
     ..r("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR {user}/{group} RC={rc}",
       [The security product refused the identity. #var("rc") is the return
-      code of the call. With #cmd("RC=8") on RAKF 1.2.x, from HTTPD 4.6.0,
+      code of the call. With #cmd("RC=8") on RAKF 1.2.x (TK5 before Update 6),
+      from HTTPD 4.6.0,
       the cause can also be a user table that is missing or invalid. The server
       then writes #cmd("HTTPD042W") too.],
       a: [The start goes on with the inherited identity.]),
@@ -411,7 +412,7 @@ rest of this range reports the start of the listener.
       and a password that cannot be right. From HTTPD 4.6.0, when that logon
       is refused with the return code 8, a second one follows with the user ID
       #cmd("STC"). The security product accepted a test logon, so it accepts
-      any user ID. RAKF 1.2.x does this when its user
+      any user ID. RAKF 1.2.x (TK5 before Update 6) does this when its user
       table is missing or invalid, and the console then also shows
       #cmd("RAKF0001") and #cmd("RAKF0002"), and #cmd("RAKF0003") and
       #cmd("RAKF0009") if the profile table is missing too. A product that

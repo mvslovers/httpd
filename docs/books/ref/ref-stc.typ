@@ -435,11 +435,13 @@ authorization of the STEPLIB and of the task with SVC 244.
 #idx("HTTPD004I")
 #idx("HTTPD004W")
 #idx("RACINIT")
-RAKF has no table of started procedures. It uses the name of the procedure only
-to find out that the caller is a started task, and it gives every started task
-the same account, STC/STCGROUP. On a standard RAKF profile set this account
-holds ALTER authority on every data set of the system. HTTPD does not keep it.
-At the start the server logs on as the user id of #cmd("STCUSER") and
+RAKF 1.2.x (TK5 before Update 6) has no table of started procedures. It uses
+the name of the procedure only to find out that the caller is a started task,
+and it gives every started task the same account, STC/STCGROUP. RAKF 2 (TK5
+Update 6, MVS/CE) looks for a user with the name of the procedure in its user
+table and uses it. A started task without one gets STC/STCGROUP and the message
+#cmd("RAKF0010I"). On a standard RAKF profile set the group STCGROUP holds ALTER
+authority on every data set of the system. At the start the server logs on as the user id of #cmd("STCUSER") and
 #cmd("STCGROUP") (@ref-stc-exec).
 
 The server reads these two keywords from the PARM string and not from the
@@ -458,7 +460,8 @@ The logon works in this order:
   space, and the server writes #cmd("HTTPD004I"). When it fails, the server
   writes #cmd("HTTPD004W") and keeps the identity that the task had. From
   HTTPD 4.6.0 the call fails with #cmd("RC=8") also when the product hands back
-  another user than the one asked for, as RAKF 1.2.x does without a valid user
+  another user than the one asked for, as RAKF 1.2.x (TK5 before Update 6) does
+  without a valid user
   table.
 
 #tab(caption: [The messages for the identity])[
@@ -475,8 +478,11 @@ The logon works in this order:
   )
 ]
 
-A failed logon is a warning and does not stop the start. The inherited identity
-is the more powerful one, so the warning needs action: define the user id.
+A failed logon is a warning and does not stop the start. The task then does not
+run under the user that you named, so the warning needs action: define the user
+id. An inherited STC/STCGROUP, as with RAKF 1.2.x (TK5 before Update 6), has far
+more authority than the server needs. On TK5 Update 6 the task of the procedure
+#cmd("HTTPD") inherits the user #cmd("HTTPD") instead.
 
 The new ACEE is not freed while the server runs. The server also keeps the old
 ACEE and does not release it. When the logon fails, the task would otherwise be
@@ -544,7 +550,8 @@ which resource a request is checked against, with the keyword #cmd("RES=")
       #cmd("HTTPD426W NO PROFILE FOR class:resource -- path REFUSES ALL REQUESTS"),
       and every request that reaches the check gets status 403. A typing error
       in the resource name looks like this. A class that RAKF does not define looks like this
-      with RAKF 1.2.x and does not with RAKF 2.0.0, see below.],
+      with RAKF 1.2.x (TK5 before Update 6) and does not with RAKF 2 (MVS/CE, TK5
+      Update 6), see below.],
     [Authorization by SVC 244], [The security product allows or refuses the SVC
       for the account of the task. The server does not check the profile
       itself.],
@@ -562,16 +569,18 @@ does not change what a system answers with 0 or with 8.
 
 #idx("RAKF0012")
 The level of RAKF decides what a class that it does not define gives. RAKF 2.0.0
-(MVS/CE) gives the return code 8 for a class that is not in the class
-descriptor table of the system. It writes #cmd("RAKF0012 UNDEFINED CLASS class")
+(MVS/CE) and 2.1.1 (TK5 Update 6) give the return code 8 for a class that is not in the class
+descriptor table of the system. They write #cmd("RAKF0012 UNDEFINED CLASS class")
 to the console. The route refuses every request, the probe stays silent and
 #cmd("RES_NOPROFILE") changes nothing. A class with a typing error gives this
-answer. RAKF 1.2.x (measured on TK5) gives the return code 4 for such a class,
+answer. RAKF 1.2.x (measured on TK5 before Update 6) gives the return code 4 for
+such a class,
 with no message: the probe writes #cmd("HTTPD425W") or, with
 #cmd("RES_NOPROFILE=DENY"), #cmd("HTTPD426W"), and without the keyword the route
-is open. A resource name with a typing error gives the return code 4 on both
-levels when no profile covers the misspelled name. A measurement with the RAKF
-of MVS/CE (RAKF 2.0.0) and with that of TK5 (RAKF 1.2.x) gave the return code 0
+is open. A resource name with a typing error gives the return code 4 on all
+these levels when no profile covers the misspelled name. A measurement with the RAKF
+of MVS/CE (RAKF 2.0.0) and with that of TK5 before Update 6 (RAKF 1.2.x) gave
+the return code 0
 on both for a batch user, the operator #cmd("IBMUSER"), for the classes
 #cmd("TAPEVOL"), #cmd("DASDVOL") and #cmd("TERMINAL") without a profile. The
 start probe, which runs with the identity of the server, stays silent for these
