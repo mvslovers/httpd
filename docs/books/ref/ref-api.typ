@@ -294,7 +294,7 @@ EBCDIC.
   [#cmd("REQUEST_PATH")], [The path of the URI, decoded, without the query. From HTTPD 4.7.0 on a module receives it only in plain form (@ref-http-path).],
   [#cmd("QUERY_STRING")], [The text after the question mark of the URI, not decoded. The variable exists only if the URI has a query.],
   [#cmd("QUERY_name")], [One variable for each parameter of the query. The value is decoded, the name is not. A parameter without an equals sign has the value "". A parameter named #cmd("STRING") gets none (see below).],
-  [#cmd("HTTP_name")], [One variable for each header of the request, for example #cmd("HTTP_Host") or #cmd("HTTP_Content-Type"). The name is as the client sent it. The value follows the colon, without leading blanks. The header #cmd("Cookie") makes no #cmd("HTTP_Cookie"); see the next row.],
+  [#cmd("HTTP_name")], [One variable for each header of the request, for example #cmd("HTTP_Host") or #cmd("HTTP_Content-Type"). The name is as the client sent it. The value follows the colon, without leading blanks. The header #cmd("Cookie") makes no #cmd("HTTP_Cookie")\; see the next row.],
   [#cmd("HTTP_Cookie-name")], [One variable for each cookie. A cookie without an equals sign has the value "".],
   [#cmd("POST_STRING")], [The body of a POST request (see below).],
   [#cmd("POST_name")], [One variable for each field of a form body (see below). A field named #cmd("STRING") gets none.],
@@ -812,7 +812,7 @@ From HTTPD 4.5 the function reports why it failed:
   [#cmd("HTTP_SESSION_NONE")], [-1], [The request is not authenticated, or it carries no password to log on again with. A credential that came from a token alone has no password.],
   [#cmd("HTTP_SESSION_REFUSED")], [-2], [RACF refused the logon (return code 4, 8, 12 or 28 of RACINIT). The server marks the credential as stale. It does not answer by password or token from it any more and frees it 600 seconds later. The current request still runs on it. The module answers 401.],
   [#cmd("HTTP_SESSION_BUSY")], [-3], [The client has 16 sessions, all in use, or the credential store is full. A session is replaced only if it has been idle for 60 seconds or more.],
-  [#cmd("HTTP_SESSION_NOMEM")], [-4], [The server is out of storage, or RACF could not be asked: RACF is not active, an installation exit or a terminal or time restriction stopped the logon. The server then writes the message #cmd("HTTPD009W"); a refusal of the password is not written.],
+  [#cmd("HTTP_SESSION_NOMEM")], [-4], [The server is out of storage, or RACF could not be asked: RACF is not active, an installation exit or a terminal or time restriction stopped the logon. The server then writes the message #cmd("HTTPD009W")\; a refusal of the password is not written.],
 )]
 
 Before HTTPD 4.5 every failure returns -1. Test the result for #cmd("!= 0") or
