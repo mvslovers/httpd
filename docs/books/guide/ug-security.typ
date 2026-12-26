@@ -218,8 +218,9 @@ own. Two keywords limit the time:
 #tab(caption: [The limits of a login])[
   #table(columns: (1.7in, 0.6in, 1fr),
     [Keyword], [Default], [Meaning],
-    [#cmd("SESSION_TIMEOUT")], [30], [Minutes without a request. Every request
-      starts the time again.],
+    [#cmd("SESSION_TIMEOUT")], [30], [Minutes without use. Every request that
+      uses the login starts the time again. From HTTPD 4.7.0 a request whose
+      token HTTPD refuses does not use it.],
     [#cmd("SESSION_MAXAGE")], [480], [Minutes since the login, whatever the
       client does. Requests do not extend it.],
   )

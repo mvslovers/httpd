@@ -245,13 +245,17 @@ from another address is no token on any route: HTTPD goes on with the next
 source, and a Bearer header still ends the search. Before HTTPD 4.6.0 only a
 route that asks for a login refuses such a token.
 
-A refused token does not end the login that it belongs to.
+#idx("SESSION_TIMEOUT")#idx("login", "idle time")
+HTTPD refuses a token that comes from another address. It also refuses the token
+of a login that is older than #cmd("SESSION_MAXAGE"), and the token of a login
+whose password the security product no longer accepts. A refused token does not
+end the login that it belongs to.
 
-#note[*A defect* (httpd\#521): In HTTPD 4.6.0 a token from another address is
-refused, but it still counts as use of its login. The idle time of
-#cmd("SESSION_TIMEOUT") starts again, so such requests can keep an idle login
-alive. The limit of #cmd("SESSION_MAXAGE") does not move: unless it is 0, the
-login still ends when it is reached.]
+From HTTPD 4.7.0 a refused token also does not count as use of its login. It
+does not start the idle time of #cmd("SESSION_TIMEOUT") again. Before HTTPD
+4.7.0 it does, so requests with a token from another address can keep an idle
+login alive. #cmd("SESSION_MAXAGE") is not affected: unless it is 0, the login
+ends when it reaches that age.
 
 Every route accepts every source, whatever its mode. The mode only says what
 HTTPD sends to a client that has no login.
