@@ -64,19 +64,24 @@ ownership of each module moves with them. **The upgrade includes UFSD: HTTPD
 it ([UFSD is optional](#ufsd-is-optional-and-what-it-costs-you-is-static-files)).
 The order:
 
-1. Stop HTTPD (step 5), then UFSD and every other program that uses it.
-2. Upgrade UFSD to 2.0 by the "Upgrading to UFSD 2.0.0" chapter of the UFSD
+1. Upload the two XMIT files (step 3) while the servers still run. mvsMF ends
+   with HTTPD, so it is no upload path after point 2.
+2. Stop HTTPD (step 5), then every other program that uses UFSD, then UFSD.
+   FTPD may stay up: it needs UFSD only for the files of UFSD, so you can send
+   the jobs of this upgrade through it. Without FTPD, submit them from TSO.
+3. Upgrade UFSD to 2.0 by the "Upgrading to UFSD 2.0.0" chapter of the UFSD
    User's Guide. That includes the conversion of the webroot disk (step 9).
-3. Upload the two XMIT files (step 3), skip step 4 because the libraries are
-   already there, and submit the install job (step 6).
-4. Start UFSD, then HTTPD, and try the server (step 10).
-5. Submit the accept job, which is a job of its own
+4. Skip step 4, because the libraries are already there, and submit the install
+   job (step 6).
+5. Start UFSD, then HTTPD, and try the server (step 10).
+6. Submit the accept job, which is a job of its own
    ([step 10a](#10a-accept-the-sysmod)).
 
 Every other program that uses UFSD needs a level that is built for UFSD 2.0.
 mvsMF is one: it runs in the task of HTTPD. With HTTPD 4.7.0 and UFSD 2.0, the
 data set requests of mvsMF 1.4.1 worked in the run, and its file requests
 failed: a list of a directory with status 404, the read of a file with 500.
+The file requests come back with mvsMF 1.6.0, which is built for UFSD 2.0.
 
 **Coming from an older release, go through the releases in turn.** This release
 deletes `THTP460` and nothing else. A SYSMOD that does not own a module cannot
@@ -724,6 +729,12 @@ Update 6 comes with UFSD 1.5.2. Follow "TK5 Update 6" in the "Upgrading to UFSD
 2.0.0" chapter of the UFSD User's Guide. It stops HTTPD and converts the webroot
 disk.
 
+**The file requests of mvsMF stop working with this upgrade.** Update 6 comes
+with mvsMF 1.4.1. With HTTPD 4.7.0 and UFSD 2.0, its data set and job requests
+work, but a list of a directory answers with status 404 and the read of a file
+with 500. The file requests come back with mvsMF 1.6.0, which is built for
+UFSD 2.0. If you cannot do without them, stay on UFSD 1.5.2 until you have it.
+
 | On the system | What you do |
 |---|---|
 | `HTTPD.LINKLIB`, the five load modules | rename it to `HTTPD.OLD.LINKLIB` |
@@ -777,13 +788,14 @@ Update 6 has no APF entry for HTTPD, so point 4 above does not apply and
 `HTTPD002I` says `AUTHORIZED BY SVC`. Its RAKF is 2.1.1: what this guide says
 about RAKF 1.2.x on TK5 is for TK5 before Update 6.
 
-**The way back.** The old server works with UFSD 1.x only, so going back to it
-with its files means going back to UFSD 1.5.2 too (see the UFSD User's Guide).
-As long as `HTTPD.OLD.LINKLIB` exists, you can run the old
-server again: stop HTTPD, rename `HTTPD.LINKLIB` to `HTTPD.NEW.LINKLIB` and
-`HTTPD.OLD.LINKLIB` to `HTTPD.LINKLIB`, and start it. SMP still records the new
-release then, so rename the libraries back before you run another SMP job for
-HTTPD.
+**The way back.** The old server works with UFSD 1.x only: on UFSD 2.0 it
+answers a page with status 404. So going back to it with its files means going
+back to UFSD 1.5.2 too (see the UFSD User's Guide). As long as
+`HTTPD.OLD.LINKLIB` exists, you can run the old server again: stop HTTPD,
+rename `HTTPD.LINKLIB` to `HTTPD.NEW.LINKLIB` and `HTTPD.OLD.LINKLIB` to
+`HTTPD.LINKLIB`, and start it when UFSD 1.5.2 runs again. SMP still records the
+new release then, so rename the libraries back before you run another SMP job
+for HTTPD.
 
 ---
 
@@ -1555,6 +1567,12 @@ directory.
 | `404` on `/` | The image is mounted somewhere other than `DOCROOT` — also `/WWW` against `DOCROOT=/www`: `MOUNT LIST` shows the mount point as UFSD holds it — or UFSD refused the identity of the file session (`HTTPD046E`), or the server has no file system (`UFS=0`, or `HTTPD044W`) |
 
 ### Replacing the content later
+
+**Upload into the disk that UFSD mounts.** The commands of this section and of
+b) name `HTTPD.WEBROOT.UFS`. Use the data set that the `MOUNT` statement of UFSD
+names for the document root instead. On TK5 Update 6, after the conversion for
+UFSD 2.0, that is `HTTPD.WEBROOT.UFS2`. The old disk is no longer mounted, so an
+upload into it does not change the site.
 
 **Release the dataset before you re-upload.** IND$FILE allocates `DISP=SHR`, so it
 will happily rewrite a dataset UFSD has open — under the server's own buffers.
@@ -2733,7 +2751,8 @@ were installed from the SMP package and not deployed with `mbt deploy`.
 > allocation step. The packages of 4.1.0 to 4.5.1 are one-job packages: their
 > install job has eight steps and accepts the function itself, so there is no
 > accept job to submit for them. The separate accept job
-> ([step 10a](#10a-accept-the-sysmod)) belongs to this release's package.
+> ([step 10a](#10a-accept-the-sysmod)) comes with the packages of 4.6.0 and of
+> this release.
 
 Those releases put their datasets in `HTTPD.V4R0M0.*`, `HTTPD.V4R0M1.*` or
 `HTTPD.V4R0M2.*`, so nothing of 4.1.0 lands on top of them. That makes

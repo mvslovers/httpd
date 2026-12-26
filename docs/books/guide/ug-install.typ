@@ -456,6 +456,18 @@ the load module finds nothing:
 So this is not an upgrade, and @ug-upgrade does not apply. You install the
 release that you want directly, without the releases in between.
 
+#idx("UFSD", "upgrade")
+*Upgrade UFSD to 2.0 first.* HTTPD 4.7.0 works with UFSD 2.0 only, and Update 6
+comes with UFSD 1.5.2. Before the first step here, follow "TK5 Update 6" in
+"Upgrading to UFSD 2.0.0" of the _UFSD User's Guide_. It stops HTTPD and
+converts the webroot disk.
+
+*The file requests of mvsMF stop working with this upgrade.* Update 6 comes
+with mvsMF 1.4.1. With HTTPD 4.7.0 and UFSD 2.0, its data set and job requests
+work, but a list of a directory answers with the status 404 and the read of a
+file with 500. The file requests come back with mvsMF 1.6.0, which is built for
+UFSD 2.0. If you cannot do without them, stay on UFSD 1.5.2 until you have it.
+
 #tab(caption: [What TK5 Update 6 has, and what you do with it])[
   #table(columns: (2.4in, 1fr),
     [On the system], [What you do],
@@ -475,8 +487,9 @@ release that you want directly, without the releases in between.
   )
 ]
 
-*What you type.* First stop the server (@ug-install-stop). Then submit a job
-that renames the library with IDCAMS:
+*What you type.* First send the two XMIT files (@ug-install-upload) and stop the
+server (@ug-install-stop). Then submit a job that renames the library with
+IDCAMS:
 
 #screen(```
 //HTTPDREN JOB (SYS),'HTTPD RENAME',
@@ -530,9 +543,11 @@ it (@ug-install-accept). Update 6 has no APF entry for HTTPD, so
 *What can go wrong: the server is still running.* The allocation job then waits
 with #cmd("IEF099I") until HTTPD has ended (@ug-install-stop).
 
-*What can go wrong: you want the old server back.* As long as
-#cmd("HTTPD.OLD.LINKLIB") exists, stop HTTPD, swap the two names and start it
-again:
+*What can go wrong: you want the old server back.* HTTPD 4.5.1 works with UFSD
+1.x only: on UFSD 2.0 it answers a page with the status 404. So UFSD goes back
+to 1.5.2 as well (see "The Way Back to 1.5.2" in the _UFSD User's Guide_). As
+long as #cmd("HTTPD.OLD.LINKLIB") exists, stop HTTPD, swap the two names, and
+start HTTPD when UFSD 1.5.2 runs again. The swap:
 
 #screen(raw(read("../ex/ug-install/tk5u6-back.txt")))
 
@@ -1214,8 +1229,8 @@ The user can log in after #cmd("S RAKFUSER") has loaded the table and written
 Goal: UFSD has a file system mounted at the path of #cmd("DOCROOT"), and the
 file system holds the welcome page. Skip the task if you do not use static
 files, and if you already have a webroot disk of format 2 that you serve. The
-data set #cmd("HTTPD.WEBROOT.UFS") is very likely your webroot disk, and no
-upgrade of HTTPD touches it.
+data set #cmd("HTTPD.WEBROOT.UFS"), or the disk that you converted it into, is
+very likely your webroot disk, and no upgrade of HTTPD touches it.
 
 A webroot disk that HTTPD 4.6.0 or earlier served is of format 1, and UFSD 2.0
 does not mount it. Convert it (see "Converting a Disk of Format 1" in the _UFSD
@@ -1286,8 +1301,10 @@ the welcome page, which says "It works. The mainframe is online." @ug-first
 reads such an answer line by line.
 
 *Replacing the disk later.* Stop HTTPD and wait for #cmd("$HASP395 HTTPD ENDED").
-Stop UFSD. Upload the new image into the same data set. Start UFSD, then
-HTTPD.
+Stop UFSD. Upload the new image into the data set that the #cmd("MOUNT")
+statement of UFSD names. On TK5 Update 6, after the conversion for UFSD 2.0,
+that is #cmd("HTTPD.WEBROOT.UFS2") and not #cmd("HTTPD.WEBROOT.UFS"). Start
+UFSD, then HTTPD.
 
 *What can go wrong.* #cmd("UFSD124E") at the mount: the block size is not
 4096. #cmd("UFSD044E"): the data set holds no file system of format 2, for

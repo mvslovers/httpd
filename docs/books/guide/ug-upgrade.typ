@@ -45,13 +45,13 @@ Do the tasks in this order:
     [Task], [What you do],
     [1], [Check the level and keep what the upgrade replaces
       (@ug-upgrade-before).],
-    [2], [Stop HTTPD and UFSD (@ug-upgrade-stop).],
-    [3], [Upgrade UFSD to 2.0 and convert the document root disk
+    [2], [Send the XMIT files (@ug-upgrade-upload).],
+    [3], [Stop HTTPD and UFSD (@ug-upgrade-stop).],
+    [4], [Upgrade UFSD to 2.0 and convert the document root disk
       (@ug-upgrade-ufsd).],
-    [4], [Send the XMIT files and run the install job (@ug-upgrade-upload,
-      @ug-upgrade-job, @ug-upgrade-result).],
-    [5], [Start UFSD and then HTTPD, and verify (@ug-upgrade-verify).],
-    [6], [Run the accept job (@ug-upgrade-accept).],
+    [5], [Run the install job (@ug-upgrade-job, @ug-upgrade-result).],
+    [6], [Start UFSD and then HTTPD, and verify (@ug-upgrade-verify).],
+    [7], [Run the accept job (@ug-upgrade-accept).],
   )
 ]
 
@@ -210,6 +210,19 @@ STEPLIB", has the rule.
 An upgrade has the same tasks as an installation, without the allocation, and
 with the upgrade of UFSD in the middle.
 
+=== Send the XMIT Files <ug-upgrade-upload>
+
+Goal: the two XMIT files of the new release are on the system as data sets
+with fixed records of 80 bytes, sent in binary. The session is the same as for
+an installation:
+
+#screen(raw(read("../ex/ug-upgrade/upload-ftp.txt")))
+
+The names of the data sets are yours. The install job takes them
+(@ug-upgrade-job). @ug-install explains the upload, and what to do with a text
+transfer. The servers still run at this point. That matters if mvsMF is your
+upload path: it ends with HTTPD, in the next task.
+
 === Stop the Server and UFSD <ug-upgrade-stop>
 
 #idx("stop")
@@ -228,7 +241,10 @@ message #cmd("HTTPD099I") says the shutdown is complete. The line
 There is no #cmd("F HTTPD,SHUTDOWN"), although the comments in the sample
 procedure list it ("Console Commands" in the _HTTPD Reference_).
 
-Then stop UFSD with #cmd("P UFSD"), and every other program that uses it.
+Then stop every other program that uses UFSD, and then UFSD with
+#cmd("P UFSD"). FTPD may stay up: it needs UFSD only for the files of UFSD, so
+you can send the jobs of the upgrade through it. Without FTPD, submit them from
+TSO.
 
 === Upgrade UFSD to 2.0 <ug-upgrade-ufsd>
 
@@ -253,24 +269,12 @@ Every other program that uses UFSD needs a level that is built for UFSD 2.0.
 mvsMF is one: it runs in the task of HTTPD. With HTTPD 4.7.0 and UFSD 2.0, the
 data set requests of mvsMF 1.4.1 worked in the run, and its file requests
 failed: a list of a directory with the status 404, the read of a file with 500.
+The file requests come back with mvsMF 1.6.0, which is built for UFSD 2.0.
 A server module of your own that is linked with the file system library of
 UFSD 1.x needs a new build ("The Clients" in the _UFSD User's Guide_).
 
 Do not start HTTPD 4.6.0 again at this point: it gets no file from a UFSD 2.0.
 Go on with the install job.
-
-=== Send the XMIT Files <ug-upgrade-upload>
-
-Goal: the two XMIT files of the new release are on the system as data sets
-with fixed records of 80 bytes, sent in binary. The session is the same as for
-an installation:
-
-#screen(raw(read("../ex/ug-upgrade/upload-ftp.txt")))
-
-The names of the data sets are yours. The install job takes them in the next
-task. @ug-install explains the upload, and what to do with a text transfer.
-Use FTP or another route that does not need the HTTP server. If mvsMF is your
-upload path, send the files before you stop the server.
 
 === Edit and Submit the Install Job <ug-upgrade-job>
 
@@ -565,10 +569,12 @@ hop that needs the allocation job. Every hop after it does not.
 + Send the XMIT files, edit the install job and submit it, as in
   @ug-upgrade-upload and @ug-upgrade-job. The #cmd("APPLY") step deletes #cmd("THTP400") from the
   new, empty library without a complaint, copies the five modules in, and ends
-  with 0004. Then submit the accept job (@ug-upgrade-accept).
-+ Install 4.2.0, 4.3.0, 4.4.0, 4.5.0 and 4.6.0 in turn, each with its install
-  job and its accept job, as in @ug-upgrade-job and @ug-upgrade-accept. These
-  hops skip the allocation job.
+  with 0004. There is no accept job: the install job of this package accepts
+  the function itself.
++ Install 4.2.0, 4.3.0, 4.4.0 and 4.5.0 in turn, each with its install job,
+  which accepts the function as well. Then install 4.6.0 with its install job
+  and its accept job, as in @ug-upgrade-job and @ug-upgrade-accept. These hops
+  skip the allocation job.
 + Upgrade to 4.7.0 as in @ug-upgrade-hop.
 
 The install of 4.1.0 leaves the old libraries as they were. After the
@@ -599,7 +605,7 @@ run mvsMF 1.3.0 or earlier or a JES2 with a prefix other than #cmd("SYS1")
 (@ug-install).
 
 *A clean cut instead.* If you have all the packages, but would rather not
-install six releases in turn, you can remove HTTPD with @ug-remove and then
+install seven releases in turn, you can remove HTTPD with @ug-remove and then
 install the current release with @ug-install. The removal job frees the
 FMIDs and scratches the libraries, and the installation is the one for a new
 system. Keep a copy of your procedure, your Parmlib member and your webroot disk

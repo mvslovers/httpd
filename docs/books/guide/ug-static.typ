@@ -97,8 +97,10 @@ describes the Parmlib member and the operator commands. UFSD changes an
 operator command to upper case before it reads it. A mount point such as
 #cmd("/www") therefore comes from the Parmlib statement (@ug-install).
 
-To replace the content, stop HTTPD and UFSD, upload the new image to the same
-data set, and start UFSD, then HTTPD. @ug-ops describes stopping and starting.
+To replace the content, stop HTTPD and UFSD, upload the new image to the data
+set that the #cmd("MOUNT") statement names, and start UFSD, then HTTPD. After a
+disk of format 1 was converted, that data set has another name: on TK5 Update 6
+it is #cmd("HTTPD.WEBROOT.UFS2"). @ug-ops describes stopping and starting.
 
 == Changing the Document Root <ug-static-change>
 
