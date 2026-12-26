@@ -713,8 +713,13 @@ HTTPD is a small server. Know the limits before you open it to a network.
   password to upper case and cuts both at 8 characters.
 - *The cache can outlive a password change.* See @ug-security-pwchange.
 - *HTTPD does not write failed logins to the console.* The client sees the
-  401 or the form text. RAKF may write a message of its own, as the capture
-  above shows.
+  401 or the form text. What the console shows comes from RAKF. With RAKF 2
+  (MVS/CE, and TK5 Update 6), a user ID that RAKF does not know gives
+  #cmd("RAKF0004") for each attempt, as the capture above shows. A wrong
+  password for a user ID that exists gives no line at all. So the console does
+  not show that somebody is guessing the password of a known user. This is so
+  for Basic authentication and for the login form. RAKF 1.2.x was not measured
+  for this.
 - *HTTPD relies on the security product to refuse.* HTTPD 4.5.1 and later test
   this once at the start. If the product accepts any user ID, HTTPD refuses all
   logins (@ug-security-open). The test does not run again while the server
