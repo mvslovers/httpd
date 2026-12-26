@@ -482,6 +482,13 @@ rent = false          # mbtcheck.h keeps file-static counters
 mvs = false           # stands in for httpd.h and UFS -> host only
 sources = ["test/tstpath.c", "src/httpgive.c", "src/httpshft.c", "src/httpssi.c", "src/httpesc.c"]
 
+# A static file request when there is no UFS session (issue #505): ufsnew()
+# failing is a 503 and HTTPD043W, a refused identity stays a 404.  Host only.
+[test.TSTUFSGN]
+rent = false          # mbtcheck.h keeps file-static counters
+mvs = false           # stands in for httpd.h and libufs -> host only
+sources = ["test/tstufsgn.c", "src/httpgive.c"]
+
 # A parameter named STRING leaves QUERY_STRING / POST_STRING alone (issue
 # #535).  Drives httppars() with a query and a form body.  Host only.
 [test.TSTQSTR]

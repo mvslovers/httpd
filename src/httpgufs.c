@@ -10,6 +10,7 @@
 #include "httpd.h"
 #include "httpdmsg.h"
 #include "httpuid.h"
+#include "httpgive.h"
 
 __asm__("\n&FUNC SETC 'HTTPGUFS'");
 
@@ -57,13 +58,34 @@ withhold(HTTPC *httpc)
     if (crt && crt->crtufs == httpc->ufs) crt->crtufs = NULL;
 }
 
-#undef http_get_ufs
-UFS *
-http_get_ufs(HTTPC *httpc)
+/* ufsnew() answered NULL.  UFSD not running and UFSD of the other line look
+   the same from here, so the message names neither.  One line per
+   UFSGONE_INTERVAL: every file request of every client ends here while UFSD
+   is away.  The timestamp sits in the HTTPD block, guarded like the read
+   error counters (httpfile.c). */
+static void
+ufs_gone(HTTPD *httpd)
 {
-    char    user[9];
-    char    group[9];
-    ACEE    *acee;
+    unsigned held = 0;          /* not reported: the line carries no count */
+    unsigned dummy;
+    int      lockrc;
+    int      report;
+
+    lockrc = lock(&httpd->ufsgone_last, LOCK_EXC);
+    report = httpgive(&httpd->ufsgone_last, &held, (unsigned)time(NULL),
+                      UFSGONE_INTERVAL, &dummy);
+    if (lockrc == 0) unlock(&httpd->ufsgone_last, LOCK_EXC);
+
+    if (report) wtof(MSG_UFS_GONE);
+}
+
+/* Open the session of the connection if it has none.  Returns 1 when ufsnew()
+   failed; 0 otherwise, also when a new session had to be discarded because it
+   could not be made nobody (HTTPD046E): UFSD is there in that case. */
+static int
+open_session(HTTPC *httpc)
+{
+    int     gone = 0;
     int     rc;
 
     if (!httpc->ufs && httpc->httpd->ufssys) {
@@ -90,9 +112,33 @@ http_get_ufs(HTTPC *httpc)
                 http_drop_ufs(httpc);
             }
         }
+        else {
+            gone = 1;
+            ufs_gone(httpc->httpd);
+        }
 
         __setsp(sp);
     }
+
+    return gone;
+}
+
+int
+http_ufs_gone(HTTPC *httpc)
+{
+    return open_session(httpc);
+}
+
+#undef http_get_ufs
+UFS *
+http_get_ufs(HTTPC *httpc)
+{
+    char    user[9];
+    char    group[9];
+    ACEE    *acee;
+    int     rc;
+
+    open_session(httpc);
 
     if (httpc->ufs) {
         /* The user of this request, or nobody; not again while the session

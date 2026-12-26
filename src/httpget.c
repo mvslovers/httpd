@@ -59,6 +59,26 @@ index_served(HTTPC *httpc, const UCHAR *dir, const UCHAR *index)
            own == http_find_route(httpc->httpd, (const char *)dir);
 }
 
+/* The document could not be looked up because the UFS session did not open
+** (#505): UFSD is not running or it is another level.  That is not a missing
+** document, and it is not for this side to say which of the two it is. */
+static int
+resp_ufs_unavailable(HTTPC *httpc)
+{
+    int rc;
+
+    rc = http_resp(httpc, 503);
+    if (rc) return rc;
+    rc = http_printf(httpc, "Cache-Control: no-store\r\n");
+    if (rc) return rc;
+    rc = http_printf(httpc, "Content-Type: text/plain\r\n");
+    if (rc) return rc;
+    rc = http_printf(httpc, "\r\n");
+    if (rc) return rc;
+    return http_printf(httpc, "503 file system not available: "
+                              "UFSD not reachable or a different level\n");
+}
+
 extern int
 httpget(HTTPC *httpc)
 {
@@ -134,6 +154,15 @@ httpget(HTTPC *httpc)
     /* a file the user may not read: 403, whatever the other candidates said */
     if (denied) {
         rc = forbidden(httpc);
+        httpc->state = CSTATE_DONE;
+        goto quit;
+    }
+
+    /* No session to be had: the lookup never happened, so this is not "file
+       not found".  A session whose identity UFSD refuses stays a 404
+       (HTTPD046E, #507), and so does a server started without UFS. */
+    if (http_ufs_gone(httpc)) {
+        rc = resp_ufs_unavailable(httpc);
         httpc->state = CSTATE_DONE;
         goto quit;
     }

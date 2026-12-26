@@ -194,6 +194,14 @@
 /** HTTPD041I the socket thread did not end in time and is being detached */
 #define MSG_FORCE_DETACH	"HTTPD041I FORCE DETACHING SOCKET THREAD"
 
+/** HTTPD043W ufsnew() failed: the UFS session could not be opened.  UFSD not
+ *  running and UFSD of the other line (libufs 1.x against UFSD 2.x or the
+ *  other way round) end alike, and the client cannot tell them apart, so the
+ *  text names neither.  Written at most once per UFSGONE_INTERVAL; a file
+ *  request meanwhile is answered 503 (#505).  Not to be confused with
+ *  HTTPD046E, where the session opens and its identity is refused. */
+#define MSG_UFS_GONE		"HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE"
+
 /** HTTPD044W UFS did not initialize; static file serving is unavailable */
 #define MSG_UFS_FAILED		"HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM"
 

@@ -638,10 +638,10 @@ display_httpd(HTTPD *httpd, HTTPC *httpc)
 
     http_printf(httpc,
         "<tr><td>+%04X</td>"
-        "<td>httpd->ufs</td>"
-        "<td>Unix \"like\" File System Handle</td>"
-        "<td>%p</td></tr>\n", 
-        O(ufs), httpd->ufs);
+        "<td>httpd->ufsgone_last</td>"
+        "<td>Time of Last UFSD Not Reachable Message (#505)</td>"
+        "<td>%u</td></tr>\n",
+        O(ufsgone_last), httpd->ufsgone_last);
 
     http_printf(httpc,
         "<tr><td>+%04X</td>"
