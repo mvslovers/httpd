@@ -467,7 +467,8 @@ and Limits" in the _HTTPD Reference_ has the full list.
       status code that the server does not know. The server then writes
       #cmd("HTTPD909E") to the console.],
     [501], [POST, PUT or DELETE for a static file (@ug-trouble-method).],
-    [503], [A module does not run (@ug-trouble-module).],
+    [503], [A module does not run (@ug-trouble-module), or the file system is
+      not available (@ug-trouble-static).],
     [505], [The version of the request is not HTTP/1.0 and not HTTP/1.1.],
   )
 ]
@@ -989,6 +990,15 @@ on the console say that UFSD gave HTTPD no session. HTTPD writes the message at
 most once in 60 seconds. The usual cause is a UFSD that does not run, or one of
 the other line: HTTPD 4.7.0 works with UFSD 2.0 only (the _HTTPD Reference_ has
 the message).
+
+#idx("HTTPD503E")#idx("HTTPLUA", "file system not available")
+HTTPLUA 1.0.0 answers a request for a Lua script with the same status and body,
+whether the script exists or not. The console shows
+#cmd("HTTPD503E HTTPLUA: script \"path\" not read, file system not available")
+for each such request. This message comes from HTTPLUA, so the _HTTPD
+Reference_ does not list it. HTTPLUA also answers 503 when HTTPD has no handle
+for the file system, or after #cmd("HTTPD046E"), where a request for a file
+gets 404.
 
 A 404 says that HTTPD found no file that it could open, or that it has no handle
 for the file system at all (#cmd("HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM")
