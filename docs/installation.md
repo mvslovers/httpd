@@ -62,6 +62,16 @@ from `HTTPD.LINKLIB` and copies the new ones into it during the same APPLY, and
 ownership of each module moves with them. **The upgrade includes UFSD: HTTPD
 4.7.0 works with UFSD 2.0 only**, and HTTPD 4.6.0 and earlier do not work with
 it ([UFSD is optional](#ufsd-is-optional-and-what-it-costs-you-is-static-files)).
+
+**Check your server modules before you start.** HTTPLUA and HTTPREXX, the server
+modules for Lua and REXX, read their scripts through the session that HTTPD gives
+them. Under HTTPD 4.7.0 they need a build for UFSD 2.0. They are not part of the
+HTTPD package, so the upgrade does not replace them. If you use HTTPLUA, have its
+build for UFSD 2.0 ready before you stop the servers, and replace HTTPLUA
+together with HTTPD. That build comes with HTTPLUA 1.0.0. HTTPREXX 1.0.0 is
+built for UFSD 1.5.x and does not belong under HTTPD 4.7.0. If you cannot do
+without it, do not start the upgrade: stay on HTTPD 4.6.0 and UFSD 1.5.x.
+
 The order:
 
 1. Upload the two XMIT files (step 3) while the servers still run. mvsMF ends
@@ -82,6 +92,8 @@ mvsMF is one: it runs in the task of HTTPD. With HTTPD 4.7.0 and UFSD 2.0, the
 data set requests of mvsMF 1.4.1 worked in the run, and its file requests
 failed: a list of a directory with status 404, the read of a file with 500.
 The file requests come back with mvsMF 1.6.0, which is built for UFSD 2.0.
+
+HTTPLUA is such a program too. Replace it together with HTTPD.
 
 **Coming from an older release, go through the releases in turn.** This release
 deletes `THTP460` and nothing else. A SYSMOD that does not own a module cannot
