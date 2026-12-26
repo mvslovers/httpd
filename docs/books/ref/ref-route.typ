@@ -342,8 +342,8 @@ and the body #cmd("403 Forbidden"). Otherwise HTTPD goes on with the request.
   #table(columns: (1.9in, 1fr),
     [Limit], [Value],
     [Characters read from one line], [255 (@ref-prm-rules).],
-    [Tokens read from one line], [8. HTTPD ignores the rest without a message.],
-    [Characters of a program name], [8. HTTPD cuts a longer name without a
+    [Tokens read from one line], [8\. HTTPD ignores the rest without a message.],
+    [Characters of a program name], [8\. HTTPD cuts a longer name without a
       message.],
     [Number of routes], [No limit from HTTPD. A route that cannot be added for
       lack of storage gives #cmd("HTTPD035W") or #cmd("HTTPD423W").],

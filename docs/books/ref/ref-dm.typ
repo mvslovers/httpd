@@ -145,7 +145,7 @@ sign), the name of the field, a description, and the contents.
 
 The pages use the status 200 and the type #cmd("text/html"). A problem such as
 a missing address is reported in the text of the page, still with the status
-200.
+200\.
 
 ==== Target HTTPD <ref-dm-dsrv-httpd>
 
