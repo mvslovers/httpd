@@ -390,12 +390,19 @@ HTTPD with wide rights:
 - The script uses data sets with the rights of the server, as described above.
 - It has the whole #cmd("debug") library of Lua.
 - It can write any text to the console with #cmd("os.wto()"). It can fill the
-  console and imitate the messages of other programs. It cannot issue a command
-  this way.
+  console and imitate the messages of other programs, and a console automation
+  also acts on an imitated message. It cannot issue a command this way.
 - The functions that act on the whole system are disabled unless you enable them
   (@ug-security-lua-sysfunc). Disabling them does not make a sandbox.
 
-So limit who may write to the directories that hold scripts and Lua modules.
+#idx("require()", "where modules come from")#idx("CGILUA_PATH")#idx("LUA_PATH")
+#idx("LUA370.LUA")
+So limit who may write to the directories and data sets that hold scripts and Lua
+modules. Unless #cmd("CGILUA_PATH") or #cmd("LUA_PATH") sets another list,
+#cmd("require()") looks for a module as a member of these data sets, in this
+order: #cmd("userid.LUA370.LUA"), #cmd("userid.LUA"), #cmd("LUA370.LUA"),
+#cmd("LUA370.LOCAL.LUA") and #cmd("LUA370.SHARE.LUA"). #cmd("userid") is
+normally the user ID of the server. Limit also who may create these data sets.
 
 === Values From a Request
 
@@ -414,9 +421,9 @@ of them.
   #cmd("DD:") is not a UFS path either.
 - *Never give data from a request to #cmd("load()").* It runs the text as Lua
   code, and that code can do all that the script can do.
-- Do not pass such a value to #cmd("dofile()") or #cmd("require()") either. They
-  run Lua code. The same holds for the functions of @ug-security-lua-sysfunc,
-  where they are enabled.
+- Do not pass such a value to #cmd("dofile()"), #cmd("loadfile()") or
+  #cmd("require()") either. They load Lua code. The same holds for the functions
+  of @ug-security-lua-sysfunc, where they are enabled.
 
 === Functions That Act on the Whole System <ug-security-lua-sysfunc>
 
@@ -433,7 +440,8 @@ the server enables them.
     [Function], [What it does when it is enabled],
     [#cmd("os.cmd(command)")], [Issues an operator command of MVS.],
     [#cmd("os.herc(command)")], [Issues a command of Hercules.],
-    [#cmd("os.storage(address, length)")], [Reads storage.],
+    [#cmd("os.storage(address, length)")], [Reads storage. The address is a
+      string of hexadecimal digits.],
     [#cmd("os.execute(program)")], [Runs a program.],
     [#cmd("os.wtor(text)")], [Sends a message to the operator and waits for the
       reply.],
@@ -459,9 +467,9 @@ every route then has all five, also a script on a public route. Check your
 scripts before you do this.
 
 + Add this line to the data set of the DD name #cmd("SYSENV") of the HTTPD
-  procedure. The name starts in column 1, there is no blank around the
-  #cmd("="), and the value is #cmd("YES") in capital letters. Any other value,
-  and a missing line, leave the functions disabled.
+  procedure. The value is #cmd("YES") in capital letters. Any other value, and a
+  missing line, leave the functions disabled. Blanks before the name and around
+  the #cmd("=") do not matter.
 
   #screen(```
   CGILUA_SYSFUNCS=YES
@@ -475,8 +483,9 @@ scripts before you do this.
   ```)
 
   Do not code #cmd("FREE=CLOSE") on this DD: HTTPLUA reads it for every request.
-+ Make sure that the user ID of #cmd("STCUSER") cannot write this data set. A
-  script that can write it can enable the functions for the next start of HTTPD.
++ Let only the administrators of the server write this data set, and make sure
+  that the user ID of #cmd("STCUSER") cannot write it. A script that can write it
+  can enable the functions for the next start of HTTPD.
 + Stop HTTPD and start it again.
 + Call the script again:
 
@@ -492,6 +501,9 @@ scripts before you do this.
 first request for a script after the start of HTTPD. HTTPLUA reads the setting at
 that request and keeps it until HTTPD stops. A change while HTTPD runs has no
 effect, neither way.
+
+*Disable the functions again.* Remove the line, or put a #cmd("*") in column 1.
+Then stop HTTPD and start it again.
 
 #idx("HTTPD507E")#idx("CGI_CONTEXT_POINTERS", "HTTPLUA")
 HTTPLUA keeps the setting in a context block that HTTPD gives it. When HTTPD has
