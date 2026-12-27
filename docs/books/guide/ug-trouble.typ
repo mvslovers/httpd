@@ -542,9 +542,7 @@ So the status line cannot tell the three apart. These are the causes to check.
 #idx("Sec-Uri")
 A route with #cmd("AUTH=FORM") answers a GET without a login with 302 and
 #cmd("Location: /login"). It also sets the cookie #cmd("Sec-Uri"), which holds
-the address of the request, so that the form can send the user back. From
-HTTPD 4.7.0 the 302 for a file of the login page, such as
-#cmd("/favicon.ico"), does not set the cookie (@ug-security):
+the address of the request, so that the form can send the user back:
 
 #screen(raw(read("../ex/ug-security/form-redirect.txt")))
 
@@ -553,6 +551,9 @@ form. A request
 to a form route with a method other than GET and POST gets status 200 and the
 text #cmd("Invalid REQUEST_METHOD"), because the server cannot send such a
 request to a form.
+
+From HTTPD 4.7.0 the 302 for a file of the login page, such as
+#cmd("/favicon.ico"), does not set the cookie #cmd("Sec-Uri") (@ug-security).
 
 === 403, the Resource Is Denied <ug-trouble-403>
 
