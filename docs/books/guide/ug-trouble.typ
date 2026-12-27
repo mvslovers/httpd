@@ -793,7 +793,8 @@ same for the client and for the operator.
     [returned rc n], [The module ran and returned a negative code n of its
       own.],
     [failed with Sxxx ABEND], [The module ended with the system abend xxx. Look
-      for the dump (@ug-trouble-s0c4).],
+      for the dump (@ug-trouble-s0c4). HTTPLUA reports an abend of a Lua
+      request itself (@ug-trouble-lua-abend).],
     [failed with Unnnn ABEND], [The module ended with the user abend nnnn,
       in decimal. #cmd("U0801"), with the console line
       #cmd("@@CRT0 - No storage for C stack"), is a region that is too small,
@@ -867,6 +868,51 @@ translates in place: #cmd("UCHAR text[] = \"...\"") is a copy on the stack, and
 right to switch. "Storage Rules" in "The Server Module Interface" in the
 _HTTPD Reference_ has the rules. @ug-module shows a module that follows them.
 Test a module with its library in the APF list before you call it done.
+
+=== Two Abend Reports for a Lua Request <ug-trouble-lua-abend>
+
+#idx("HTTPLUA", "abend")
+#idx("abend", "HTTPLUA")
+#idx("S913", "in a Lua script")
+When a request abends inside HTTPLUA 1.0.0, the console shows two abend reports,
+one after the other, and then #cmd("HTTPD908E"). Both reports have the same
+abend code and the same #cmd("TCB") address.
+
+- *The first report counts.* It shows the place where the request failed.
+- The second report shows the place in HTTPLUA that passes the abend on to
+  HTTPD. It names the module HTTPLUA, but it says nothing about the cause.
+
+HTTPLUA catches the first abend, closes the data sets that are still open,
+releases its own allocations, and abends again with the same code. HTTPD then
+answers with the status 503, writes #cmd("HTTPD908E") and frees the storage of
+the request.
+
+Read the console from the #cmd("HTTPD908E") message upward, over the second
+report, to the first #cmd("ABEND") line of the request. Here a script opens a
+data set for writing that it is not allowed to write. The lines that are left
+out are shown as three dots:
+
+#screen(raw(read("../ex/ug-trouble/lua-abend.txt")))
+
+In this example the first report names no module (#cmd("00000000")), because the
+abend happens in the #cmd("OPEN") of the system. The names in its traceback lead
+from #cmd("MAIN") of HTTPLUA to #cmd("FOPEN"), the open of the data set. The
+security system writes its own messages before the first report.
+#cmd("RAKF000A") names the user and the data set.
+
+#idx("data sets", "left allocated by a Lua script")
+#idx("IEF099I")
+#note[*A defect* (libc370\#945): when the open of a data set itself abends, as in
+this example, HTTPLUA cannot release what the open allocated. Each such request
+leaves one DD allocation and about 1 KB of storage in the server. The data set
+stays allocated to the server until HTTPD stops. A sequential data set that the
+script opened for writing is held exclusively: no other job or user can write it
+or read it, and a batch job that asks for it waits with
+#cmd("IEF099I JOB name WAITING FOR DATA SETS"). A partitioned data set, when the
+script opened a member, is held shared: its members can still be read and
+written, but a job that needs the data set for itself (#cmd("DISP=OLD")) waits.
+Stop HTTPD and start it again to free the data set. Correct the script or the
+access rules first, because each new request holds it again.]
 
 == A Response Takes Five Seconds <ug-trouble-wait>
 

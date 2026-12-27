@@ -677,7 +677,9 @@ HTTPD frees the storage the module took from its request area, writes
 and, if the module has not started a response, sends the client the status 503
 with a text body. The worker goes on with the next request. If the free of the
 storage fails, #cmd("HTTPD906W") tells you. The module chapter says more about
-what a module has to do for itself (@ug-module-abend).
+what a module has to do for itself (@ug-module-abend). HTTPLUA writes two abend
+reports for one failed request, and the first one counts
+(@ug-trouble-lua-abend).
 
 *The server code abends.* If the abend is in the code of the server and not in
 a module, the worker writes #cmd("HTTPD062E ABEND code IN WORKER(..) CLIENT(..) SOCKET(n)"), closes the client, and goes on with the next request.
