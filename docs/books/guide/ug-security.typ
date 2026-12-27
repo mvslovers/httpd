@@ -371,12 +371,13 @@ against the identity that the address space of HTTPD has at that moment.
 Normally this is the user ID of #cmd("STCUSER") (@ug-security-stc). A script on
 a public route and a script behind a login have the same access to data sets.
 UFS files are different: HTTPLUA opens them with the rights of the user of the
-request.
+request, or as _nobody_ when the request has no login.
 
 #note[*A defect* (httpd\#176): the identity belongs to the whole address space
-and not to one request. mvsMF switches it to its own user for as long as its
-request runs. A script that runs at the same time then opens data sets with the
-rights of that user, which can be more than the server has.]
+and not to one request. mvsMF switches it to the user of its request. When mvsMF
+requests overlap, that identity can also stay after they have ended. A script can
+then open data sets with the rights of that user, which can be more than the
+server has.]
 
 === Values From a Request
 
@@ -391,6 +392,10 @@ of them.
 - The same holds for a part of a name, such as a member or a qualifier.
 - A name without a #cmd("/") is a data set name and not a UFS path. A value that
   a script uses as a whole file name can therefore leave UFS.
+- Checking for a #cmd("/") is not enough. A name that starts with a quote or with
+  #cmd("DD:") is not a UFS path either.
+- Do not pass such a value to #cmd("os.execute()"), #cmd("load()"),
+  #cmd("dofile()") or #cmd("require()"). They run a program or Lua code.
 
 === What the User ID of the Server May Do
 
