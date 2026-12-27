@@ -849,6 +849,15 @@ it in #cmd("CGILUA_PATH") (@ug-security-lua-require).
 From HTTPLUA 1.1.0 on, a script needs a logged-in user to access data sets
 (@ug-security-lua-next).
 
+=== A Smaller C Stack
+
+#idx("C stack overflow", "upgrade")
+HTTPLUA 1.0.0 takes 128 KB of C stack for each request. An earlier build takes
+256 KB. Calls that nest on the C stack, such as #cmd("pcall()"), metamethods,
+#cmd("string.gsub()") callbacks and #cmd("require()"), now reach fewer levels
+before they end with the error #cmd("C stack overflow"). Check scripts that
+nest such calls deeply (@ug-trouble-lua).
+
 === Local Time in os.time
 
 #idx("os.time")#idx("os.date")#idx("time zone", "in a Lua script")

@@ -123,7 +123,8 @@ C stack of the module, from the region, for as long as the module runs.
     [C stack of a module with its own #cmd("__stklen")], [The value plus 48
       bytes. mvsMF sets 64 KB, so a request of mvsMF takes 65,584 bytes.
       HTTPREXX 1.0.0 sets 32 KB, so a request of HTTPREXX takes 32,816
-      bytes.],
+      bytes. HTTPLUA 1.0.0 sets 128 KB, so a request of HTTPLUA takes 131,120
+      bytes. An earlier build of HTTPLUA sets nothing.],
     [Stack of a worker thread], [64 KB, once per worker thread.],
     [Stack of the socket thread], [32 KB, once.],
     [Resident copy of a module], [The size of the load module, once per module
@@ -177,9 +178,10 @@ set-up. The sample is small and the runs are not independent. It shows an order
 of magnitude and not a threshold. It was not run with Lua requests, and not
 with HTTPREXX 1.0.0, which asks for much less stack. Three rules follow.
 
-- For many parallel requests of modules with the default stack, such as
-  HTTPLUA, set #cmd("REGION=16M") in the procedure before you raise
-  #cmd("MAXTASK"). Do the same if REXX requests fail for lack of a stack. 16M
+- For many parallel requests of modules with the default stack, such as an
+  earlier build of HTTPLUA, set #cmd("REGION=16M") in the procedure before you
+  raise #cmd("MAXTASK"). Do the same if REXX or Lua requests fail for lack of a
+  stack. 16M
   is the largest value that was tried. If it is not enough, lower
   #cmd("MAXTASK") and do not raise it.
 - Raise #cmd("MAXTASK") only together with the region.

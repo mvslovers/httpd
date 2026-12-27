@@ -637,6 +637,16 @@ described below. The answer says nothing about the error. The console has the re
 #cmd("HTTPD418E Stack Dump (1)") and a line with the error value. For an error
 that Lua itself finds, that value is a text with the file and the line number.
 
+#idx("C stack overflow")#idx("HTTPLUA", "C stack")
+*Calls that are nested too deep.* #cmd("pcall()"), metamethods,
+#cmd("string.gsub()") callbacks, #cmd("require()"), the compiler for nested
+source and the like nest on the C stack of the request. HTTPLUA 1.0.0 has
+128 KB of it. Before the stack is used up, Lua ends such a call with the error
+#cmd("C stack overflow"). A script can catch it with #cmd("pcall()").
+Recursion from one Lua function into another does not use the C stack. The
+section "C stack and region size" in the README of HTTPLUA
+(github.com/mvslovers/httplua) lists the levels that a script reaches.
+
 #idx("precompiled chunk")#idx("LUAC")
 *A precompiled script.* HTTPLUA loads Lua source only. When the file of the
 script is a precompiled chunk, the value on the console ends with
@@ -930,9 +940,9 @@ lives on in every case and serves the next request.
 
 *The abend is U0801, and it comes under load.* Every request that runs a module
 takes one block of storage for its stack: about 256 KB for a module that sets
-nothing, which is the case for HTTPLUA, about 64 KB for mvsMF, and about 32 KB
-for HTTPREXX 1.0.0. Up to #cmd("MAXTASK") requests run at once. When the region
-has no free block of that size, the console shows
+nothing, about 128 KB for HTTPLUA 1.0.0, about 64 KB for mvsMF, and about 32 KB
+for HTTPREXX 1.0.0. An earlier build of HTTPLUA sets nothing. Up to
+#cmd("MAXTASK") requests run at once. When the region has no free block of that size, the console shows
 #cmd("@@CRT0 - No storage for C stack") and
 #cmd("HTTPD908E EXTERNAL PROGRAM name failed with U0801 ABEND"), and the client
 gets 503. The other requests go on. Raise the #cmd("REGION") of the procedure
