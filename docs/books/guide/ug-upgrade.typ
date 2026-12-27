@@ -835,6 +835,15 @@ A precompiled chunk (#cmd("LUAC") output or the result of #cmd("string.dump()"))
 is refused, whichever way it is loaded (@ug-trouble-lua). An earlier build runs
 it. Install the source of every such script and module.
 
+=== The Data Sets That require() Searches
+
+#idx("require()", "upgrade")#idx("CGILUA_PATH", "upgrade")
+Without #cmd("CGILUA_PATH") or #cmd("LUA_PATH"), #cmd("require()") searches
+#cmd("LUA370.LUA"), #cmd("LUA370.LOCAL.LUA") and #cmd("LUA370.SHARE.LUA"). An
+earlier build also searches data sets named after the user ID of the server, such
+as #cmd("userid.LUA"), before them. If you keep modules in such a data set, name
+it in #cmd("CGILUA_PATH") (@ug-security-lua-require).
+
 === Data Sets From HTTPLUA 1.1.0 On
 
 From HTTPLUA 1.1.0 on, a script needs a logged-in user to access data sets

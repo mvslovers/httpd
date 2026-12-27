@@ -395,14 +395,48 @@ HTTPD with wide rights:
 - The functions that act on the whole system are disabled unless you enable them
   (@ug-security-lua-sysfunc). Disabling them does not make a sandbox.
 
-#idx("require()", "where modules come from")#idx("CGILUA_PATH")#idx("LUA_PATH")
-#idx("LUA370.LUA")
 So limit who may write to the directories and data sets that hold scripts and Lua
-modules. Unless #cmd("CGILUA_PATH") or #cmd("LUA_PATH") sets another list,
-#cmd("require()") looks for a module as a member of these data sets, in this
-order: #cmd("userid.LUA370.LUA"), #cmd("userid.LUA"), #cmd("LUA370.LUA"),
-#cmd("LUA370.LOCAL.LUA") and #cmd("LUA370.SHARE.LUA"). #cmd("userid") is
-normally the user ID of the server. Limit also who may create these data sets.
+modules. @ug-security-lua-require names the data sets that #cmd("require()")
+searches. Limit also who may create these data sets.
+
+=== Where require() Looks for a Module <ug-security-lua-require>
+
+#idx("require()", "where modules come from")#idx("module", "of a Lua script")
+#idx("LUA370.LUA")#idx("LUA370.LOCAL.LUA")#idx("LUA370.SHARE.LUA")
+Unless #cmd("CGILUA_PATH") or #cmd("LUA_PATH") sets another list, HTTPLUA 1.0.0
+looks for a module as a member of these data sets, in this order:
+
++ #cmd("LUA370.LUA")
++ #cmd("LUA370.LOCAL.LUA")
++ #cmd("LUA370.SHARE.LUA")
+
+#idx("CGILUA_PATH")#idx("SYSENV", "CGILUA_PATH")
+*Load modules from other places.* Set #cmd("CGILUA_PATH"):
+
++ Add a line to the data set of the DD name #cmd("SYSENV") of the HTTPD
+  procedure, or of the DD #cmd("ENVIRON") if there is no #cmd("SYSENV"). A
+  procedure with neither DD needs one (@ug-security-lua-sysfunc shows the
+  statement). For example:
+
+  #screen(```
+  CGILUA_PATH=HTTPD.LUA(?);LUA370.LUA(?)
+  ```)
+
+  The value is a list of templates, separated by #cmd(";"), in which #cmd("?")
+  stands for the name of the module. A template names a data set, such as
+  #cmd("HTTPD.LUA(?)"), or a UFS file, such as #cmd("/www/lib/?.lua").
++ Stop HTTPD and start it again.
+
+#idx("LUA_PATH")
+- #cmd("CGILUA_PATH") replaces the whole list. Name in it each of the
+  #cmd("LUA370") data sets that you still need.
+- Keep the value on one line; a line cannot be continued.
+- #cmd("LUA_PATH") works too, and there #cmd(";;") stands for the list above:
+  #cmd("LUA_PATH=HTTPD.LUA(?);;"). In #cmd("CGILUA_PATH"), #cmd(";;") has no
+  such meaning. When both are set, #cmd("CGILUA_PATH") applies.
+
+Let only the administrators of the server write the data set of #cmd("SYSENV"),
+since it says where modules come from.
 
 === Values From a Request
 
