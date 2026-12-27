@@ -111,6 +111,13 @@ answers 302 with #cmd("Location: /login"). It stores the address that the
 client asked for in the cookie #cmd("Sec-Uri"), encoded in base64, so that it
 can send the user back after the login.
 
+The login page loads its picture #cmd("/favicon.ico") before the login. From
+HTTPD 4.7.0 a file of the login page, #cmd("/login.")#var("ext") or
+#cmd("/favicon.")#var("ext") directly under #cmd("/"), does not take the place
+of the address that the user asked for. If such a GET needs a login, the answer
+is the same 302, but it does not set #cmd("Sec-Uri"). The address remembered
+before stays. With none, the login ends at #cmd("/").
+
 #screen(raw(read("../ex/ug-security/form-1-redirect.txt")))
 
 The login page asks for a user ID and a password. The fields allow 8
