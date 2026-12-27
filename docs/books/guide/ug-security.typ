@@ -362,8 +362,8 @@ in the _HTTPD Reference_ explains the order.
 #note[*Read this before you put a Lua script on the server.* A script uses data
 sets with the rights of the server, not with the rights of the user who is
 logged on. #cmd("AUTH=") and #cmd("RES=") decide who may call a script. They do
-not limit the data sets that the script can use. Never use a value from a
-request as a data set name without checking it.]
+not limit the data sets that the script can use. *Never use a value from a
+request as a data set name without checking it.*]
 
 HTTPLUA 1.0.0, the server module for Lua, does not log on as the user of the
 request. When a script opens a data set, the security system checks the open
