@@ -1011,7 +1011,8 @@ and the message
 on the console say that UFSD gave HTTPD no session. HTTPD writes the message at
 most once in 60 seconds. The usual cause is a UFSD that does not run, or one of
 the other line: HTTPD 4.7.0 works with UFSD 2.0 only (the _HTTPD Reference_ has
-the message).
+the message). Once UFSD runs, the next request is served, also on a connection
+that stayed open (@ug-static-noufsd).
 
 #idx("HTTPD503E")#idx("HTTPLUA", "file system not available")
 HTTPLUA 1.0.0 answers a request for a Lua script with the same status and body,
@@ -1037,9 +1038,6 @@ at the start, or #cmd("UFS=0")). A refusal of the user is a 403
 + The file is in the image, with the path of the request.
 + The Parmlib member does not set #cmd("UFS=0"). The value 0 switches the file
   system off, and then no file is served.
-
-A connection that was open when UFSD was stopped or restarted is a case of its
-own. See the note in @ug-static-noufsd.
 
 @ug-static shows the document root and the mount.
 

@@ -203,7 +203,7 @@ module reads the fields and lets the vector functions change them.
   [41], [#cmd("chunked")], [UCHAR], [1 if the response is sent in chunks.],
   [42], [#cmd("resp")], [short], [The status code. It is 0 until #cmd("http_resp") has been called.],
   [44], [#cmd("cred")], [#cmd("CRED *")], [The credential of the client, or NULL. A module does not use it directly. Use the functions of @ref-api-auth.],
-  [48], [#cmd("ufs")], [#cmd("UFS *")], [The UFS session of the client, or NULL. #cmd("http_get_ufs") creates it.],
+  [48], [#cmd("ufs")], [#cmd("UFS *")], [The UFS session of the current request, or NULL. #cmd("http_get_ufs") creates it.],
   [4C], [#cmd("ufp")], [#cmd("UFSFILE *")], [The UFS file that #cmd("http_open") opened, or NULL.],
   [50], [#cmd("ssi")], [UCHAR], [1 if the file is processed for server side includes.],
   [51], [#cmd("ssilevel")], [UCHAR], [The nesting level of the includes. The maximum is 10.],
@@ -662,8 +662,18 @@ UFS  *http_get_ufs(HTTPC *httpc);
 #deflist(width: 1.35in,
   [#cmd("http_open")], [Opens a file of the document root. *It always returns NULL.* Look at #cmd("httpc->ufp") to see whether the open worked: it is not NULL if it did. The function refuses a path that contains #cmd(".."). It does not open a file if the document root and the path together are 256 characters or longer. The UFS library that HTTPD is built with opens no name of more than 251 characters, so 251 is the limit that applies. If #cmd("mime") is NULL, it calls #cmd("http_mime") itself. It opens the file as binary if the type is binary and as text if not. It sets #cmd("httpc->ssi") to 1 for the types #cmd("text/html") and #cmd("text/x-server-parsed-html") and to 0 for the others. The file name is the document root with the path appended.],
   [#cmd("http_send_text"), #cmd("http_send_binary"), #cmd("http_send_file")], [Send the open file in steps. One call reads a piece of the file into #cmd("httpc->buf"), sends what it can and returns 0. Call it again and again until #cmd("httpc->state") is #cmd("CSTATE_DONE"). The state becomes #cmd("CSTATE_DONE") at the end of the file, and also when the send fails or the UFS read fails. The text form translates the data from IBM-1047 to ASCII, the binary form sends it as it is. #cmd("http_send_text") is #cmd("http_send_file(httpc, 0)") and #cmd("http_send_binary") is #cmd("http_send_file(httpc, 1)"). The function processes server side includes if #cmd("httpc->ssi") is 1: #cmd("<!--#echo var=\"X\" -->"), #cmd("<!--#include file=\"x\" -->"), the form with #cmd("virtual") and #cmd("<!--#printenv -->"). Send the headers before the first call. Do not close the file. #cmd("http_done") closes it. If a UFS read fails, the response ends: chunking and keep-alive go off and the server writes a console message.],
-  [#cmd("http_get_ufs")], [Returns the UFS session of the client. It creates the session the first time. From HTTPD 4.7.0 the session acts for the user the request was authenticated as, and for nobody (65534) if the request was not; the server sets nobody again after every request. A token from another address than the one it was issued to is no login, also on a route that asks for none: the session acts for nobody, unless another source gives a login (@ref-route). A module may change the user with #cmd("ufs_setuser"). The server sets nobody at the end of every request, whatever the module did, so the next request on the connection does not inherit it. A later call in the same request does not undo a #cmd("ufs_setuser") of the module. The function returns NULL if the server has no UFS, if UFSD gives no session (HTTPD043W, written at most once in 60 seconds; the module chooses the answer to its request), or if the identity of the session cannot be set (HTTPD046E). The server frees at once only a new session that it cannot make nobody. Any other session whose identity cannot be set stays until the request is done: a pointer that an earlier call of the request returned, and #cmd("httpc->ufs"), still lead to it. Its identity is not known, so do not use them for files. A later call of the same request tries to set the identity again. When the request is done, the server sets the session to nobody, and discards it if that fails.],
+  [#cmd("http_get_ufs")], [Returns the UFS session of the current request. The first call of a request creates it, and a later call of the same request returns the same one. From HTTPD 4.7.0 the server gives the session back to UFSD when the request is done, and the session acts for the user the request was authenticated as, and for nobody (65534) if the request was not. A token from another address than the one it was issued to is no login, also on a route that asks for none: the session acts for nobody, unless another source gives a login (@ref-route). A module may change the user with #cmd("ufs_setuser"). The change ends with the session, so the next request on the connection does not inherit it. A later call in the same request does not undo a #cmd("ufs_setuser") of the module. The function returns NULL if the server has no UFS, if UFSD gives no session (HTTPD043W, written at most once in 60 seconds; the module chooses the answer to its request), or if the identity of the session cannot be set (HTTPD046E). The server frees at once only a new session that it cannot make nobody. Any other session whose identity cannot be set stays until the request is done: a pointer that an earlier call of the request returned, and #cmd("httpc->ufs"), still lead to it. Its identity is not known, so do not use them for files. A later call of the same request tries to set the identity again.],
 )
+
+#idx("ufs_chgdir")
+#idx("UFS session", "of a module")
+A module must not keep the pointer that #cmd("http_get_ufs") returned, or a
+file that it opened on the session, for a later request. It calls the function
+again in each request. It closes each file
+that it opened with #cmd("ufs_fopen") before it returns. When the server gives
+the session back, UFSD closes what is still open on it. A
+working directory that the module set with #cmd("ufs_chgdir") holds for the
+current request only. The session of the next request starts at #cmd("/").
 
 The server uses these functions for its own static GET. Its steps are a
 model for a module that serves files: get the type with #cmd("http_mime"), open
@@ -859,7 +869,7 @@ says what each one does.
   [#cmd("http_put"), #cmd("http_post")], [Stubs. Each answers 501 and sets the state to #cmd("CSTATE_DONE"). POST is routed to #cmd("http_put").],
   [#cmd("http_done")], [Closes #cmd("fp") and #cmd("ufp"), sends the final chunk of a chunked response, sets the end time and the state #cmd("CSTATE_REPORT").],
   [#cmd("http_report")], [Adds to the counters and writes the SMF record (see @ref-smf). The state becomes #cmd("CSTATE_RESET").],
-  [#cmd("http_reset")], [Frees the variables and clears the request fields. With keep-alive the state becomes #cmd("CSTATE_IN"), else #cmd("CSTATE_CLOSE").],
+  [#cmd("http_reset")], [Frees the variables, clears the request fields and gives the UFS session back. With keep-alive the state becomes #cmd("CSTATE_IN"), else #cmd("CSTATE_CLOSE").],
   [#cmd("http_close")], [Removes the client from the table, closes the files, the UFS session and the socket, and frees HTTPC.],
   [#cmd("http_is_busy"), #cmd("http_set_busy"), #cmd("http_reset_busy")], [Manage the table of the clients that a worker is serving.],
   [#cmd("http_process_clients"), #cmd("http_process_client")], [The loop of the worker.],

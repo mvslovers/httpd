@@ -251,10 +251,10 @@ without the UFSD started task there is nothing to serve statically.
 Nothing about the *install* needs it: the SYSMOD declares no prerequisite and
 `libufs` is linked statically into the load modules. HTTPD does not contact
 UFSD when it starts and does not check that UFSD runs: it only creates the
-control block of its file system. It asks UFSD for a session when it first
-opens a file on a connection and keeps that session until the connection
-closes. When it gets none, HTTPD writes `HTTPD043W` (see below), the request
-is answered `503`, and the next request on the connection asks again.
+control block of its file system. It asks UFSD for a session when a request
+first needs the file system and gives it back when the request is done. When it
+gets none, HTTPD writes `HTTPD043W` (see below), the request is answered `503`,
+and the next request asks again.
 
 The server starts, listens, and every `MOD=` route is dispatched as usual. What
 fails is whatever needs the file system: static file requests, and the calls a
@@ -285,12 +285,11 @@ level`, not `404`. The text names no cause, because UFSD that does not run and
 UFSD of the other line (see below) look alike from HTTPD. The next request asks
 for a session again, so files are served as soon as UFSD runs, without a restart
 of HTTPD. If every request for a file gets `503`, check that UFSD runs and that
-it is a UFSD 2.0. A connection that already holds a session when UFSD is stopped
-or restarted answers its next file request with `404`
-([httpd#514](https://github.com/mvslovers/httpd/issues/514)). If every request
-gets `404`, look for `HTTPD046E` on the console and check that the image is
-mounted at the `DOCROOT` (step 9). A server started with `UFS=0` has no file system
-handle and keeps the `404`.
+it is a UFSD 2.0. The same holds when UFSD is stopped or restarted while HTTPD
+runs, on a connection that stays open too. If every request gets `404`, look for
+`HTTPD046E` on the console and check that the image is mounted at the `DOCROOT`
+(step 9). A server started with `UFS=0` has no file system handle and keeps the
+`404`.
 
 **HTTPD 4.7.0 needs the UFSD 2.0 line.** UFSD 1.x does not work with it, and the
 other way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD 4.6.0 or

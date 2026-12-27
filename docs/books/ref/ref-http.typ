@@ -673,7 +673,7 @@ open (@ref-http-ufsid).
 #idx("nobody")
 #idx("403", "static file")
 #idx("HTTPD046E")
-The server reads a file through the UFS session of the connection. The session
+The server reads a file through a UFS session of the request. The session
 acts for one user at a time, and UFSD holds each call to the owner, the group and
 the mode of the file and of the directories on its path. The server sets the
 user of the session from HTTPD 4.7.0. An older server sets no user, and a file
@@ -689,15 +689,14 @@ that it cannot open gets a 404.
   made nobody first, with the numbers, so that a user ID #cmd("NOBODY") does not
   take the line of nobody in #cmd("/etc/passwd"). A session that already acts for
   the ACEE of the request is not set again.
-- When the request is done, the server sets the session to nobody. A user that a
-  module set does not stay on a connection that is kept alive.
+- When the request is done, the server gives the session back to UFSD. The next
+  request opens a session of its own. A user that a module set does not stay on
+  a connection that is kept alive.
 - If UFSD refuses to set the identity, #cmd("http_get_ufs") returns NULL. The
   server writes #cmd("HTTPD046E") once after the start. The file is not read,
   and a static request gets a 404. A new session that cannot be made nobody is
   discarded at once. Any other session stays until the request is done, because
-  a module may hold its pointer. The server then sets it to nobody, and
-  discards it if that fails, without a message. A request that finds no session
-  opens a new one.
+  a module may hold its pointer.
 - #cmd("UFSD_RC_EACCES") (72) and #cmd("UFSD_RC_PERM") (84) from the open of a
   file give the 403 with the body #cmd("403 Forbidden"), and the headers
   #cmd("Cache-Control: no-store") and #cmd("Content-Type: text/plain"). The server
