@@ -283,7 +283,11 @@ same way, for the methods GET, HEAD, PUT, POST and DELETE.
     [#cmd("NONE")], [None. HTTPD serves the request.],
     [#cmd("FORM")], [A GET gets status 302 with #cmd("Location: /login"). The
       cookie #cmd("Sec-Uri") holds the URI of the request, encoded in base64,
-      and the form sends the user back to it after the login. A POST is read as
+      and the form sends the user back to it after the login. From HTTPD
+      4.7.0 the answer sets no #cmd("Sec-Uri") for a file of the login page,
+      #cmd("/login.")#var("ext") or #cmd("/favicon.")#var("ext") directly under
+      #cmd("/") (@ref-route-pat): the address remembered before stays. With
+      none, the login ends at #cmd("/"). A POST is read as
       a login attempt: the fields #cmd("userid") and #cmd("password") of the
       body are the user. A request with another method gets status 200 and a
       text that says #cmd("Invalid REQUEST_METHOD").],

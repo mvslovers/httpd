@@ -542,7 +542,9 @@ So the status line cannot tell the three apart. These are the causes to check.
 #idx("Sec-Uri")
 A route with #cmd("AUTH=FORM") answers a GET without a login with 302 and
 #cmd("Location: /login"). It also sets the cookie #cmd("Sec-Uri"), which holds
-the address of the request, so that the form can send the user back:
+the address of the request, so that the form can send the user back. From
+HTTPD 4.7.0 the 302 for a file of the login page, such as
+#cmd("/favicon.ico"), does not set the cookie (@ug-security):
 
 #screen(raw(read("../ex/ug-security/form-redirect.txt")))
 

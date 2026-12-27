@@ -325,7 +325,8 @@ one line of #cmd("text/plain").
     [302], [Moved Temporarily], [A GET on a route with form login and no
       session. The response has #cmd("Location: /login") and a #cmd("Set-Cookie")
       header for the cookie #cmd("Sec-Uri"). Only GET gets a 302
-      (@ref-http-form-methods).],
+      (@ref-http-form-methods). From HTTPD 4.7.0 the 302 for a file of the
+      login page does not set the cookie (@ref-route-pat).],
     [303], [See Other], [A successful login by POST. The response has a
       #cmd("Location") header and a #cmd("Set-Cookie") header for the cookie
       #cmd("Sec-Token").],
