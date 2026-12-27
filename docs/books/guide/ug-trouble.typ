@@ -711,8 +711,8 @@ The words before #cmd("failed") say when the fault happened:
   ended.
 - #cmd("open failed"): the data set could not be opened for reading.
 
-#cmd("errno=28") means that there is no space. #cmd("errno=5") is an I/O error.
-A data set that is full in its 16th extent can be reported this way, too. After
+#cmd("errno=28") means that there is no space. That includes a data set that is
+full in its 16th extent. #cmd("errno=5") is an I/O error. After
 #cmd("open failed") the value can be 0. For a lack of space, make room on the
 work volumes, or let the script write less.
 
