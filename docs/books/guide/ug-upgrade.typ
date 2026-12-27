@@ -154,7 +154,8 @@ replace them. If you use HTTPLUA, have its build for UFSD 2.0 ready before you
 stop the servers, and replace HTTPLUA together with HTTPD. That build comes
 with HTTPLUA 1.0.0. HTTPREXX 1.0.0 is built for UFSD 1.5.x and does not belong
 under HTTPD 4.7.0. If you cannot do without it, do not start the upgrade: stay
-on HTTPD 4.6.0 and UFSD 1.5.x.
+on HTTPD 4.6.0 and UFSD 1.5.x. Some of your Lua scripts may need a change for
+HTTPLUA 1.0.0 (@ug-upgrade-lua).
 
 *The downloads.* Check the files that you downloaded
 (@ug-install-download).
@@ -810,6 +811,71 @@ for these points as well. The first two matter for the safety of the system.
 "The HTTPPRM Keywords" in the _HTTPD Reference_ has a section on the keywords
 that are no longer valid. A member from an earlier release starts, except for a
 retired #cmd("LOGIN") that required a login.
+
+== Your Lua Scripts Under HTTPLUA 1.0.0 <ug-upgrade-lua>
+
+#idx("HTTPLUA", "upgrade")#idx("Lua script", "upgrade")
+HTTPLUA 1.0.0 is built with LIBC/370 (libc370) 2.30.2, a newer level of the C
+library than the builds before it used. Some Lua functions give another result
+for the same script. Check your scripts for these points.
+
+=== Local Time in os.time
+
+#idx("os.time")#idx("os.date")#idx("time zone", "in a Lua script")
+#cmd("os.time{...}") reads the table as local time, the time that
+#cmd("os.date(\"*t\")") gives. An earlier build reads the table as GMT. The two
+differ by the time zone offset. HTTPLUA takes the offset from the variable
+#cmd("TZ") in the DD name #cmd("SYSENV") or #cmd("ENVIRON") of the HTTPD
+procedure, and from the system if there is no #cmd("TZ"). Where the offset is
+zero, nothing changes.
+
+- A script that adds or subtracts the offset itself to make up for the old
+  behaviour must stop doing so.
+- A script that fills the table with GMT values, for example from
+  #cmd("os.date(\"!*t\")") or from a date in a request header, now has to add
+  the offset. Here #cmd("gmt") is such a table:
+
+#screen(```lua
+local now = os.time()
+local offset = now - os.time(os.date("!*t", now))
+local t = os.time(gmt) + offset
+```)
+
+#cmd("os.time()") without a table gives the current time, as before.
+
+=== Numbers
+
+#idx("number format", "in a Lua script")#idx("float", "in a Lua script")
+A Lua float, such as the result of #cmd("/") or #cmd("^"), is now written with
+at most 14 significant digits, as C writes it. An earlier build takes the 14 as
+the number of digits after the decimal point, so a value of 1 or more comes out
+longer, and a large value has all its zeros in the exponent form:
+
+#tab(caption: [How a float is written])[
+  #table(columns: (1.6in, 1fr, 1fr),
+    [Expression], [Earlier build], [HTTPLUA 1.0.0],
+    [#cmd("1e20")], [#cmd("1.00000000000000E+20")], [#cmd("1e+20")],
+    [#cmd("math.sqrt(2)")], [#cmd("1.41421356237309")],
+    [#cmd("1.4142135623731")],
+  )
+]
+
+Check a script whose output a client reads digit by digit, and a script that
+compares numbers as text.
+
+Some results that were wrong are right now. #cmd("2 ^ 10") is #cmd("1024.0"),
+for example, where an earlier build gives #cmd("1023.99999999999979"). The file
+#cmd("CHANGELOG.md") of HTTPLUA (github.com/mvslovers/httplua) lists what else
+differs.
+
+=== Temporary Files
+
+#idx("io.tmpfile")#idx("os.tmpname")#idx("S213")#idx("503", "Lua script")
+With an earlier build, requests that run at the same time can use each other's
+temporary data sets. A request whose script calls #cmd("io.tmpfile()") or
+#cmd("os.tmpname()") can then end with the status 503 and the abend code S213.
+HTTPLUA 1.0.0 is free of this: each call gets a name of its own. Your scripts
+need no change for it.
 
 == Problems at Upgrade <ug-upgrade-problems>
 
