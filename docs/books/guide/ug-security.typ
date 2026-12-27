@@ -355,6 +355,75 @@ back under the same account. For this reason the user ID of #cmd("STCUSER")
 needs no access to the profile for SVC 244. 'The Started Task and the Package'
 in the _HTTPD Reference_ explains the order.
 
+== Lua Scripts Run With the Identity of the Server <ug-security-lua>
+
+#idx("HTTPLUA", "identity of a script")#idx("Lua script", "data sets")
+#idx("data set", "access by a Lua script")#idx("script identity")
+#note[*Read this before you put a Lua script on the server.* A script uses data
+sets with the rights of the server, not with the rights of the user who is
+logged on. #cmd("AUTH=") and #cmd("RES=") decide who may call a script. They do
+not limit the data sets that the script can use. Never use a value from a
+request as a data set name without checking it.]
+
+HTTPLUA 1.0.0, the server module for Lua, does not log on as the user of the
+request. When a script opens a data set, the security system checks the open
+against the identity that the address space of HTTPD has at that moment.
+Normally this is the user ID of #cmd("STCUSER") (@ug-security-stc). A script on
+a public route and a script behind a login have the same access to data sets.
+UFS files are different: HTTPLUA opens them with the rights of the user of the
+request, or as _nobody_ when the request has no login.
+
+#note[*A defect* (httpd\#176): the identity belongs to the whole address space
+and not to one request. mvsMF switches it to the user of its request. When mvsMF
+requests overlap, that identity can also stay after they have ended. A script can
+then open data sets with the rights of that user, which can be more than the
+server has.]
+
+=== Values From a Request
+
+A script finds what the client sent in the table #cmd("http.vars"): the query
+parameters (#cmd("QUERY_")...), the form fields (#cmd("POST_")...), the headers
+(#cmd("HTTP_")...) and the path (#cmd("REQUEST_PATH")). The client chooses all
+of them.
+
+- Do not make a data set name from such a value. Keep the names that the script
+  may use in a list in the script. Let the value select one of them, and answer
+  with an error when it selects none.
+- The same holds for a part of a name, such as a member or a qualifier.
+- A name without a #cmd("/") is a data set name and not a UFS path. A value that
+  a script uses as a whole file name can therefore leave UFS.
+- Checking for a #cmd("/") is not enough. A name that starts with a quote or with
+  #cmd("DD:") is not a UFS path either.
+- Do not pass such a value to #cmd("os.execute()"), #cmd("load()"),
+  #cmd("dofile()") or #cmd("require()"). They run a program or Lua code.
+
+=== What the User ID of the Server May Do
+
+#idx("STCUSER", "access rights")#idx("RAKF", "access of the server")
+Whatever the security system allows the user ID of #cmd("STCUSER"), it allows
+every script. So give this user ID only what the server and your scripts need:
+
+- READ on the data sets that the server needs itself (@ug-security-stc).
+  Beyond that, only the access that your scripts and server modules need.
+- No Operations authority.
+- No connection to the group #cmd("ADMIN") or #cmd("STCGROUP"). On TK5 Update 6
+  and MVS/CE the profile #cmd("DATASET *") gives both groups ALTER.
+
+On the same two systems the profile #cmd("DATASET *") also gives every user
+READ. The user ID of the server can therefore read every data set that no
+narrower profile protects, and so can a script. Give the data sets that must
+not be read through the web server a profile of their own.
+
+=== When the Logon of the Server Fails
+
+#idx("HTTPD004W", "Lua scripts")
+When the server writes #cmd("HTTPD004W") or #cmd("HTTPD003W") at the start, it
+keeps the identity that the task was started with, and every script runs with
+it. When that is #cmd("STC") in the group #cmd("STCGROUP"), this is a very
+powerful account: on the stock profiles it has ALTER on every data set
+(@ug-install-rakfsetup). The server does not stop by itself. Stop it, correct
+the user ID and start it again.
+
 == A Security System That Accepts Any User ID <ug-security-open>
 
 #idx("HTTPD042W")#idx("HTTPPRB")#idx("RAKF0001")#idx("RAKF0002")
