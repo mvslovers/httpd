@@ -19,14 +19,18 @@ kind = "application"
 # reproduce from a tag. HTTPD005I names the runtime it linked against, so an
 # unpinned release build makes that line unreproducible in exactly the same way.
 #
-# cc370 1.6.3: libc370 2.8.0 and later need cc370 >= 1.6.0 (their headers
+# cc370 1.6.6: libc370 2.8.0 and later need cc370 >= 1.6.0 (their headers
 # #error otherwise); from 1.6.0 on as370 finds the IBM macros in maclib370
 # by itself.  HTTPD has no assembler source of its own, so the move of those
 # macros out of libc370 (2.8.0, mvslovers/libc370#494) changes nothing here.
 # 1.6.2 makes ld370 keep a CSECT's data when a COM of the same name follows it
 # (1.6.1 turned it into an empty common area and still ended rc 0); 1.6.3 only
-# changes how MVCK/MVCP/MVCS assemble.  Both are drop-ins, and 1.6.3 is what
-# the release is built and tested with.
+# changes how MVCK/MVCP/MVCS assemble.  1.6.4 and 1.6.5 fix wrong generated
+# code (byte, short and integer add/subtract tests; unsigned and 64-bit
+# compares against zero).  1.6.6 is the floor because of ld370: up to 1.6.5 it
+# could leave a whole CSECT out of a load module, with rc 0 and no message
+# (mvslovers/cc370#1052).  All are drop-ins, and 1.6.6 is what the release is
+# built and tested with.
 #
 # libc370 2.29.2: racf_login() hands back no ACEE that ASXBSENV points at, and
 # does not release it (mvslovers/libc370#778); the result is NULL with racf_rc
@@ -111,7 +115,7 @@ kind = "application"
 # (mvslovers/libc370#453); HTTPD's socket thread and worker pool are created
 # that way, so the server's streams lock as before.
 mbt = "3.2"
-cc370 = "1.6.3"
+cc370 = "1.6.6"
 libc370 = "2.29.2"
 
 [build]

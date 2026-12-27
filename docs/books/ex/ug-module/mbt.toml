@@ -7,7 +7,7 @@ kind = "application"
 
 [toolchain]
 mbt = "3.0"
-cc370 = "1.6.3"
+cc370 = "1.6.6"
 libc370 = "2.25.1"
 
 [dependencies]
