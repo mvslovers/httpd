@@ -630,8 +630,9 @@ belongs to a route from which HTTPD does not send it (@ug-static-index).
 #idx("500")#idx("HTTPLUA", "script failed")
 #idx("HTTPD417E")#idx("HTTPD418E")
 HTTPLUA 1.0.0 answers with the status 500 and the body
-#cmd("500 script failed") when a Lua script does not compile or ends with a Lua
-error. The answer says nothing about the error. The console has the reason:
+#cmd("500 script failed") when a Lua script does not compile, ends with a Lua
+error, or ends itself with a failure status by #cmd("os.exit()"), which is
+described below. The answer says nothing about the error. The console has the reason:
 #cmd("HTTPD417E Error in CGI Lua script \"path\""), then
 #cmd("HTTPD418E Stack Dump (1)") and a line with the error value. For an error
 that Lua itself finds, that value is a text with the file and the line number.
@@ -641,6 +642,33 @@ script that sent output with #cmd("http.print()") before it failed keeps the
 status that was sent, and what it wrote with #cmd("print()") follows that
 output. The client then gets no sign of the error, and only the console shows
 it.
+
+#idx("os.exit()")#idx("HTTPLUA", "os.exit()")
+*A script that calls #cmd("os.exit()").* The call ends the script. It does not
+end HTTPD, and the request is still answered. This also holds for a call inside
+#cmd("pcall()") or a coroutine. The argument decides the answer:
+
+- #cmd("os.exit()"), #cmd("os.exit(true)") and #cmd("os.exit(0)"): the request
+  is answered as if the script had reached its end at this point. What the
+  script has written so far is sent, including a status line that it wrote
+  itself.
+- #cmd("os.exit(false)") and any other number: the request is handled like a
+  script that fails. The answer is #cmd("500 script failed"), and a status that
+  #cmd("http.print()") has sent already stays. The console has
+  #cmd("HTTPD417E"), and in place of the stack dump a line such as
+  #cmd("HTTPD418E os.exit() with status 1").
+
+The second argument of #cmd("os.exit()") has no effect, because HTTPLUA always
+closes the Lua state. Pending to-be-closed variables (#cmd("<close>")) outside a
+coroutine are closed, and what they #cmd("print()") is part of the output. The
+#cmd("__close") of a variable inside a coroutine never runs, and no message says
+so.
+
+Do not call #cmd("os.exit()") inside a function that feeds #cmd("load()"), or in
+a #cmd("__gc") function that can run while Lua compiles (#cmd("load()"),
+#cmd("loadfile()"), #cmd("require()")). The request is answered, but HTTPD does
+not get all of the storage back, and #cmd("loadfile()") and #cmd("require()") do
+not close the file they were reading.
 
 These messages come from HTTPLUA, so the _HTTPD Reference_ does not list them.
 The _HTTPD Reference_ has an #cmd("HTTPD417I") and an #cmd("HTTPD418E") of its
