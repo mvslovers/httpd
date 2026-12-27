@@ -661,8 +661,8 @@ end HTTPD, and the request is still answered. This also holds for a call inside
 The second argument of #cmd("os.exit()") has no effect, because HTTPLUA always
 closes the Lua state. Pending to-be-closed variables (#cmd("<close>")) outside a
 coroutine are closed, and what they #cmd("print()") is part of the output. The
-#cmd("__close") of a variable inside a coroutine never runs, and no message says
-so.
+#cmd("__close") of a pending one inside a coroutine never runs, and no message
+says so.
 
 Do not call #cmd("os.exit()") inside a function that feeds #cmd("load()"), or in
 a #cmd("__gc") function that can run while Lua compiles (#cmd("load()"),
