@@ -548,7 +548,7 @@ the server sends itself. After the server has given up, it does not keep the
 connection for another request, and the worker is free for the next client.
 
 #note[HTTPD 4.4.0 and earlier have this limit for a chunked response only. A
-client that stops reading a static file keeps its worker (httpd#440). The
+client that stops reading a static file keeps its worker (httpd\#440). The
 behaviour in this section is that of HTTPD 4.5.0.]
 
 If the server cannot read a file from the UFS in the middle of a response, it
