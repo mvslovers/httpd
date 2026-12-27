@@ -823,7 +823,8 @@ server sets an error flag, writes #cmd("HTTPD419E") and refuses to start with
     ..r("HTTPD418E NO STORAGE FOR RES={class}:{resource}",
       [The server had no storage for the #cmd("RES=") option of a route. The
       class is cut after 16 characters and the resource after 40. A line
-      #cmd("HTTPD418E Stack Dump") is not this message: HTTPLUA writes it when a
+      #cmd("HTTPD418E Stack Dump") or #cmd("HTTPD418E os.exit()") is not this
+      message: HTTPLUA writes it when a
       Lua script fails (see "The Status Is Not 200" in the
       _HTTPD User's Guide_).],
       a: [The server refuses the route. #cmd("HTTPD419E") and #cmd("HTTPD420E")
