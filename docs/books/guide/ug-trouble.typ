@@ -465,8 +465,10 @@ and Limits" in the _HTTPD Reference_ has the full list.
     [414], [The request line is longer than 3998 characters.],
     [500], [The server cannot build the response, or a module asked for a
       status code that the server does not know. The server then writes
-      #cmd("HTTPD909E") to the console. A Lua script that fails gets a 500, too
-      (@ug-trouble-lua).],
+      #cmd("HTTPD909E") to the console. A Lua request can get a 500, too: the
+      script failed (@ug-trouble-lua), it was not started
+      (@ug-trouble-lua-start), or its output is incomplete
+      (@ug-trouble-lua-output).],
     [501], [POST, PUT or DELETE for a static file (@ug-trouble-method).],
     [503], [A module does not run (@ug-trouble-module), or the file system is
       not available (@ug-trouble-static).],
@@ -643,6 +645,87 @@ it.
 These messages come from HTTPLUA, so the _HTTPD Reference_ does not list them.
 The _HTTPD Reference_ has an #cmd("HTTPD417I") and an #cmd("HTTPD418E") of its
 own. Those are messages of HTTPD with the same numbers and another meaning.
+
+=== 500, a Lua Script Was Not Started <ug-trouble-lua-start>
+
+#idx("500")#idx("HTTPLUA", "script not started")
+#idx("HTTPD504E")#idx("HTTPD502E")
+HTTPLUA 1.0.0 answers with the status 500 and the body
+#cmd("500 script not started") when it cannot get what it needs to run a script.
+The script does not run. HTTPD keeps running. The console says what was
+missing.
+
+*There is not enough memory for Lua.* The message is
+#cmd("HTTPD504E HTTPLUA: Lua not set up (not enough memory), script \"path\" not started").
+HTTPLUA runs in the address space of the server, so the region of HTTPD was
+short of storage at that moment. When the storage is there again, requests are
+served as before. If it happens again, set a larger #cmd("REGION") in the
+procedure, or lower #cmd("MAXTASK"). "The region" in "The Started Task and the
+Package" in the _HTTPD Reference_ has the sizes. When the storage runs out
+later, while the script is compiled or runs, the answer is
+#cmd("500 script failed") (@ug-trouble-lua), and the error value on the console
+is #cmd("not enough memory").
+
+#idx("work volumes", "space for Lua requests")
+*The temporary data sets cannot be allocated.* Each request writes the standard
+output and the standard error of its script to two temporary data sets. Each of
+them has 15 cylinders of primary and 15 cylinders of secondary space on a PUBLIC
+or STORAGE volume. The work volumes therefore need room for 30 cylinders for
+every script request that runs at the same time. When a data set cannot be
+allocated, the console has a message like this one, here for a lack of space:
+
+- #cmd("HTTPD502E HTTPLUA: STDOUT not allocated, SVC 99 error=0218 info=0000")
+
+The message names #cmd("STDIN"), #cmd("STDOUT") or #cmd("STDERR").
+#cmd("error") and #cmd("info") are the codes that dynamic allocation (SVC 99)
+returned, in hex. #cmd("error=0000 info=0000") means that the request never
+reached SVC 99. HTTPLUA does not ask the operator for a volume, so the request
+fails at once. Make room on the work volumes. HTTPD needs no restart.
+
+A data set that is allocated but cannot be opened gives the message
+#cmd("Unable to open STDOUT DD:ddname"), or the same with #cmd("STDERR") or
+#cmd("STDIN"), and the same answer.
+
+These messages come from HTTPLUA, so the _HTTPD Reference_ does not list them.
+
+=== 500, the Output of a Lua Script Is Incomplete <ug-trouble-lua-output>
+
+#idx("500")#idx("HTTPLUA", "script output incomplete")
+#idx("HTTPD505E")
+What a script writes with #cmd("print()") and #cmd("io.write()") is held in a
+temporary data set until the script ends. When not all of it gets there, or when
+the data set cannot be read back, HTTPLUA 1.0.0 sends none of it. It answers
+with the status 500 and the body #cmd("500 script output incomplete").
+#cmd("print()") gives the script no sign of the fault, so the script runs to its
+end.
+
+The console has two lines. The first names the data set, the second the script:
+
+- #cmd("HTTPD505E HTTPLUA: STDOUT incomplete, close failed, errno=28, DSN=dsn")
+- #cmd("HTTPD505E HTTPLUA: script \"path\"")
+
+The words before #cmd("failed") say when the fault happened:
+
+- #cmd("write failed"): the data could not be written while the script ran.
+- #cmd("close failed"): the last block could not be written when the script had
+  ended.
+- #cmd("open failed"): the data set could not be opened for reading.
+
+#cmd("errno=28") means that there is no space. #cmd("errno=5") is an I/O error.
+A data set that is full in its 16th extent can be reported this way, too. After
+#cmd("open failed") the value can be 0. For a lack of space, make room on the
+work volumes, or let the script write less.
+
+A script that has used #cmd("http.print()") has sent its status already. The
+client keeps that status and gets nothing of what the script wrote with
+#cmd("print()") or #cmd("io.write()"). It gets no sign of the fault, and only
+the console shows it.
+
+The same message with #cmd("STDERR") means that not everything that the script
+wrote to #cmd("io.stderr") was kept. It does not change the answer. The lines
+that are there follow on the console as #cmd("HTTPD501I").
+
+#cmd("HTTPD505E") comes from HTTPLUA, so the _HTTPD Reference_ does not list it.
 
 === 405 and 501, the Method <ug-trouble-method>
 
