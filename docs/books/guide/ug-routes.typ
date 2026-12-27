@@ -63,7 +63,8 @@ file that this variable names and no other. Give them extension routes, for
 example #cmd("MOD=HTTPLUA *.lua"). On a prefix pattern or a plain path they
 answer with the status 404. A Lua script has to be in another code page than a
 static text file (@ug-static-xlate). A Lua script uses data sets with the
-rights of the server, not of the user who is logged on (@ug-security-lua).
+rights of the server, not of the user who is logged on (@ug-security-lua). Let
+only people you trust put scripts on the server (@ug-security-lua-trust).
 
 Each #cmd("MOD") line adds one route. Many routes can use the same module, as
 the examples in this chapter show. HTTPD reads at most 8 words of a line.

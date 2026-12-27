@@ -258,6 +258,10 @@ that it loads with #cmd("require"), must be in the code page CP037.
 How to store a script, and which #cmd("CODEPAGE") its output needs, is in
 "Putting a script into UFS" in the README of HTTPLUA
 (github.com/mvslovers/httplua).
+#idx("LUAC")#idx("string.dump()")#idx("precompiled chunk")
+HTTPLUA 1.0.0 loads Lua source only. A precompiled script, such as the output of
+#cmd("LUAC") or of #cmd("string.dump()"), is refused
+(@ug-trouble-lua).
 
 === Server Side Includes <ug-static-ssi>
 

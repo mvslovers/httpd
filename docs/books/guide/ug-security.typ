@@ -379,6 +379,31 @@ requests overlap, that identity can also stay after they have ended. A script ca
 then open data sets with the rights of that user, which can be more than the
 server has.]
 
+=== Who May Put a Script on the Server <ug-security-lua-trust>
+
+#idx("Lua script", "who may install one")#idx("sandbox", "none for Lua scripts")
+#idx("debug library")#idx("os.wto()")
+*Let only people you trust put scripts on the server.* HTTPLUA does not run a
+script in a sandbox. A script, and each Lua module that it loads, runs inside
+HTTPD with wide rights:
+
+- The script uses data sets with the rights of the server, as described above.
+- It has the whole #cmd("debug") library of Lua.
+- It can write any text to the console with #cmd("os.wto()"). It can fill the
+  console and imitate the messages of other programs, and a console automation
+  also acts on an imitated message. It cannot issue a command this way.
+- The functions that act on the whole system are disabled unless you enable them
+  (@ug-security-lua-sysfunc). Disabling them does not make a sandbox.
+
+#idx("require()", "where modules come from")#idx("CGILUA_PATH")#idx("LUA_PATH")
+#idx("LUA370.LUA")
+So limit who may write to the directories and data sets that hold scripts and Lua
+modules. Unless #cmd("CGILUA_PATH") or #cmd("LUA_PATH") sets another list,
+#cmd("require()") looks for a module as a member of these data sets, in this
+order: #cmd("userid.LUA370.LUA"), #cmd("userid.LUA"), #cmd("LUA370.LUA"),
+#cmd("LUA370.LOCAL.LUA") and #cmd("LUA370.SHARE.LUA"). #cmd("userid") is
+normally the user ID of the server. Limit also who may create these data sets.
+
 === Values From a Request
 
 A script finds what the client sent in the table #cmd("http.vars"): the query
@@ -394,8 +419,108 @@ of them.
   a script uses as a whole file name can therefore leave UFS.
 - Checking for a #cmd("/") is not enough. A name that starts with a quote or with
   #cmd("DD:") is not a UFS path either.
-- Do not pass such a value to #cmd("os.execute()"), #cmd("load()"),
-  #cmd("dofile()") or #cmd("require()"). They run a program or Lua code.
+- *Never give data from a request to #cmd("load()").* It runs the text as Lua
+  code, and that code can do all that the script can do.
+- Do not pass such a value to #cmd("dofile()"), #cmd("loadfile()") or
+  #cmd("require()") either. They load Lua code. The same holds for the functions
+  of @ug-security-lua-sysfunc, where they are enabled.
+
+=== Functions That Act on the Whole System <ug-security-lua-sysfunc>
+
+#idx("CGILUA_SYSFUNCS")#idx("SYSENV", "CGILUA_SYSFUNCS")
+#idx("system functions", "in a Lua script")#idx("disabled by the server configuration")
+#idx("os.cmd()")#idx("os.herc()")#idx("os.storage()")#idx("os.execute()")
+#idx("os.wtor()")
+Five functions of the Lua library #cmd("os") act on the system as a whole.
+HTTPLUA 1.0.0 disables them, and they stay disabled until the configuration of
+the server enables them.
+
+#tab(caption: [The functions that are disabled by default])[
+  #table(columns: (2.0in, 1fr),
+    [Function], [What it does when it is enabled],
+    [#cmd("os.cmd(command)")], [Issues an operator command of MVS.],
+    [#cmd("os.herc(command)")], [Issues a command of Hercules.],
+    [#cmd("os.storage(address, length)")], [Reads storage. The address is a
+      string of hexadecimal digits.],
+    [#cmd("os.execute(program)")], [Runs a program.],
+    [#cmd("os.wtor(text)")], [Sends a message to the operator and waits for the
+      reply.],
+  )
+]
+
+A disabled function returns #cmd("nil") and the message
+#cmd("disabled by the server configuration"), and the script goes on. A script
+cannot enable the functions while HTTPD runs.
+
+*See what a script gets.* This script issues the operator command #cmd("D T"),
+which shows the time:
+
+#screen(raw(read("../ex/ug-security/lua-sysfunc.lua")))
+
+It is the file #cmd("/www/cmd.lua") on the route
+#cmd("MOD=HTTPLUA *.lua AUTH=BASIC"). Without the setting it answers:
+
+#screen(raw(read("../ex/ug-security/lua-sysfunc-disabled.txt")))
+
+*Enable the functions.* The setting is for the whole server: every script on
+every route then has all five, also a script on a public route. Check your
+scripts before you do this.
+
++ Add this line to the data set of the DD name #cmd("SYSENV") of the HTTPD
+  procedure. The value is #cmd("YES") in capital letters. Any other value, and a
+  missing line, leave the functions disabled. Blanks before the name and around
+  the #cmd("=") do not matter.
+
+  #screen(```
+  CGILUA_SYSFUNCS=YES
+  ```)
+
+  A procedure without a #cmd("SYSENV") DD can use a DD #cmd("ENVIRON") instead.
+  If it has neither, add one, for example:
+
+  #screen(```
+  //SYSENV   DD  DSN=SYS2.PARMLIB(HTTPENV),DISP=SHR
+  ```)
+
+  Do not code #cmd("FREE=CLOSE") on this DD: HTTPLUA reads it for every request.
++ Let only the administrators of the server write this data set, and make sure
+  that the user ID of #cmd("STCUSER") cannot write it. A script that can write it
+  can enable the functions for the next start of HTTPD.
++ Stop HTTPD and start it again.
++ Call the script again:
+
+  #screen(raw(read("../ex/ug-security/lua-sysfunc-enabled.txt")))
+
+  #cmd("os.cmd()") returns a number. The answer of the operator command goes to
+  the console and not to the script. The console shows:
+
+  #screen(raw(read("../ex/ug-security/lua-sysfunc-console.txt")))
+
+#idx("HTTPD506I")
+#cmd("HTTPD506I") says that the functions are enabled. It comes once, with the
+first request for a script after the start of HTTPD. HTTPLUA reads the setting at
+that request and keeps it until HTTPD stops. A change while HTTPD runs has no
+effect, neither way.
+
+*Disable the functions again.* Remove the line, or put a #cmd("*") in column 1.
+Then stop HTTPD and start it again.
+
+#idx("HTTPD507E")#idx("CGI_CONTEXT_POINTERS", "HTTPLUA")
+HTTPLUA keeps the setting in a context block that HTTPD gives it. When HTTPD has
+no block left, the functions stay disabled, whatever the setting says, and every
+request that runs a script writes
+#cmd("HTTPD507E HTTPLUA: system functions disabled, no context block"). Raise
+#cmd("CGI_CONTEXT_POINTERS") in the Parmlib member and restart HTTPD.
+
+These two messages come from HTTPLUA, so the _HTTPD Reference_ does not list
+them.
+
+=== Data Sets With HTTPLUA 1.1.0 <ug-security-lua-next>
+
+#idx("HTTPLUA", "1.1.0")#idx("data set", "login for a Lua script")
+From HTTPLUA 1.1.0 on, a script needs a logged-in user to access data sets. A
+script on a public route that uses data sets stops working with HTTPLUA 1.1.0.
+Look for such scripts now, and plan a route with a login for them.
 
 === What the User ID of the Server May Do
 
