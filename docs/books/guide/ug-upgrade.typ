@@ -815,9 +815,30 @@ retired #cmd("LOGIN") that required a login.
 == Your Lua Scripts Under HTTPLUA 1.0.0 <ug-upgrade-lua>
 
 #idx("HTTPLUA", "upgrade")#idx("Lua script", "upgrade")
-HTTPLUA 1.0.0 is built with LIBC/370 (libc370) 2.30.2, a newer level of the C
-library than the builds before it used. Some Lua functions give another result
-for the same script. Check your scripts for these points.
+HTTPLUA 1.0.0 differs from the builds before it in what a script may do. It is
+also built with LIBC/370 (libc370) 2.30.2, a newer level of the C library, so
+some Lua functions give another result for the same script. Check your scripts
+for these points.
+
+=== System Functions Are Disabled
+
+#idx("CGILUA_SYSFUNCS", "upgrade")
+#cmd("os.cmd()"), #cmd("os.herc()"), #cmd("os.storage()"), #cmd("os.execute()")
+and #cmd("os.wtor()") return #cmd("nil") and a message unless the configuration
+of the server enables them. An earlier build runs them for every script. If your
+scripts need one of them, enable the functions (@ug-security-lua-sysfunc).
+
+=== Lua Source Only
+
+#idx("precompiled chunk", "upgrade")
+A precompiled chunk (#cmd("LUAC") output or the result of #cmd("string.dump()"))
+is refused, whichever way it is loaded (@ug-trouble-lua). An earlier build runs
+it. Install the source of every such script and module.
+
+=== Data Sets From HTTPLUA 1.1.0 On
+
+From HTTPLUA 1.1.0 on, a script needs a logged-in user to access data sets
+(@ug-security-lua-next).
 
 === Local Time in os.time
 

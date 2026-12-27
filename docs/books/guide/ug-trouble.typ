@@ -637,6 +637,15 @@ described below. The answer says nothing about the error. The console has the re
 #cmd("HTTPD418E Stack Dump (1)") and a line with the error value. For an error
 that Lua itself finds, that value is a text with the file and the line number.
 
+#idx("precompiled chunk")#idx("LUAC")
+*A precompiled script.* HTTPLUA loads Lua source only. When the file of the
+script is a precompiled chunk, the value on the console ends with
+#cmd("precompiled chunk refused, only Lua source is loaded"). For such a chunk
+#cmd("load()") and #cmd("loadfile()") return #cmd("nil") and this message, and
+#cmd("dofile()") and #cmd("require()") raise it as an error. With the mode
+#cmd("t"), #cmd("load()") and #cmd("loadfile()") give the message of Lua itself.
+Install the source of the script.
+
 What the script wrote with #cmd("print()") or #cmd("io.write()") is not sent. A
 script that sent output with #cmd("http.print()") before it failed keeps the
 status that was sent, and what it wrote with #cmd("print()") follows that
