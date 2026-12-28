@@ -13,6 +13,11 @@ which is wrong for RAKF 2.
 
 An upgrade does not change your own copy of the procedure in `SYS2.PROCLIB`.
 
+On every RAKF level the server runs in the group of the entry of its user, not
+in the group that the procedure names. `STCGRP` only changes the group that the
+message `HTTPD004I` shows. To change the group of the server, change the entry
+of the user.
+
 #### With RAKF 2.0.0 or later (MVS/CE, TK5 Update 6)
 
 If the load library of HTTPD is not on the APF list, the group of the user
@@ -21,8 +26,12 @@ profiles that MVS/CE and TK5 Update 6 ship; the group `USER` does not.
 
 A user in the group `USER`, as earlier instructions showed, ends the start of
 the server with `RAKF000A ... FACILITY,SVC244` and `HTTPD012E`. This is not new
-in 4.7.0. Changing `STCGRP` in your procedure does not help, because RAKF takes
-the group from the user's own entry. Define the user again in `STARTED`:
+in 4.7.0. Changing `STCGRP` in your procedure does not help. You have two ways
+to solve it:
+
+- Put the load library on the APF list (`SYS1.PARMLIB(IEAAPF00)`, read at IPL).
+  HTTPD then does not use `SVC244`, and the user needs no access to it.
+- Or define the user again in `STARTED`, as follows.
 
 ```
 DELUSER HTTPD
@@ -30,19 +39,26 @@ ADDUSER HTTPD PASSWORD(......) DFLTGRP(STARTED)
 ```
 
 `DELUSER` removes the whole entry of the user, so note any further groups first
-and connect them again. Load the table with `S RAKFUSER`, then start HTTPD.
+and connect them again. Give `HTTPD` a password of its own that no other user
+has: whoever knows it can sign on as a user that may use `SVC244`, and so obtain
+APF authorization.
 
-Then set `STCGRP=STARTED` in your procedure too. With `STCGRP=USER` the server
-starts, but the message `HTTPD004I` names the group `USER`.
+A profile table from an earlier RAKF level may not name `STARTED` on `SVC244`.
+Then permit it, and reload the profiles with `S RAKFPROF`:
+
+```
+PERMIT SVC244 CLASS(FACILITY) ID(STARTED) ACCESS(READ)
+```
+
+Load the user table with `S RAKFUSER`, set `STCGRP=STARTED` in your procedure,
+and start HTTPD. With `STCGRP=USER` the server starts too, but the message
+`HTTPD004I` names the group `USER`.
 
 #### With RAKF 1.2.x (TK5 before Update 6)
 
-Nothing has to change. HTTPD starts with the user in the group `USER` or in
-`STARTED`, and the profiles of TK5 Update 5 name neither group.
+Nothing has to change, and nothing has to be permitted. HTTPD starts with the
+user in the group `USER` or in `STARTED`.
 
-RAKF 1.2.x gives the task the group that the procedure requests, whatever the
-line in `SYS1.SECURE.CNTL(USERS)` says. If you take over the new sample
-procedure, HTTPD therefore runs in the group `STARTED`. If you have given the
-group `USER` access to something that HTTPD needs, such as its Parmlib data
-set, either keep `STCGRP=USER`, or give `STARTED` the same access and change the
-line in `USERS` to `STARTED`.
+With the new sample procedure and the user still in `USER`, `HTTPD004I` names
+`STARTED` while the server runs in `USER`. If the message is to name the group
+that applies, keep `STCGRP=USER` in your procedure.
