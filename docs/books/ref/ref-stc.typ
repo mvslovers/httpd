@@ -496,8 +496,9 @@ ACEE and does not release it. When the logon fails, the task would otherwise be
 left without any identity. At the stop the server puts the old ACEE back before
 it releases the authorization (@ref-stc-apf). SVC 244 is gated by the profile
 SVC244 in the class FACILITY, and the task took the authorization out under the
-old account. The server therefore gives it back under the same account, and the
-user id of #cmd("STCUSER") needs no access to that profile.
+old account. The server therefore gives it back under the same account. With
+RAKF 2 that account is the user that has the name of the procedure, so its group
+needs READ on the profile, unless the library is APF authorized.
 
 The user id of #cmd("STCUSER") needs READ authority on the Parmlib member and on
 the document root. A server module that sets no ACEE of its own uses the

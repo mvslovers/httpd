@@ -232,7 +232,9 @@ authorized. If it is not, the server asks for the authorization with SVC 244,
 and tests again. The message says that the step is still not authorized. The
 profile #cmd("SVC244") in the class #cmd("FACILITY") gates the SVC. The
 account that counts is the one the task has when it starts, before the server
-logs on as #cmd("STCUSER"). Check the permissions of that account.
+logs on as #cmd("STCUSER"). With RAKF 2 that is the user that has the name of
+the procedure\; its group needs READ on the profile
+(@ug-install-rakfsetup). Check the permissions of that account.
 "Authorization" in "The Started Task and the Package" in the _HTTPD Reference_
 describes the call.
 

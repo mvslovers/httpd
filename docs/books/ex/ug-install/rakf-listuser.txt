@@ -1,0 +1,5 @@
+LISTUSER HTTPD
+LISTUSER: UserID=HTTPD
+          Authority=NOOPERATIONS,NOSPECIAL
+          Connected GROUPS:
+          STARTED  (DFLTGRP)

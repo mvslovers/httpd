@@ -351,9 +351,10 @@ identity of the task.
 
 At the stop the server puts the old identity back before it releases its APF
 authorization. The authorization was taken under the old account and is given
-back under the same account. For this reason the user ID of #cmd("STCUSER")
-needs no access to the profile for SVC 244. 'The Started Task and the Package'
-in the _HTTPD Reference_ explains the order.
+back under the same account. With RAKF 2 the old account is the user that has
+the name of the procedure, so the group of that user needs READ on the profile
+for SVC 244, unless the library is on the APF list (@ug-install-rakfsetup). 'The
+Started Task and the Package' in the _HTTPD Reference_ explains the order.
 
 == Lua Scripts Run With the Identity of the Server <ug-security-lua>
 
@@ -620,8 +621,9 @@ group name and one with an Operations flag that is neither #cmd("Y") nor
 
 On a running system the same mistake does no harm yet. #cmd("S RAKFUSER") ends
 with #cmd("RAKFUIDS2"), #cmd("RAKFUIDSX") and the abend U0200, and the old
-table stays in force. So after every change of #cmd("SYS1.SECURE.CNTL(USERS)")
-run #cmd("S RAKFUSER") and look for #cmd("RAKFUIDS4  USER TABLE UPDATED")
+table stays in force. Change the users with the RAKF commands, not by editing
+the member (@ug-install-rakfsetup). After every change of
+#cmd("SYS1.SECURE.CNTL(USERS)") run #cmd("S RAKFUSER") and look for #cmd("RAKFUIDS4  USER TABLE UPDATED")
 before the next IPL.
 
 === How HTTPD Reacts
@@ -708,9 +710,11 @@ route. Otherwise read the start messages.
 
 === What to Do
 
-+ Correct the tables before the IPL. Check #cmd("SYS1.SECURE.CNTL(USERS)")
-  and #cmd("SYS1.SECURE.CNTL(PROFILES)") against @ug-install-rakfsetup. Check
-  the passwords, the columns and the order of the lines.
++ Correct the tables before the IPL. With RAKF 2.0.0 or later use the RAKF
+  commands. With RAKF 1.2.x, check #cmd("SYS1.SECURE.CNTL(USERS)") and
+  #cmd("SYS1.SECURE.CNTL(PROFILES)") against @ug-install-rakfsetup: the
+  passwords, the columns and the order of the lines. Then run #cmd("S RAKFUSER")
+  and #cmd("S RAKFPROF") and read the console.
 + After the IPL, read the log for the lines of the table load. The lines
   #cmd("RAKFPROF7  RAKF PROFILES UPDATED") and #cmd("RAKFUIDS4  USER TABLE UPDATED")
   say that the tables are loaded. The lines
