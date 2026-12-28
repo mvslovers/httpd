@@ -816,7 +816,7 @@ retired #cmd("LOGIN") that required a login.
 
 #idx("HTTPLUA", "upgrade")#idx("Lua script", "upgrade")
 HTTPLUA 1.0.0 differs from the builds before it in what a script may do. It is
-also built with LIBC/370 (libc370) 2.30.2, a newer level of the C library, so
+also built with LIBC/370 (libc370) 2.30.3, a newer level of the C library, so
 some Lua functions give another result for the same script. Check your scripts
 for these points.
 
@@ -897,6 +897,22 @@ Some results that were wrong are right now. #cmd("2 ^ 10") is #cmd("1024.0"),
 for example, where an earlier build gives #cmd("1023.99999999999979"). The file
 #cmd("CHANGELOG.md") of HTTPLUA (github.com/mvslovers/httplua) lists what else
 differs.
+
+=== Blanks in Data Set Names
+
+#idx("os.remove()")#idx("os.rename()")#idx("os.listcat()")#idx("os.dslist()")
+#idx("data set name", "blanks in")
+In #cmd("os.remove()"), #cmd("os.rename()"), #cmd("os.listcat()") and
+#cmd("os.dslist()"), a data set name or a level must not contain blanks. Blanks
+at its end are ignored. A name or a level with a blank before it or inside it
+is refused:
+
+- #cmd("os.remove()") and #cmd("os.rename()") return #cmd("nil"), a message with
+  #cmd("Invalid argument") and the number 22.
+- #cmd("os.listcat()") and #cmd("os.dslist()") return a table whose
+  #cmd("count") is 0.
+
+Check a script that builds such a name from several parts.
 
 === Temporary Files
 
