@@ -36,9 +36,10 @@
 //*
 //* The userid needs READ on the parmlib member and on the document root.
 //*
-//* FACILITY SVC244: unless the load library in STEPLIB is on the APF
-//* list, HTTPD asks for APF authorization with SVC 244 before the logon,
-//* that is under the account the task started with.
+//* FACILITY SVC244: unless every library in STEPLIB is on the APF list
+//* (with mvsMF that includes its library), HTTPD asks for APF
+//* authorization with SVC 244 before the logon, that is under the account
+//* the task started with.
 //*  - RAKF 2: the group of the user HTTPD needs READ on FACILITY SVC244,
 //*    or the start ends with HTTPD012E.  The group STARTED has the
 //*    access in the profiles of MVS/CE and TK5 Update 6.

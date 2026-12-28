@@ -20,17 +20,21 @@ of the user.
 
 #### With RAKF 2.0.0 or later (MVS/CE, TK5 Update 6)
 
-If the load library of HTTPD is not on the APF list, the group of the user
-`HTTPD` needs `READ` on `FACILITY SVC244`. The group `STARTED` has it in the
-profiles that MVS/CE and TK5 Update 6 ship; the group `USER` does not.
+Unless every library in the `STEPLIB` of your procedure is on the APF list, the
+group of the user `HTTPD` needs `READ` on `FACILITY SVC244`. The group `STARTED`
+has it in the profiles that MVS/CE and TK5 Update 6 ship; the group `USER` does
+not.
 
 A user in the group `USER`, as earlier instructions showed, ends the start of
 the server with `RAKF000A ... FACILITY,SVC244` and `HTTPD012E`. This is not new
 in 4.7.0. Changing `STCGRP` in your procedure does not help. You have two ways
 to solve it:
 
-- Put the load library on the APF list (`SYS1.PARMLIB(IEAAPF00)`, read at IPL).
-  HTTPD then does not use `SVC244`, and the user needs no access to it.
+- Put every library in the `STEPLIB` of your procedure on the APF list
+  (`SYS1.PARMLIB(IEAAPF00)`, read at IPL). HTTPD then does not use `SVC244`, and
+  the user needs no access to it. An entry for the load library of HTTPD alone
+  is not enough: if `STEPLIB` also names the library of mvsMF, that one needs an
+  entry too.
 - Or define the user again in `STARTED`, as follows.
 
 ```
