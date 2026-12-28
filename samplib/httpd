@@ -1,7 +1,7 @@
 //HTTPD    PROC M=HTTPPRM0,
 //            D='SYS2.PARMLIB',
 //            STCUSER=HTTPD,
-//            STCGRP=USER
+//            STCGRP=STARTED
 //*
 //* HTTPD - HTTP Server STC Procedure
 //*
@@ -15,15 +15,36 @@
 //*              /S HTTPD,D='MY.PARMLIB'  (alternate parmlib dataset)
 //*              /S HTTPD,STCUSER=WEBSRV,STCGRP=WEBGRP
 //*
-//* STCUSER/STCGRP is the identity the server logs on to at startup.  RAKF
-//* hands every started task the same STC/STCGROUP account, which holds ALTER
-//* on every data set on the system, so HTTPD replaces it with one of its own
-//* (issue #177).  If it is not defined the server writes HTTPD004W and keeps
-//* running on the inherited identity.
+//* STCUSER/STCGRP is the identity the server logs on to at startup
+//* (issue #177).  Define the user to RAKF before the first start, in
+//* the group of STCGRP.  With RAKF 2.0.0 or later:
+//*     ADDUSER HTTPD PASSWORD(......) DFLTGRP(STARTED)
+//*     S RAKFUSER
+//* With RAKF 1.2.x (TK5 before Update 6) add the user to the member
+//* SYS1.SECURE.CNTL(USERS) instead.
+//* On every RAKF level the server gets the group from the entry of the
+//* user, not from STCGRP.  STCGRP only changes the group that the
+//* message HTTPD004I shows.
+//*
+//* What the started task runs under until that logon:
+//*  - RAKF 1.2.x: every started task gets the account STC/STCGROUP,
+//*    which holds ALTER on data sets.
+//*  - RAKF 2: the RAKF user with the name of the procedure (HTTPD), in
+//*    that user's group.  Only if there is no such user, STC/STCGROUP.
+//* If the logon to STCUSER fails, the server writes HTTPD004W and keeps
+//* running on that account.
 //*
 //* The userid needs READ on the parmlib member and on the document root.
-//* It does NOT need FACILITY SVC244: HTTPD gives APF authorization back under
-//* the account it took it out with, not under STCUSER.
+//*
+//* FACILITY SVC244: unless every library in STEPLIB is on the APF list
+//* (with mvsMF that includes its library), HTTPD asks for APF
+//* authorization with SVC 244 before the logon, that is under the account
+//* the task started with.
+//*  - RAKF 2: the group of the user HTTPD needs READ on FACILITY SVC244,
+//*    or the start ends with HTTPD012E.  The group STARTED has the
+//*    access in the profiles of MVS/CE and TK5 Update 6.
+//*  - RAKF 1.2.x: STC/STCGROUP makes the request.  The user in STCUSER
+//*    needs no SVC244 access.
 //*
 //* The symbolic is STCGRP, not STCGROUP: a JCL symbolic parameter name is at
 //* most 7 characters.  The PARM keyword the program parses is STCGROUP=.
