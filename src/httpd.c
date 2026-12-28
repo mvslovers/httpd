@@ -86,12 +86,13 @@ close_stale_port(int port)
 }
 #endif
 
-/* The security environment the STC started under -- the STC/STCGROUP account
-** RAKF hands out -- is retained by stc_identity() rather than released, so
-** that shutdown can put it back before it gives APF authorization up.  It
-** lives in the HTTPD control block as httpd->stc_prev_acee: NULL until the
-** switch succeeds, which is what makes the restore a no-op on every path that
-** never got that far.
+/* The security environment the STC started under is retained by stc_identity()
+** rather than released, so that shutdown can put it back before it gives APF
+** authorization up.  RAKF decides what that is: on RAKF 1.2.x the STC/STCGROUP
+** account, on RAKF 2 the user with the name of the procedure (HTTPD), or
+** STC/STCGROUP if there is no such user.  It lives in the HTTPD control block
+** as httpd->stc_prev_acee: NULL until the switch succeeds, which is what makes
+** the restore a no-op on every path that never got that far.
 **
 ** It was a file-scope static here until #197.  That is module storage, and a
 ** module fetched from an APF-authorized or LNKLST library lands in key-0
@@ -156,11 +157,14 @@ stc_identity(HTTPD *httpd, const char *user, const char *group)
 	** Releasing it would be tidier but breaks shutdown.  HTTPD uses SVC 244 to
 	** acquire APF authorization at start and to release it at end (__uatask()).
 	** The acquire runs before this function -- RACINIT needs key 0, which needs
-	** APF, so that order is forced -- and is covered by the STC account.  The
-	** release at P HTTPD would run as the new identity, which has no
-	** FACILITY SVC244 profile, and RAKF logs RAKF0005/RAKF000A on every single
-	** stop.  stc_identity_restore() puts this ACEE back first, so the SVC 244
-	** at the end runs under the same account that took the authorization out.
+	** APF, so that order is forced -- and therefore under the inherited
+	** identity.  On RAKF 2 that is normally the user HTTPD, whose group needs
+	** READ on FACILITY SVC244 unless the load library is on the APF list, or the
+	** start ends with HTTPD012E (#607).  The release at P HTTPD would run as
+	** the new identity, which need not have that access (STCUSER can name any
+	** user), and RAKF would log RAKF0005/RAKF000A on every single stop.
+	** stc_identity_restore() puts this ACEE back first, so the SVC 244 at the
+	** end runs under the same identity that took the authorization out.
 	**
 	** Order also matters within this function, and the obvious order is wrong.
 	** Releasing the inherited environment FIRST would leave nothing to fall
@@ -187,16 +191,18 @@ stc_identity(HTTPD *httpd, const char *user, const char *group)
 	__prob(savekey, NULL);
 }
 
-/* Put the STC account back, immediately before APF authorization is released.
+/* Put the inherited environment back, immediately before APF authorization is
+** released.
 **
 ** __uatask() issues SVC 244, which RAKF gates on FACILITY SVC244.  The task
-** took the authorization out under the STC account and must give it back under
-** the same one, or every P HTTPD ends with RAKF0005/RAKF000A -- harmless, since
-** the address space is ending anyway, but a permission failure logged on the
-** healthy path teaches operators to ignore RAKF messages.
+** took the authorization out under the identity it started with and gives it
+** back under the same one, which passed the check at the start.  STCUSER need
+** not pass it, and then every P HTTPD would end with RAKF0005/RAKF000A --
+** harmless, since the address space is ending anyway, but a permission failure
+** logged on the healthy path teaches operators to ignore RAKF messages.
 **
 ** Note this deliberately overwrites whatever ASXBSENV happens to hold, which by
-** shutdown is often a CLIENT's ACEE rather than HTTPD/USER (measured: RAKF's
+** shutdown is often a CLIENT's ACEE rather than STCUSER's (measured: RAKF's
 ** RACINIT ENVIR=CREATE appears to plant the ACEE it creates, so every logon
 ** displaces the server identity -- see issue #176).  Restoring unconditionally
 ** is right precisely because the field cannot be trusted to still hold ours.
@@ -237,7 +243,7 @@ stc_identity_restore(HTTPD *httpd)
 ** only for someone who knew to look.  This line is unconditional and lands in
 ** the job log and the Master Trace Table.
 **
-** The probe runs under the server's own resting identity -- HTTPD/USER after
+** The probe runs under the server's own resting identity -- STCUSER after
 ** stc_identity(), since acee == NULL takes RACHECK's ASXBSENV fallback -- and
 ** not under a client's.  That is enough because it asks only whether a profile
 ** EXISTS: measured against RAKF, an uncovered resource answers 4 whoever asks,
@@ -437,7 +443,8 @@ initialize(int argc, char **argv)
 	** The identity keywords are read from the JCL PARM rather than from the
 	** Parmlib on purpose: the logon below has to happen BEFORE http_config(),
 	** which opens the Parmlib member and initializes UFS, and those are
-	** exactly the file accesses that should no longer run under STC/STCGROUP.
+	** exactly the file accesses that should no longer run under the inherited
+	** identity.
 	** Reading them from the member being opened would be circular. */
 	for(i=0; i < argc; i++) {
 		if (memcmp(argv[i], "CONFIG=", 7)==0) {
@@ -459,13 +466,16 @@ initialize(int argc, char **argv)
 
 	/* STC identity switch: RACINIT ENVIR=CREATE for the configured userid.
 	**
-	** RAKF has no started-procedures table: its RACINIT path uses the started
-	** procedure name only to decide THAT the caller is an STC, never WHICH
-	** one, and assigns one hardcoded account -- STC/STCGROUP.  On a stock RAKF
+	** RAKF has no started-procedures table.  Through RAKF 1.2.x it uses the
+	** started procedure name only to decide THAT the caller is an STC, never
+	** WHICH one, and assigns one hardcoded account -- STC/STCGROUP.  On a stock
 	** profile set STCGROUP holds ALTER on every data set on the system, so the
 	** server's resting identity, the one every RACF decision falls back to when
-	** the caller passes no ACEE, is the most privileged one there is.  Any CGI
-	** that does not establish an ACEE of its own inherits it (issue #177).
+	** the caller passes no ACEE, would be the most privileged one there is.  Any
+	** CGI that does not establish an ACEE of its own inherits it (issue #177).
+	** RAKF 2 starts the task as the user with the name of the procedure, if
+	** there is one; the switch below then makes STCUSER the identity whatever
+	** the procedure is called.
 	**
 	** racf_login() with pass == NULL bypasses password checking, so nothing has
 	** to be stored anywhere; the STC is already APF authorized by this point.
