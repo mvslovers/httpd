@@ -1193,7 +1193,10 @@ ADDUSER HTTPD PASSWORD(CHANGEME) DFLTGRP(STARTED)
 ```
 
 A command changes the table on disk only. Item 3 puts the change in effect.
-`LISTUSER` and `LISTP` show what RAKF has loaded, so use them after that.
+`LISTUSER` and `LISTP` show what RAKF has loaded, so use them after that. These
+two need APF authorization: a system on which they are not in the table of
+authorized TSO commands ends them with `ABEND S047` (the documentation of RAKF
+says how to add them).
 
 1. **The user of the started task.** With RAKF 2.0.0 or later, add it with
    `ADDUSER`, as in the job above. `SYSTSPRT` shows:

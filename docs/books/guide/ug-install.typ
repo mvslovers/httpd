@@ -1064,7 +1064,10 @@ LISTUSER HTTPD
 
 A command changes the table on disk only. #cmd("S RAKFUSER") loads the users,
 #cmd("S RAKFPROF") the profiles. #cmd("LISTUSER") and #cmd("LISTP") show what
-RAKF has loaded, so use them after the reload.
+RAKF has loaded, so use them after the reload. These two need APF
+authorization. A system on which they are not in the table of authorized TSO
+commands ends them with the abend S047\; the documentation of RAKF says how to
+add them.
 
 === The User of the Started Task
 
