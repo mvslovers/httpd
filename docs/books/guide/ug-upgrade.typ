@@ -752,6 +752,13 @@ routes, your clients and your own modules can be concerned:
   concerned if it expects the session, a file opened on it or its working
   directory to last into a later request ("Files" in the _HTTPD Reference_).
 
+#idx("REGION", "upgrade")
+*REGION in the procedure.* Earlier editions of the manuals advised
+#cmd("REGION=16M") for many parallel requests. That advice is withdrawn. If your
+procedure has a value above 8M for this reason, set it back to
+#cmd("REGION=8M"). If requests then fail for lack of a stack, lower
+#cmd("MAXTASK").
+
 *From earlier releases.* If your member comes from a release before 4.6.0, look
 for these points as well. The first two matter for the safety of the system.
 

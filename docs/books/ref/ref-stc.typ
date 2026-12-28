@@ -107,9 +107,9 @@ string. @ref-prm lists the keywords of the member.
 #idx("U0801")
 #idx("C stack")
 The #cmd("REGION") of the #cmd("EXEC") statement is the one limit on all the
-storage that the server holds. It is not a Parmlib keyword. A server that runs
-many module requests at the same time may need more than the #cmd("8M") of the
-shipped procedure.
+storage that the server holds. It is not a Parmlib keyword. Keep the
+#cmd("REGION=8M") of the shipped procedure. If the storage is short, lower
+#cmd("MAXTASK").
 
 Every request that runs a module takes one contiguous block of storage for the
 C stack of the module, from the region, for as long as the module runs.
@@ -169,7 +169,6 @@ requests of the 60, one entry per run.
     [#cmd("REGION=8M"), #cmd("RESIDENT=YES")], [6, 32, 0],
     [#cmd("REGION=8M"), HTTPD 4.3.0 with the same module libraries], [0, 4, 0],
     [#cmd("REGION=8M"), #cmd("RESIDENT=NO")], [0 (one run)],
-    [#cmd("REGION=16M")], [0 (one run)],
   )
 ]
 
@@ -178,15 +177,19 @@ set-up. The sample is small and the runs are not independent. It shows an order
 of magnitude and not a threshold. It was not run with Lua requests, and not
 with HTTPREXX 1.0.0, which asks for much less stack. Three rules follow.
 
-- For many parallel requests of modules with the default stack, such as an
-  earlier build of HTTPLUA, set #cmd("REGION=16M") in the procedure before you
-  raise #cmd("MAXTASK"). Do the same if REXX or Lua requests fail for lack of a
-  stack. 16M
-  is the largest value that was tried. If it is not enough, lower
-  #cmd("MAXTASK") and do not raise it.
-- Raise #cmd("MAXTASK") only together with the region.
+- Keep #cmd("REGION=8M"). If requests fail for lack of a stack, lower
+  #cmd("MAXTASK"), so that fewer requests run at the same time. How far to
+  lower it depends on the modules and their scripts, and only a measurement at
+  your site shows it.
+- Do not raise #cmd("MAXTASK") when requests fail for lack of a stack.
 - Do not use #cmd("RESIDENT=NO") as the cure. It brings back the fetch of the
   module on every request.
+
+#idx("S40D")
+Do not set a larger region as the cure. Earlier editions of this book advised
+#cmd("REGION=16M"). With that value the whole server was seen to end with abend
+S40D under load, and all requests in progress were lost. #cmd("REGION=8M") is
+not a guarantee against a shortage of storage either.
 
 == The DD Statements <ref-stc-dd>
 

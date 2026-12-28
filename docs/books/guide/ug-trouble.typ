@@ -706,10 +706,9 @@ missing.
 #cmd("HTTPD504E HTTPLUA: Lua not set up (not enough memory), script \"path\" not started").
 HTTPLUA runs in the address space of the server, so the region of HTTPD was
 short of storage at that moment. When the storage is there again, requests are
-served as before. If it happens again, set a larger #cmd("REGION") in the
-procedure, or lower #cmd("MAXTASK"). "The region" in "The Started Task and the
-Package" in the _HTTPD Reference_ has the sizes. When the storage runs out
-later, while the script is compiled or runs, the answer is
+served as before. If it happens again, lower #cmd("MAXTASK"). "The region" in
+"The Started Task and the Package" in the _HTTPD Reference_ has the sizes. When
+the storage runs out later, while the script is compiled or runs, the answer is
 #cmd("500 script failed") (@ug-trouble-lua), and the error value on the console
 is #cmd("not enough memory").
 
@@ -945,10 +944,9 @@ for HTTPREXX 1.0.0. An earlier build of HTTPLUA sets nothing. Up to
 #cmd("MAXTASK") requests run at once. When the region has no free block of that size, the console shows
 #cmd("@@CRT0 - No storage for C stack") and
 #cmd("HTTPD908E EXTERNAL PROGRAM name failed with U0801 ABEND"), and the client
-gets 503. The other requests go on. Raise the #cmd("REGION") of the procedure
-(16M held in the one run that was measured) before you raise #cmd("MAXTASK"). If
-16M is not enough, lower #cmd("MAXTASK"). "The Started Task and the Package" in
-the _HTTPD Reference_ has the sizes and the measurement.
+gets 503. The other requests go on. Lower #cmd("MAXTASK"), so that fewer
+requests run at the same time, and keep #cmd("REGION=8M"). "The Started Task and
+the Package" in the _HTTPD Reference_ has the sizes and the measurement.
 
 *The module is in a library, and the route still fails.* The LINK searches the
 STEPLIB of the started task first, and then the link list. Check that the

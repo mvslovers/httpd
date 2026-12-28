@@ -555,8 +555,7 @@ rest of this range reports the start of the listener.
     ..r("HTTPD067W NO STORAGE FOR REQUEST TRACE, TRACE OFF",
       [#cmd("TRACE=") asked for the request trace, but the server could not get
       the storage for the table.],
-      a: [The server runs without the trace. Use a smaller value or a larger
-      region.]),
+      a: [The server runs without the trace. Use a smaller value.]),
     ..r("HTTPD070E UNKNOWN CODEPAGE \"{name}\", USING CP037",
       [The value of #cmd("CODEPAGE=") is not known. The known values are
       #cmd("CP037"), #cmd("IBM1047") and #cmd("LEGACY").],
