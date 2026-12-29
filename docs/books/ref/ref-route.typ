@@ -188,9 +188,13 @@ does not match #cmd("/a/b.REXX"). The position in the table counts as for any
 other route.
 
 #idx("HTTPLUA")#idx("HTTPREXX")
-The server modules HTTPLUA 1.0.0 and HTTPREXX 1.0.0 run only the file that
-#cmd("SCRIPT_FILENAME") names. On a route that is not an extension route they
-answer with the status 404.
+The server module HTTPLUA 1.0.0 runs only the file that
+#cmd("SCRIPT_FILENAME") names. On a route that is not an extension route it
+answers with the status 404.
+
+No published level of HTTPREXX (httprexx), the server module for REXX, runs
+under HTTPD 4.7.0: the pre-release 1.0.0-dev is built for UFSD 1.x. If you use
+HTTPREXX, stay on HTTPD 4.6.0 with UFSD 1.5.x until HTTPREXX 1.1.0 is out.
 
 == The Login Mode of a Route <ref-route-auth>
 
