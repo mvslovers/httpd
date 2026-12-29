@@ -307,9 +307,12 @@ MVS/CE) gives a started task the user that has the name of its procedure, and
 STC/STCGROUP when there is no such user (message #cmd("RAKF0010I")). On a
 standard RAKF profile set the group STCGROUP has ALTER access to every data
 set. HTTPD does not want that. At the start it logs on as a user ID of its own,
-with RACINIT and no password. RAKF 2 takes the group of this user from the user
-table. The group that #cmd("HTTPD004I") names is the one that HTTPD asked
-for.
+with RACINIT and no password. The server then runs in the group of the entry of
+this user, with every level of RAKF. The group of #cmd("STCGRP") does not change
+that.
+
+#note[*A defect* (httpd\#612): #cmd("HTTPD004I") shows the group that HTTPD
+asked for, not the group that it runs in.]
 
 The user ID and the group come from the PARM string of the procedure, not from
 the Parmlib member:
@@ -320,7 +323,7 @@ the Parmlib member:
 ```
 
 The procedure has the symbols #cmd("STCUSER") (default #cmd("HTTPD")) and
-#cmd("STCGRP") (default #cmd("USER")). You can override them in the START
+#cmd("STCGRP") (default #cmd("STARTED")). You can override them in the START
 command:
 
 #screen(```
@@ -332,8 +335,9 @@ guide:
 
 #screen(raw(read("../ex/ug-ops/start-healthy.txt")))
 
-- #cmd("HTTPD004I STC IDENTITY SET TO HTTPD/USER VIA RACINIT") says that the
-  server runs as the user ID and group shown.
+- #cmd("HTTPD004I STC IDENTITY SET TO HTTPD/STARTED VIA RACINIT") says that
+  the server runs as the user ID shown. The group shown is the one it asked
+  for.
 - #cmd("HTTPD004W") says that the logon failed, for example because the user
   ID is not defined. The server keeps the identity that the task had, which
   is the more powerful one. Define the user ID and start again.
@@ -353,7 +357,8 @@ At the stop the server puts the old identity back before it releases its APF
 authorization. The authorization was taken under the old account and is given
 back under the same account. With RAKF 2 the old account is the user that has
 the name of the procedure, so the group of that user needs READ on the profile
-for SVC 244, unless the library is on the APF list (@ug-install-rakfsetup). 'The
+for SVC 244, unless every library of the #cmd("STEPLIB") is on the APF list
+(@ug-install-rakfsetup). 'The
 Started Task and the Package' in the _HTTPD Reference_ explains the order.
 
 == Lua Scripts Run With the Identity of the Server <ug-security-lua>
@@ -647,7 +652,7 @@ HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED
 and goes on with the start. From HTTPD 4.6.0 the logon of the started task
 fails in this state too. RAKF hands back the account #cmd("STC") and not the
 user that was asked for, so the server writes
-#cmd("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR HTTPD/USER RC=8") in place of
+#cmd("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR HTTPD/STARTED RC=8") in place of
 #cmd("HTTPD004I"), and the task keeps the identity that it was started with.
 
 The server runs, and it refuses every login:
@@ -797,7 +802,7 @@ counts the request as permitted. Whether the product gives that answer for an
 unprotected resource depends on its settings. If it refuses instead (return
 code 8 or above), the user gets the 403. A typing error in the resource name
 looks the same as a missing profile. A class that RAKF does not define depends on
-the level of RAKF. RAKF 2.0.0 (MVS/CE) and 2.1.1 (TK5 Update 6) give the
+the level of RAKF. RAKF 2.0.0 (measured on MVS/CE 3.0.0) and 2.1.1 (TK5 Update 6) give the
 return code 8, so every user gets the 403 and HTTPD writes no
 #cmd("HTTPD425W"). RAKF 1.2.x (measured on TK5 before Update 6) gives the return code 4, so the class looks like a missing profile.
 HTTPD therefore asks once for each route with #cmd("RES=") at the start. For a

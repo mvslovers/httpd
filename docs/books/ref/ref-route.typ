@@ -336,7 +336,8 @@ and the body #cmd("403 Forbidden"). Otherwise HTTPD goes on with the request.
       in fact. RAKF answers 4. Whether another product does depends on its
       settings, not on HTTPD; @ref-stc-rakf has the detail. If it answers
       with 8 or above, the user gets the 403, and HTTPD writes no
-      #cmd("HTTPD425W"). RAKF 2.0.0 (MVS/CE) and 2.1.1 (TK5 Update 6) answer a
+      #cmd("HTTPD425W"). RAKF 2.0.0 (measured on MVS/CE 3.0.0) and 2.1.1 (TK5
+      Update 6) answer a
       class that they do not define with 8. A mistake in the resource name, and
       for RAKF 1.2.x (measured on TK5 before Update 6) a class
       that is not defined, looks like a missing profile, so HTTPD

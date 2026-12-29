@@ -433,14 +433,21 @@ SVC that dispatches every module and the RACF services behind every login are
 both unavailable.
 
 It obtains authorisation itself at startup, which goes through **SVC 244 — and
-that comes from RAKF**. The clean alternative is to add `HTTPD.LINKLIB` to
-the APF list in `SYS1.PARMLIB(IEAAPF00)`. On MVS 3.8j the APF list is only read
+that comes from RAKF**. The clean alternative is to add **every library that
+the `STEPLIB` of the procedure names** to the APF list in
+`SYS1.PARMLIB(IEAAPF00)`: `HTTPD.LINKLIB`, and with it each library
+concatenated to it, for example `MVSMF.LINKLIB` of mvsMF. A `STEPLIB` with one
+library that is not in the list is not authorised at all. On MVS 3.8j the APF list is only read
 at IPL, but the library name carries no version (since 4.1.0): the entry is
 added once, costs one IPL, and stays right for every later release. An entry
 is the data set name and the volume, so keep the library on that volume. An
 entry whose data set no longer exists on that volume stays valid for any data
 set created later under that name on that volume: remove a stale entry at the
 next IPL.
+
+An entry covers the whole library, not only HTTPD: any program that is stored
+there with `AC(1)` runs authorised. Let only users whom you trust write to the
+libraries in the list.
 
 With RAKF 2 the SVC 244 is asked for under the user `HTTPD`, so that user's
 group needs READ on `FACILITY SVC244` (step 8).
@@ -708,7 +715,8 @@ a delete through the catalog would remove the old library, not the stray one.)
    names `HTTPD.LINKLIB` in its `STEPLIB`; point it at the new name if the old
    server is to stay startable, and leave it alone if it is not.
 4. **Look at the APF list** (`SYS1.PARMLIB(IEAAPF00)`) for `HTTPD.LINKLIB`;
-   [Authorisation](#authorisation) says why it matters. An entry is a data set
+   [Authorisation](#authorisation) says why it matters, and that every other
+   library of the `STEPLIB` needs an entry too. An entry is a data set
    name *and a volume*, and it authorises whichever data set carries that name
    on that volume. If there is one, allocate the new library on the volume it
    names: put that volume in `TGTVOL` of the allocation job
@@ -788,7 +796,12 @@ UFSD 2.0. If you cannot do without them, stay on UFSD 1.5.2 until you have it.
    //         DD  DISP=SHR,DSN=MVSMF.LINKLIB
    ```
 
-   The sample has neither. Started as it is, it ends with
+   The `STCGRP=USER` of that procedure only changes the group that the message
+   `HTTPD004I` shows; the server runs in the group of the entry of the user
+   `HTTPD` (step 8).
+
+   The sample has neither the library of mvsMF nor that Parmlib data set.
+   Started as it is, it ends with
    `IEF453I ... JOB FAILED - JCL ERROR`, because TK5 has no `SYS2.PARMLIB`. With
    `D='SYS2.SYSINLIB'` it starts, but without mvsMF: a request under `/zosmf/`
    gets `503`, and the console shows
@@ -1024,11 +1037,12 @@ first.
 
 ### The STC identity — `STCUSER` and `STCGRP`
 
-The shipped procedure logs the server on to `HTTPD/USER` at startup:
+The shipped procedure logs the server on as the user `HTTPD` at startup, and
+names the group `STARTED`:
 
 ```
 //            STCUSER=HTTPD,
-//            STCGRP=USER
+//            STCGRP=STARTED
 //HTTPD    EXEC PGM=HTTPD,REGION=8M,TIME=1440,
 //            PARM='STCUSER=&STCUSER STCGROUP=&STCGRP'
 ```
@@ -1050,6 +1064,9 @@ Two traps if you write your own procedure:
 If the logon fails the server **continues** on the inherited identity and says
 so with `HTTPD004W`, so a profile typo is not an outage — but it is also not
 what you asked for. Watch for that message where you expect `HTTPD004I`.
+
+The server runs in the group of the entry of the user, not in the group that the
+procedure names (step 8).
 
 ### The region — `REGION=`
 
@@ -1209,14 +1226,23 @@ says how to add them).
    it logs on without one — but a userid with a password is an account anyone
    can try to log in to.
 
+   **Change the password of a user that was there before you.** A system can
+   come with the user `HTTPD` already defined: the user table that is published
+   with RAKF has it, in the group `STARTED`. Its password is published there
+   too. Set a password of your own with `ALTUSER HTTPD PASSWORD(password)` and
+   run `S RAKFUSER`. Whoever knows the password of this user can run work with
+   the access of its group, `SVC244` included.
+
    **The group needs `READ` on `FACILITY SVC244`.** With RAKF 2 the task already
    runs under the user `HTTPD` when HTTPD asks for its APF authorization with
-   SVC 244, unless `HTTPD.LINKLIB` is on the APF list. The group `STARTED` has
-   the permit in the profiles of MVS/CE 4.1.2 and TK5 Update 6; if yours do not
-   give it, run `PERMIT SVC244 CLASS(FACILITY) ID(STARTED) ACCESS(READ)`. With
-   the user in the group `USER` and no APF entry, HTTPD 4.5.1 on MVS/CE 4.1.2
-   ends with `HTTPD012E`. Set `STCGRP=STARTED` in the procedure or in the start
-   command (step 7). To move a user that is in another group, delete it with
+   SVC 244, unless every library of the `STEPLIB` is on the APF list. The group
+   `STARTED` has the permit in the profiles of MVS/CE 4.1.2 and TK5 Update 6; if
+   yours do not give it, you can permit it. A `PERMIT` for a group is for every
+   user of the group, not only for `HTTPD`, so look first who is in `STARTED`.
+   Then run `PERMIT SVC244 CLASS(FACILITY) ID(STARTED) ACCESS(READ)` and
+   `S RAKFPROF`. With the user in the group `USER` and no APF entry, HTTPD 4.5.1
+   on MVS/CE 4.1.2 ends with `HTTPD012E`. Changing `STCGRP` in the procedure
+   does not help. To move a user that is in another group, delete it with
    `DELUSER HTTPD` and add it again.
 
    **RAKF 1.2.x has no `ADDUSER`** (a TSO step answers `IKJ56500I COMMAND
@@ -1226,14 +1252,14 @@ says how to add them).
    | Columns | Holds | For HTTPD |
    |---|---|---|
    | 1-8 | userid | the `STCUSER` of step 7 (`HTTPD`) |
-   | 10-17 | group | the `STCGRP` of step 7 (`USER`) |
+   | 10-17 | group | the group of the server (`STARTED`) |
    | 19-26 | password | **required** |
    | 28 | Operations | `N` |
    | 30 | Special | `N`, or blank |
 
    ```
    123456789012345678901234567890
-   HTTPD    USER     CHANGEME N
+   HTTPD    STARTED  CHANGEME N
    ```
 
    (The first line is a ruler for the columns, not part of the member.
@@ -1258,14 +1284,13 @@ says how to add them).
    ENVIR=CREATE FAILED … RC=28`). That is not fatal, and that is the danger:
    HTTPD runs on as `STC`/`STCGROUP`, with far more access than intended.
 
-   **Keep `STCGRP` equal to the group of the user, and grant access to that
-   group.** What happens when the two differ depends on the RAKF level. On RAKF
-   1.2.x the requested group wins: the logon takes the group HTTPD passes from
-   the procedure without checking that the user is connected to it, so the
-   account runs in the `STCGRP` group even if the `USERS` line names another.
-   On RAKF 2 a requested group the user is not connected to is ignored, and the
-   account gets the groups of its user. With the two equal, both levels give
-   the same account.
+   **The server runs in the group of the entry of the user, on every RAKF
+   level.** The group that `STCGRP` names does not change that: it only changes
+   what `HTTPD004I` shows. Grant access to the group of the user, and to give
+   the server another group, change the entry of the user. Keep `STCGRP` equal
+   to that group, so that the message tells the truth
+   ([httpd#612](https://github.com/mvslovers/httpd/issues/612): the message
+   shows the requested group, not the one in effect).
 
    Give the user no Operations authority (`NOOPERATIONS` is the default of
    `ADDUSER`, `N` in the table): with it the account gets data set access
@@ -1397,6 +1422,7 @@ says how to add them).
 
    You will see whether the user is known when HTTPD starts: `HTTPD004I STC IDENTITY
    SET TO HTTPD/group VIA RACINIT`, with the group of your `STCGRP` (step 10).
+   That is the group the server asked for, not necessarily the one it runs in.
 
 4. Once HTTPD is running (step 10), check that the placeholder is not
    the password. With mvsMF installed, try to log in as `HTTPD` with the
@@ -1729,7 +1755,7 @@ working filesystem (step 2).
 **The `RAKF0004` line is expected since 4.5.1.** At the start the server tests
 the security system once: it logs on the user `HTTPPRB` with a password that
 cannot be right, and a system that checks refuses it. On TK5 with RAKF 1.2.x
-and on MVS/CE with RAKF 2.0.0 the refusal writes
+and on MVS/CE (measured on MVS/CE 3.0.0 with RAKF 2.0.0) the refusal writes
 `RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB` to the console,
 between `HTTPD004I` and the first `HTTPD036I`. No user `HTTPPRB` has to exist, and nothing has to be done about the line. If the
 server writes `HTTPD042W` instead, it refuses every login until the security
@@ -2759,7 +2785,8 @@ ACDS). `THTP450` is not found.
 both zones, also on a system that never held `THTP430`. That tombstone is the
 release's own and not a leftover of the development build.
 
-After `/S HTTPD`, the console lines show the release:
+After `/S HTTPD`, the console lines show the release. The lines below are from
+the 4.4.0 run, whose procedure named the group `USER`:
 
 ```
 HTTPD000I HTTPD 4.4.0 (93CD307) STARTING

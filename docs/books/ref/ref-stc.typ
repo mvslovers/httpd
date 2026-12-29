@@ -26,7 +26,7 @@ This is the member without its comment lines.
 //HTTPD    PROC M=HTTPPRM0,
 //            D='SYS2.PARMLIB',
 //            STCUSER=HTTPD,
-//            STCGRP=USER
+//            STCGRP=STARTED
 //HTTPD    EXEC PGM=HTTPD,REGION=8M,TIME=1440,
 //            PARM='STCUSER=&STCUSER STCGROUP=&STCGRP'
 //STEPLIB  DD  DISP=SHR,DSN=HTTPD.LINKLIB
@@ -58,7 +58,8 @@ The package build writes the name of the library that SMP installs into, here
     [#cmd("D")], [#cmd("SYS2.PARMLIB")], [The data set that holds the member.],
     [#cmd("STCUSER")], [#cmd("HTTPD")], [The user id that the server takes as
       its identity (@ref-stc-id).],
-    [#cmd("STCGRP")], [#cmd("USER")], [The group of that user id. The name is
+    [#cmd("STCGRP")], [#cmd("STARTED")], [The group that the server names at
+      the logon for that user id (@ref-stc-id). The name is
       #cmd("STCGRP") and not #cmd("STCGROUP"), because the name of a JCL
       symbolic parameter has at most 7 characters. The PARM keyword that the
       program reads is #cmd("STCGROUP=").],
@@ -89,7 +90,8 @@ splits the string at blanks and not at commas. It knows these keywords.
     [#cmd("STCUSER=name")], [The user id for the identity of the task. The
       default is #cmd("HTTPD"). A keyword without a value gives the default.],
     [#cmd("STCGROUP=name")], [The group for the identity. The default is
-      #cmd("USER"). A keyword without a value gives the default.],
+      #cmd("USER"). A keyword without a value gives the default. The shipped
+      procedure passes #cmd("STARTED").],
     [#cmd("CONFIG=name")], [Has no effect. HTTPD writes
       #cmd("HTTPD024W CONFIG=name IS IGNORED, CONFIGURATION COMES FROM THE HTTPPRM DD")
       and then #cmd("HTTPD024I USE S HTTPD,M=MEMBER TO SELECT A DIFFERENT MEMBER").
@@ -476,11 +478,18 @@ The logon works in this order:
   without a valid user
   table.
 
+The group of the call does not decide the group of the task. RAKF takes the
+group from the entry of the user, with every level. #cmd("HTTPD004I") shows the
+group of the call, so it can differ from the group that is in effect.
+
+#note[*A defect* (httpd\#612): #cmd("HTTPD004I") shows the requested group, not
+the group that the server runs in.]
+
 #tab(caption: [The messages for the identity])[
   #table(columns: (0.95in, 1fr),
     [Message], [Text and cause],
     [#cmd("HTTPD004I")], [#cmd("STC IDENTITY SET TO user/group VIA RACINIT").
-      The logon worked.],
+      The logon worked. The group is the one that the server asked for.],
     [#cmd("HTTPD004W")], [#cmd("RACINIT ENVIR=CREATE FAILED FOR user/group RC=n").
       The logon failed, for example because the user id is not defined. The
       server goes on and keeps the identity that it inherited.],
@@ -582,7 +591,7 @@ does not change what a system answers with 0 or with 8.
 
 #idx("RAKF0012")
 The level of RAKF decides what a class that it does not define gives. RAKF 2.0.0
-(MVS/CE) and 2.1.1 (TK5 Update 6) give the return code 8 for a class that is not in the class
+(measured on MVS/CE 3.0.0) and 2.1.1 (TK5 Update 6) give the return code 8 for a class that is not in the class
 descriptor table of the system. They write #cmd("RAKF0012 UNDEFINED CLASS class")
 to the console. The route refuses every request, the probe stays silent and
 #cmd("RES_NOPROFILE") changes nothing. A class with a typing error gives this
@@ -592,7 +601,7 @@ with no message: the probe writes #cmd("HTTPD425W") or, with
 #cmd("RES_NOPROFILE=DENY"), #cmd("HTTPD426W"), and without the keyword the route
 is open. A resource name with a typing error gives the return code 4 on all
 these levels when no profile covers the misspelled name. A measurement with the RAKF
-of MVS/CE (RAKF 2.0.0) and with that of TK5 before Update 6 (RAKF 1.2.x) gave
+of MVS/CE 3.0.0 with RAKF 2.0.0 and with that of TK5 before Update 6 (RAKF 1.2.x) gave
 the return code 0
 on both for a batch user, the operator #cmd("IBMUSER"), for the classes
 #cmd("TAPEVOL"), #cmd("DASDVOL") and #cmd("TERMINAL") without a profile. The

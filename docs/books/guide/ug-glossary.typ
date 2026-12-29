@@ -106,8 +106,8 @@ definition has an entry of its own.
     (@ug-static).],
   [STCUSER], [The PARM keyword of the procedure that names the user id under
     which the started task runs after its start. The matching keyword for the
-    group is #cmd("STCGROUP"). The default is the user #cmd("HTTPD") in the group
-    #cmd("USER"). Only if the logon fails does the task keep the identity that
+    group is #cmd("STCGROUP"). The shipped procedure passes the user #cmd("HTTPD")
+    and the group #cmd("STARTED"). Only if the logon fails does the task keep the identity that
     it inherited (@ug-security, @ug-trouble).],
   [STEPLIB], [The DD of the procedure with the load libraries. The system
     searches it first and then the _link list_ (@ug-routes).],

@@ -320,8 +320,11 @@ APF authorization, because without it the LINK SVC and the security calls are
 not available. SMP copies the module and does not bind it again, so the
 attribute stays. There are two ways to get the authorization.
 
-*Through the APF list.* Add #cmd("HTTPD.LINKLIB") to
-#cmd("SYS1.PARMLIB(IEAAPF00)"). Each line has the data set name and the
+*Through the APF list.* Put every library that the #cmd("STEPLIB") of the
+procedure names into #cmd("SYS1.PARMLIB(IEAAPF00)"): #cmd("HTTPD.LINKLIB"), and
+with it each library that is concatenated to it, for example
+#cmd("MVSMF.LINKLIB") of mvsMF. A #cmd("STEPLIB") with one library that is not
+in the list is not authorized at all. Each line has the data set name and the
 volume serial, separated by a blank. The previous last line gets a trailing
 comma. MVS 3.8j reads the APF list at the IPL only, and there is no dynamic
 APF list on TK5, so the entry costs one IPL. The name of the library does
@@ -341,6 +344,11 @@ HTTPD002I AUTHORIZED BY SVC (MODULE KEY 8)
 ```)
 
 The capture of @ug-install-start is this second case.
+
+#idx("APF", "write access to the libraries")
+An entry in the APF list covers the whole library, not only HTTPD. Any program
+that is stored there with AC(1) runs authorized. Let only users whom you trust
+write to the libraries in the list.
 
 An APF entry on MVS 3.8j names the data set and the volume. The entry does
 not only permit a volume, it dictates one. The allocation job puts
@@ -528,7 +536,12 @@ member from #cmd("SYS2.SYSINLIB") (shown without the comment lines):
 //         DD  DISP=SHR,DSN=MVSMF.LINKLIB
 ```)
 
-The sample has neither. The capture shows the sample procedure, copied to the
+The #cmd("STCGRP=USER") of that procedure only changes the group that the
+message #cmd("HTTPD004I") shows. The server runs in the group of the entry of
+the user #cmd("HTTPD") (@ug-install-rakfsetup).
+
+The sample has neither the library of mvsMF nor that Parmlib data set. The
+capture shows the sample procedure, copied to the
 name #cmd("HTTPDNEW") and started twice, the second time with the Parmlib data
 set of the system:
 
@@ -919,7 +932,7 @@ The procedure starts with four symbolics:
 //HTTPD    PROC M=HTTPPRM0,
 //            D='SYS2.PARMLIB',
 //            STCUSER=HTTPD,
-//            STCGRP=USER
+//            STCGRP=STARTED
 ```)
 
 #deflist(width: 1.0in,
@@ -931,9 +944,11 @@ The procedure starts with four symbolics:
     name the data set on every start with #cmd("S HTTPD,D='...'").],
   [#cmd("STCUSER")], [The user ID that the server logs on as at the start
     (@ug-install-rakfsetup).],
-  [#cmd("STCGRP")], [The group of that user. The name of the symbolic is
-    #cmd("STCGRP"), but the keyword in the PARM is #cmd("STCGROUP"): a
-    symbolic parameter name is at most 7 characters long.],
+  [#cmd("STCGRP")], [The group that the server names at that logon. The
+    server gets the group of the entry of the user, whatever this symbol says
+    (@ug-install-rakfsetup). The name of the symbolic is #cmd("STCGRP"), but
+    the keyword in the PARM is #cmd("STCGROUP"): a symbolic parameter name is
+    at most 7 characters long.],
 )
 
 The program statement is
@@ -1080,10 +1095,12 @@ system. HTTPD sets its identity at the start. It logs on the user #cmd("STCUSER"
 #cmd("STCGRP") with RACINIT, without a password, and writes
 
 #screen(```
-HTTPD004I STC IDENTITY SET TO HTTPD/USER VIA RACINIT
+HTTPD004I STC IDENTITY SET TO HTTPD/STARTED VIA RACINIT
 ```)
 
-The capture of @ug-install-start shows it. If the user is not defined, the
+The capture of @ug-install-start shows it. The group in this message is the one
+that the server asked for, not necessarily the group that it runs in (see
+below). If the user is not defined, the
 logon fails. The server writes #cmd("HTTPD004W") with the user, the group and
 a return code, and goes on. It then runs as the account it inherited, with
 far more access than you meant. A warning is all you get, and that is the
@@ -1100,16 +1117,27 @@ instead of #cmd("CHANGEME"). Then enter #cmd("S RAKFUSER") and look for
 
 #screen(raw(read("../ex/ug-install/rakf-listuser.txt")))
 
+#idx("password", "of the user HTTPD")
+*Change the password of a user that was there before you.* A system can come
+with the user #cmd("HTTPD") already defined: the user table that is published
+with RAKF has it, in the group #cmd("STARTED"). Its password is published there
+too. Set a password of your own with
+#cmd("ALTUSER HTTPD PASSWORD(password)") and enter #cmd("S RAKFUSER"). Whoever
+knows the password of this user can run work with the access of its group,
+SVC 244 included.
+
 *The group needs SVC 244.* With RAKF 2 the task already runs under the user
 #cmd("HTTPD") when HTTPD asks for its APF authorization with SVC 244
 (@ug-install-auth). The group of that user therefore needs READ on the profile
-#cmd("SVC244") in the class #cmd("FACILITY"), unless #cmd("HTTPD.LINKLIB") is
-on the APF list. The group #cmd("STARTED") has it in the profiles of MVS/CE
-4.1.2 and of TK5 Update 6. If your profiles do not give it, run
+#cmd("SVC244") in the class #cmd("FACILITY"), unless every library of the
+#cmd("STEPLIB") is on the APF list. The group #cmd("STARTED") has it in the profiles of MVS/CE
+4.1.2 and of TK5 Update 6. If your profiles do not give it, you can permit it.
+A #cmd("PERMIT") for a group is for every user of the group, not only for
+#cmd("HTTPD"), so look first who is in #cmd("STARTED"). Then run
 #cmd("PERMIT SVC244 CLASS(FACILITY) ID(STARTED) ACCESS(READ)") and
 #cmd("S RAKFPROF"). With the user in the group #cmd("USER") and no APF entry,
-HTTPD 4.5.1 on MVS/CE 4.1.2 ends with #cmd("HTTPD012E"). Give the procedure the
-same group, #cmd("STCGRP=STARTED") (below). To move a user that is in another
+HTTPD 4.5.1 on MVS/CE 4.1.2 ends with #cmd("HTTPD012E"). Changing
+#cmd("STCGRP") in the procedure does not help. To move a user that is in another
 group, delete it with #cmd("DELUSER HTTPD") and add it again.
 
 *Without the commands*, on RAKF 1.2.x, add a line to the member
@@ -1121,7 +1149,7 @@ not part of the member. Replace the placeholder password:
 #screen(```
          1         2         3
 123456789012345678901234567890
-HTTPD    USER     pppppppp N
+HTTPD    STARTED  pppppppp N
 ```)
 
 - The table keeps passwords in clear text, so give READ on
@@ -1146,11 +1174,15 @@ Whatever the level of RAKF:
 - Do not use the user ID #cmd("HTTPPRB") or #cmd("STC") for a person. HTTPD
   uses #cmd("HTTPPRB") for its own test logon at the start, and refuses a
   login as #cmd("STC") (@ug-security-open).
-- Keep #cmd("STCGRP") equal to the group of the user, so that the two do not
-  drift apart. RAKF 1.2.x takes the group that you request at the logon and
-  does not check that the user is connected to it. RAKF 2 takes the group from
-  the user table and not from the request. #cmd("HTTPD004I") names the group
-  that was requested.
+- The server runs in the group of the entry of the user, with every level of
+  RAKF. The group that #cmd("STCGRP") names does not change that: it only
+  changes what #cmd("HTTPD004I") shows. To give the server another group,
+  change the entry of the user. Keep the two equal, so that the message tells
+  the truth.
+
+#note[*A defect* (httpd\#612): #cmd("HTTPD004I") shows the group that the server
+asked for, not the group that it runs in. Read the group of the user with
+#cmd("LISTUSER"), or in the member #cmd("USERS") with RAKF 1.2.x.]
 
 The user needs READ on the Parmlib data set and on whatever HTTPD opens before
 a client identity exists. The stock rule for data sets gives that. If you
@@ -1381,7 +1413,7 @@ UFSD is not running, or it is not of the 2.0 line (see @ug-install-ufsd).
 Goal: the server is up and does what you expect. The checklist before the
 first start:
 
-- the load library is on the APF list, or RAKF is running
+- every library of the #cmd("STEPLIB") is on the APF list, or RAKF is running
   (@ug-install-auth);
 - the procedure is in the procedure library, and the HASP data sets are right
   (@ug-install-proc);
@@ -1410,10 +1442,13 @@ Read the lines in order:
     two lines with a problem report.],
   [#cmd("HTTPD002I")], [How the task got its authorization
     (@ug-install-auth).],
-  [#cmd("HTTPD004I")], [The identity of the task now: #cmd("HTTPD/USER").
-    Without this line the task runs as the inherited account.],
+  [#cmd("HTTPD004I")], [The identity of the task now: the user #cmd("HTTPD").
+    #cmd("STARTED") is the group that the server asked for
+    (@ug-install-rakfsetup). Without this line the task runs as the inherited
+    account.],
   [#cmd("RAKF0004")], [On TK5 before Update 6 (RAKF 1.2.x), TK5 Update 6 (RAKF
-    2.1.1) and MVS/CE (RAKF 2.0.0), and only in 4.5.1 and later: the server tests the security system once, with a logon that must
+    2.1.1) and MVS/CE (measured on MVS/CE 3.0.0 with RAKF 2.0.0), and only in
+    4.5.1 and later: the server tests the security system once, with a logon that must
     fail (see below and @ug-security-open).],
   [#cmd("HTTPD036I")], [One line for each #cmd("MOD=") route.],
   [#cmd("HTTPD054I")], [The server listens on the port.],
@@ -1432,7 +1467,8 @@ be 4.7.0.
 *The line from RAKF.* Since 4.5.1 the server tests the security system once at
 the start. It logs on the user #cmd("HTTPPRB") with a password that cannot be
 right. A system that checks refuses the logon. On TK5 (RAKF 1.2.x before
-Update 6, RAKF 2.1.1 with Update 6) and MVS/CE (RAKF 2.0.0) the refusal writes #cmd("RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB") to the
+Update 6, RAKF 2.1.1 with Update 6) and MVS/CE (measured on MVS/CE 3.0.0 with
+RAKF 2.0.0) the refusal writes #cmd("RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB") to the
 console, between #cmd("HTTPD004I") and the first #cmd("HTTPD036I"), as the
 capture shows. The line is expected, and no user #cmd("HTTPPRB") needs to
 exist. The capture comes from TK5 Update 6. With 4.6.0, a first install on a
@@ -1618,8 +1654,8 @@ The display modules are not reachable. Nothing names them until you add a
     [#cmd("HTTPD012E") at the start], [No APF authorization and no SVC
       (@ug-install-auth).],
     [#cmd("HTTPD002I AUTHORIZED BY SVC") although the library is on the APF
-      list], [The library is on another volume than the APF entry
-      (@ug-install-auth).],
+      list], [The library is on another volume than the APF entry, or another
+      library of the #cmd("STEPLIB") is not in the list (@ug-install-auth).],
     [No #cmd("HTTPD004I"), or #cmd("HTTPD004W") instead], [The user of the
       task is not defined in RAKF, or the logon failed
       (@ug-install-rakfsetup).],
