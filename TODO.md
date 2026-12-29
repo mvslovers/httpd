@@ -12,8 +12,8 @@ wrong the first time someone closes something, and the only defence that works
 is to hold nothing worth going stale.
 
 *Last reconciled against the tracker: 2026-12-27, against `origin/main` dda9371. 4.6.0 is
-released (tag `v4.6.0`; its FMID `THTP460` is spent), and `main` is 4.7.0-dev (#561). Open in
-4.7.0 and not ranked here yet: #579 and #595. Open in 4.8.0: #176, #271, #322, #323, #350, #392,
+released (tag `v4.6.0`; its FMID `THTP460` is spent), and `main` is 4.7.0-dev (#561). The last two of
+4.7.0, #579 and #595, have their rows below. Open in 4.8.0: #176, #271, #322, #323, #350, #392,
 #393, #413, #524, #530, #582, #587, #600, #606 and #612. #370 is closed.
 The ranked order is unchanged.
 The notes of the earlier reconciles, back to 2026-08-24, are in the history of this file
@@ -29,6 +29,7 @@ mvslovers/mbt#163.*
 | | Issue | Kind | Waiting on |
 |---|---|---|---|
 | — | ~~#595~~ | ~~build — raise the libc370 pin to 2.30.3 or later: `__patmat()`, which matches request paths against wildcard routes~~ | **Done** — `[toolchain]` names libc370 2.30.4; wildcard routes resolve to their modules as before and static `*.html` pages keep `Cache-Control: no-store`; milestone 4.7.0 |
+| — | ~~#579~~ | ~~build — require the released UFSD 2.0.0, the range still admitted the release candidate~~ | **Done** — `[dependencies]` starts at 2.0.0, `[toolchain]` names libc370 2.30.5, host and MVS tests pass against UFSD 2.0.0, the install guide names the minimum; milestone 4.7.0 |
 | — | ~~#588~~ | ~~build — raise the cc370 pin to 1.6.6: `ld370` up to 1.6.5 can leave a section out of a load module with RC 0 (cc370#1052)~~ | **Done** — `[toolchain]` and the example in the User's Guide name 1.6.6; every load module of the build passes cc370's `text_check.py`; milestone 4.7.0 |
 | — | ~~#555~~ | ~~install — SMP addresses `HTTPD.LINKLIB` by the DD name `LINKLIB`, which the SMP procedures use for `SYS1.LINKLIB`~~ | **Done** — SMP installs the load library through the DD name `HTPLINK`, and `[smp.predecessor]` names the old one for the upgrade (PR #574); the predecessor table goes once `delete` names no release up to 4.6.0 any more (`internals/releasing.md`); milestone 4.7.0 |
 | — | ~~#511~~ | ~~install — `mbt run webroot` must write disk format 2 (UFSD 2.0 mounts nothing else)~~ | **Done** — the task in `mbt/init.lua` writes format 2, the `[tools]` pin names ufsd-utils 2.0.0 and the install guide says so (PR #513); milestone 4.7.0 |

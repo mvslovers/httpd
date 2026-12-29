@@ -32,7 +32,9 @@ kind = "application"
 # (mvslovers/cc370#1052).  All are drop-ins, and 1.6.6 is what the release is
 # built and tested with.
 #
-# libc370 2.30.4, the newest 2.30.x.  Since 2.30.3 __patmat() matches without
+# libc370 2.30.5, the newest 2.30.x.  It is a drop-in for 2.30.4; what it
+# changes in remove() and rename() does not reach HTTPD, which calls neither.
+# Since 2.30.3 __patmat() matches without
 # recursion and in bounded time, and no longer reads behind the end of the
 # string (mvslovers/libc370#949).  HTTPD matches the request path with it:
 # http_find_route() (httpfcgi.c) against every wildcard route, and
@@ -127,7 +129,7 @@ kind = "application"
 # that way, so the server's streams lock as before.
 mbt = "3.2"
 cc370 = "1.6.6"
-libc370 = "2.30.4"
+libc370 = "2.30.5"
 
 [build]
 # include/ is on the include path by convention; this adds the credentials
@@ -163,10 +165,10 @@ cflags = ["-Wno-error", "-Dasm(x)=", "-I", "test/host/include"]
 
 [dependencies]
 # libufs 2.0: the identity of a session is set with ufs_setuser() and
-# ufs_setids(), which 1.x does not have. The floor names the pre-release
-# because mbt takes one only when the range does; 3.0 is excluded until this
-# project is built against it.
-"mvslovers/ufsd" = ">=2.0.0-rc1, <3.0.0-dev"
+# ufs_setids(), which 1.x does not have. 2.0.0 is the floor, so a release is
+# never built against a release candidate; 3.0 is excluded until this project
+# is built against it.
+"mvslovers/ufsd" = ">=2.0.0, <3.0.0-dev"
 "mvslovers/crypto370" = ">=1.0.1"
 
 # -- The webroot disk (issue #252) --------------------------------
