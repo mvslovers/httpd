@@ -14,9 +14,10 @@ The [installation guide](docs/installation.md) gives the order of the steps.
 
 #### UFSD 2.0
 
-- **HTTPD 4.7.0 works with UFSD 2.0 only.** HTTPD 4.6.0 and earlier do not work
-  with UFSD 2.0. Upgrade both together. SMP does not check the UFSD level. UFSD
-  stays optional: a server that runs without it needs none.
+- **HTTPD 4.7.0 works with UFSD 2.0 only**, and needs UFSD 2.0.0 or later; a
+  release candidate is not enough. HTTPD 4.6.0 and earlier do not work with
+  UFSD 2.0. Upgrade both together. SMP does not check the UFSD level. UFSD stays
+  optional: a server that runs without it needs none.
 - **A server module that uses files needs a build for UFSD 2.0.** HTTPLUA
   (httplua), HTTPREXX (httprexx) and mvsMF (mvsmf) are such modules, and the
   HTTPD package does not bring them. Have their builds ready before you stop the

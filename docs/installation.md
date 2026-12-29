@@ -232,8 +232,8 @@ that an `APPLY` must never touch. Step 9 is where it comes from.
 - **RAKF** — see [Authorisation](#authorisation) below. HTTPD does not start
   without either RAKF or an APF list entry, and no configuration option turns
   that off.
-- **UFSD**, only if you want to serve static files — see below. The archive
-  ships a document root for it as a disk image (step 9).
+- **UFSD 2.0.0 or later**, only if you want to serve static files — see below.
+  The archive ships a document root for it as a disk image (step 9).
 - **mvsMF**, only if you want the REST API the shipped configuration routes to
   — see below.
 - A userid authorised to submit jobs, to update a PROCLIB in the started-task
@@ -292,11 +292,12 @@ runs, on a connection that stays open too. If every request gets `404`, look for
 (step 9). A server started with `UFS=0` has no file system handle and keeps the
 `404`.
 
-**HTTPD 4.7.0 needs the UFSD 2.0 line.** UFSD 1.x does not work with it, and the
-other way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD 4.6.0 or
+**HTTPD 4.7.0 needs UFSD 2.0.0 or later, of the 2.x line.** A release candidate
+of 2.0.0 is below that minimum. UFSD 1.x does not work with it, and the other
+way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD 4.6.0 or
 earlier gets none from a UFSD 2.0. The build for UFSD 1.5.x is HTTPD 4.6.0.
 The SYSMOD does not carry this as a prerequisite (SMP4 `REQ` means one exact
-level), so the line is yours to check. The range is the `[dependencies]` entry
+level), so the level is yours to check. The range is the `[dependencies]` entry
 of `mbt.toml`.
 
 Note that `HTTPD001I` reads `READY - SERVING /www` with or without UFSD: it
