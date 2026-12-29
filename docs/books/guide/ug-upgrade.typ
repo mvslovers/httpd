@@ -752,6 +752,13 @@ routes, your clients and your own modules can be concerned:
   concerned if it expects the session, a file opened on it or its working
   directory to last into a later request ("Files" in the _HTTPD Reference_).
 
+#idx("REGION", "upgrade")
+*REGION in the procedure.* Earlier editions of the manuals advised
+#cmd("REGION=16M") for many parallel requests. That advice is withdrawn. If your
+procedure has a value above 8M for this reason, set it back to
+#cmd("REGION=8M"). If requests then fail for lack of a stack, lower
+#cmd("MAXTASK").
+
 *From earlier releases.* If your member comes from a release before 4.6.0, look
 for these points as well. The first two matter for the safety of the system.
 
@@ -848,6 +855,15 @@ it in #cmd("CGILUA_PATH") (@ug-security-lua-require).
 
 From HTTPLUA 1.1.0 on, a script needs a logged-in user to access data sets
 (@ug-security-lua-next).
+
+=== A Smaller C Stack
+
+#idx("C stack overflow", "upgrade")
+HTTPLUA 1.0.0 takes 128 KB of C stack for each request. An earlier build takes
+256 KB. Calls that nest on the C stack, such as #cmd("pcall()"), metamethods,
+#cmd("string.gsub()") callbacks and #cmd("require()"), now reach fewer levels
+before they end with the error #cmd("C stack overflow"). Check scripts that
+nest such calls deeply (@ug-trouble-lua).
 
 === Local Time in os.time
 

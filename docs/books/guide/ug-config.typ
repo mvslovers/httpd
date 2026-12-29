@@ -427,8 +427,8 @@ on, how many requests the table holds and how much storage it uses:
 Each record needs 136 bytes, and the block has a header of 32 bytes. 64 records
 are 8,736 bytes, 256 are 34,848 and 1024 are 139,296. The server gets the block
 from its region at the start and frees it at the stop. If the region has no room
-for it, the server writes #cmd("HTTPD067W") and runs without the trace. Give the
-task a larger region, or a smaller value.
+for it, the server writes #cmd("HTTPD067W") and runs without the trace. Use a
+smaller value.
 
 The table holds the most recent requests, and a new request replaces an old one.
 Choose a number that is larger than the number of requests that the server

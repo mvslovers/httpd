@@ -941,10 +941,9 @@ The program statement is
 //            PARM='STCUSER=&STCUSER STCGROUP=&STCGRP'
 ```)
 
-The #cmd("REGION=8M") is the stock value. A server that is to run many module
-requests at the same time may need more, and #cmd("MAXTASK") must not be
-raised without it: "The Started Task and the Package" in the _HTTPD Reference_
-gives the sizes, and "Troubleshooting" the symptom.
+The #cmd("REGION=8M") is the stock value. Keep it. If module requests fail for
+lack of storage, lower #cmd("MAXTASK"): "The Started Task and the Package" in the
+_HTTPD Reference_ gives the sizes, and "Troubleshooting" the symptom.
 
 The PARM is separated by blanks, not by commas. A #cmd("CONFIG=") in the PARM
 is a leftover of an old release. It gives #cmd("HTTPD024W") and
