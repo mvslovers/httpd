@@ -941,9 +941,9 @@ lives on in every case and serves the next request.
 
 *The abend is U0801, and it comes under load.* Every request that runs a module
 takes one block of storage for its stack: about 256 KB for a module that sets
-nothing, about 128 KB for HTTPLUA 1.0.0, about 64 KB for mvsMF, and about 32 KB
-for HTTPREXX 1.0.0. An earlier build of HTTPLUA sets nothing. Up to
-#cmd("MAXTASK") requests run at once. When the region has no free block of that size, the console shows
+nothing, about 128 KB for HTTPLUA 1.0.0, and about 64 KB for mvsMF. An earlier
+build of HTTPLUA sets nothing. Up to #cmd("MAXTASK") requests run at once. When
+the region has no free block of that size, the console shows
 #cmd("@@CRT0 - No storage for C stack") and
 #cmd("HTTPD908E EXTERNAL PROGRAM name failed with U0801 ABEND"), and the client
 gets 503. The other requests go on. Lower #cmd("MAXTASK"), so that fewer
