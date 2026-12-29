@@ -1043,8 +1043,11 @@ which has no such commands.
 Which RAKF do you have? TK4- and TK5 before Update 6 have RAKF 1.2.x. MVS/CE
 4.1.2 has RAKF 2.1.0. TK5 Update 6 has RAKF 2.1.1, with the user and the
 profile of the shipped routes already defined: skip this task there
-(@ug-install-tk5u6). For users of your own, see @ug-install-u6users. If you are
-not sure, run one of the commands: a RAKF without them answers
+(@ug-install-tk5u6). One thing is left to do there: set your own password for
+the user #cmd("HTTPD") with #cmd("ALTUSER HTTPD PASSWORD(password)"), run by a
+user with the SPECIAL authority, and enter #cmd("S RAKFUSER")
+(@ug-install-u6users tells how to run the command). For users of your own, see
+there too. If you are not sure, run one of the commands: a RAKF without them answers
 #cmd("IKJ56500I COMMAND ... NOT FOUND").
 
 #tab(caption: [What you use, by level of RAKF])[
@@ -1118,13 +1121,14 @@ instead of #cmd("CHANGEME"). Then enter #cmd("S RAKFUSER") and look for
 #screen(raw(read("../ex/ug-install/rakf-listuser.txt")))
 
 #idx("password", "of the user HTTPD")
-*Change the password of a user that was there before you.* A system can come
-with the user #cmd("HTTPD") already defined: the user table that is published
-with RAKF has it, in the group #cmd("STARTED"). Its password is published there
-too. Set a password of your own with
-#cmd("ALTUSER HTTPD PASSWORD(password)") and enter #cmd("S RAKFUSER"). Whoever
-knows the password of this user can run work with the access of its group,
-SVC 244 included.
+*Change the password of a user that was there before you.* MVS/CE 4.1.2 and
+TK5 Update 6 come with the user #cmd("HTTPD") already defined, in the group
+#cmd("STARTED"), with a password that you did not choose. The user table that is
+published with RAKF has this user too, with a password that anybody can read
+there. Set a password of your own with
+#cmd("ALTUSER HTTPD PASSWORD(password)") and enter #cmd("S RAKFUSER"). HTTPD
+itself needs no password. Whoever knows the password of this user can run work
+with the access of its group, SVC 244 included.
 
 *The group needs SVC 244.* With RAKF 2 the task already runs under the user
 #cmd("HTTPD") when HTTPD asks for its APF authorization with SVC 244

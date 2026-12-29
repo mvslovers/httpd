@@ -764,7 +764,7 @@ UFSD 2.0. If you cannot do without them, stay on UFSD 1.5.2 until you have it.
 | `HTTPD.SAMPLIB` | nothing: the install job replaces it |
 | `SYS2.PROCLIB(HTTPD)` | **keep it**, see point 6 |
 | `SYS2.SYSINLIB(HTTPPRM0)`, the configuration | keep it |
-| RAKF: the user `HTTPD` and the profile `MVSMF.CONSOLE` | keep them, skip step 8 |
+| RAKF: the user `HTTPD` and the profile `MVSMF.CONSOLE` | keep them, skip step 8. If you never set a password for `HTTPD` yourself, set one now (step 8) |
 | `HTTPD.WEBROOT.UFS`, mounted by UFSD at `/www` | it is of format 1: the UFSD 2.0 upgrade converts it (step 9) |
 | `MVSMF.LINKLIB` | leave it: it is mvsMF's library |
 
@@ -1178,7 +1178,10 @@ is [configuration.md](https://github.com/mvslovers/httpd/blob/main/docs/configur
 ## 8. Set up RAKF
 
 **On TK5 Update 6 skip this step:** the user `HTTPD` and the profile
-`MVSMF.CONSOLE` are there.
+`MVSMF.CONSOLE` are there. One thing is left to do there: set your own password
+for `HTTPD` with `ALTUSER HTTPD PASSWORD(password)`, run by a user with the
+SPECIAL authority, then `S RAKFUSER`. The system delivers the user with a
+password that you did not choose (item 1 below says why that matters).
 
 Without this, HTTPD cannot authorise itself and does not start (step 2), and no
 client can log in.
@@ -1226,12 +1229,13 @@ says how to add them).
    it logs on without one — but a userid with a password is an account anyone
    can try to log in to.
 
-   **Change the password of a user that was there before you.** A system can
-   come with the user `HTTPD` already defined: the user table that is published
-   with RAKF has it, in the group `STARTED`. Its password is published there
-   too. Set a password of your own with `ALTUSER HTTPD PASSWORD(password)` and
-   run `S RAKFUSER`. Whoever knows the password of this user can run work with
-   the access of its group, `SVC244` included.
+   **Change the password of a user that was there before you.** MVS/CE 4.1.2
+   and TK5 Update 6 come with the user `HTTPD` already defined, in the group
+   `STARTED`, with a password that you did not choose. The user table that is
+   published with RAKF has this user too, with a password that anybody can read
+   there. Set a password of your own with `ALTUSER HTTPD PASSWORD(password)` and
+   run `S RAKFUSER`. HTTPD itself needs no password. Whoever knows the password
+   of this user can run work with the access of its group, `SVC244` included.
 
    **The group needs `READ` on `FACILITY SVC244`.** With RAKF 2 the task already
    runs under the user `HTTPD` when HTTPD asks for its APF authorization with
@@ -1724,7 +1728,7 @@ A healthy start ends in `HTTPD001I … READY`:
 HTTPD000I HTTPD <version> (xxxxxxx) STARTING
 HTTPD005I LIBC370 2.29.2 (70E450F)
 HTTPD002I AUTHORIZED BY SVC (MODULE KEY 8)
-HTTPD004I STC IDENTITY SET TO HTTPD/USER VIA RACINIT
+HTTPD004I STC IDENTITY SET TO HTTPD/STARTED VIA RACINIT
 RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB
 HTTPD036I MODULE MVSMF REGISTERED FOR /zosmf/info
 HTTPD036I MODULE MVSMF REGISTERED FOR /zosmf/services/authenticate
