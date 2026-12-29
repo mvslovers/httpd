@@ -259,6 +259,9 @@ HTTPD links to a module by name, in the task of the server. The system finds
 the module in the #cmd("STEPLIB") of the procedure or in the link list. A
 module in another library is not found. Put the module into the library
 that the #cmd("STEPLIB") names, or add the library to the #cmd("STEPLIB").
+A site that relies on the APF list needs an entry for an added library too.
+Without it the whole #cmd("STEPLIB") loses its authorization
+(@ug-install-auth).
 
 Whether the library is APF-authorized decides the message #cmd("HTTPD002I")
 and the protection key in which the system fetches the module. This is

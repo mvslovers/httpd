@@ -188,10 +188,11 @@ the start ends with the return code 8.]
     ..r("HTTPD001I HTTPD {version} READY - NO DOCUMENT ROOT",
       [The same message for a server whose document root is empty.]),
     ..r("HTTPD002I AUTHORIZED BY LIBRARY (MODULE KEY 0)",
-      [The program was authorized when it started: the load library is APF
-      authorized. HTTPD infers this from the state of the program before its
-      own authorization call. The message is written only if the setup
-      worked.]),
+      [The program was authorized when it started: every library of the
+      #cmd("STEPLIB") is APF authorized, or the module is in an authorized
+      library of the link list. HTTPD infers this from the state of the program
+      before its own authorization call. The message is written only if the
+      setup worked.]),
     ..r("HTTPD002I AUTHORIZED BY SVC (MODULE KEY 8)",
       [The program was not authorized when it started. The authorization call
       of the C runtime made it so. The message is written only if the setup

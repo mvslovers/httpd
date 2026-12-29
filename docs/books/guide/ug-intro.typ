@@ -122,9 +122,10 @@ The installation steps are in @ug-install. In short, a system needs this:
   [MVS 3.8j], [The operating system that HTTPD is written for.],
   [APF authorization], [HTTPD has to be authorized when it runs. There are two
     ways. One is the SVC that RAKF provides (SVC 244), through which the
-    program obtains the authorization itself. The other is an entry for the
-    load library in the APF list. If HTTPD cannot obtain the authorization,
-    it writes message #cmd("HTTPD012E"). @ug-trouble covers that case.],
+    program obtains the authorization itself. The other is an entry in the APF
+    list for every library in the #cmd("STEPLIB") of the procedure. If HTTPD
+    cannot obtain the authorization, it writes message #cmd("HTTPD012E").
+    @ug-trouble covers that case.],
   [RAKF], [Needed for logins. HTTPD checks a user ID and a password with
     RAKF.],
   [UFSD], [Needed for static files. HTTPD links the UFS library into its load
@@ -137,9 +138,9 @@ The installation steps are in @ug-install. In short, a system needs this:
     it. Without such a route HTTPD serves files only.],
 )
 
-HTTPD runs under a user ID of its own. The procedure sets it with the
-#cmd("STCUSER") and #cmd("STCGRP") values, and @ug-install tells how to define
-that user to RAKF.
+HTTPD runs under a user ID of its own. The procedure names it with the
+#cmd("STCUSER") value, and the server runs in the group of the entry of that
+user. @ug-install tells how to define that user to RAKF.
 
 == Version and Lineage <ug-intro-version>
 
