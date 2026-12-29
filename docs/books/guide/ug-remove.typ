@@ -264,18 +264,20 @@ that you copied it to, for example #cmd("SYS2.PROCLIB(HTTPD)").
 and the Package", section "The Procedure". Keep a copy if you want to look at
 your routes again later.
 
-*The RAKF entries.* The user of the started task (#cmd("HTTPD") in the group
-#cmd("USER") in the sample procedure) has a line in
-#cmd("SYS1.SECURE.CNTL(USERS)"). The routes with #cmd("RES=") can have
-profiles in #cmd("SYS1.SECURE.CNTL(PROFILES)"). @ug-security shows the
-definitions that HTTPD needs. Take care in this step.
+*The RAKF entries.* The user of the started task (#cmd("HTTPD") in the sample
+procedure) is in the RAKF user table. The routes with #cmd("RES=") can have
+profiles. @ug-security shows the definitions that HTTPD needs. Take care in
+this step: remove the HTTPD user only if no other product uses it, and remove a
+profile only if no other product uses it. A profile of a route can belong to a
+server module of another product, for example mvsMF.
 
-- Remove the line of the HTTPD user from #cmd("USERS") only if no other
-  product uses the user. Remove a profile only if no other product uses it. A
-  profile of a route can belong to a server module of another product, for
-  example mvsMF.
-- Reload the tables with the RAKF started tasks, #cmd("S RAKFPROF") for the
-  profiles and #cmd("S RAKFUSER") for the users.
+With RAKF 2.0.0 or later, use the commands (@ug-install-rakfsetup), for example
+#cmd("DELUSER HTTPD") for the user and
+#cmd("RDELETE HTTPD.ADMIN CLASS(FACILITY)") for a profile. With RAKF 1.2.x,
+remove the lines from #cmd("USERS") and #cmd("PROFILES") in
+#cmd("SYS1.SECURE.CNTL") by hand. Then reload with #cmd("S RAKFUSER") and
+#cmd("S RAKFPROF") and look for #cmd("RAKFUIDS4  USER TABLE UPDATED") and
+#cmd("RAKFPROF7  RAKF PROFILES UPDATED") before the next IPL.
 
 *The document root disk.* The mount of #cmd("HTTPD.WEBROOT.UFS") belongs to
 UFSD, not to HTTPD. Remove the #cmd("MOUNT") statement that names it from the

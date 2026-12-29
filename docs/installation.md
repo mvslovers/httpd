@@ -442,6 +442,9 @@ entry whose data set no longer exists on that volume stays valid for any data
 set created later under that name on that volume: remove a stale entry at the
 next IPL.
 
+With RAKF 2 the SVC 244 is asked for under the user `HTTPD`, so that user's
+group needs READ on `FACILITY SVC244` (step 8).
+
 **With neither, HTTPD does not start.** Unlike FTPD, which warns and keeps
 running, HTTPD treats this as fatal:
 
@@ -1163,77 +1166,117 @@ is [configuration.md](https://github.com/mvslovers/httpd/blob/main/docs/configur
 Without this, HTTPD cannot authorise itself and does not start (step 2), and no
 client can log in.
 
-1. Add **one line** for the HTTPD user to `SYS1.SECURE.CNTL(USERS)`. The member
-   is a table with fixed columns, not RACF command syntax:
+**Use the RAKF commands, not an editor.** From RAKF 2.0.0 on, you change users
+and profiles with the TSO commands `ADDUSER`, `ALTUSER`, `CONNECT`, `DELUSER`,
+`ADDSD`, `RDEFINE`, `PERMIT` and `RDELETE`, and you show them with `LISTUSER`
+and `LISTP`. Edit the members `USERS` and `PROFILES` of `SYS1.SECURE.CNTL` by
+hand only with an older RAKF, which has no such commands. MVS/CE 4.1.2 has
+RAKF 2.1.0, TK5 Update 6 has RAKF 2.1.1, TK4- and TK5 before Update 6 have
+RAKF 1.2.x.
+
+The commands run in TSO or in a TSO batch step, under a user with the SPECIAL
+authority who is connected to the group `RAKFADM`. Start each command in
+column 1:
+
+```
+//RAKFCMD  JOB (1),'RAKF CMD',CLASS=A,MSGCLASS=H,GROUP=RAKFADM
+//TSO      EXEC PGM=IKJEFT01,DYNAMNBR=20
+//SYSPRINT DD SYSOUT=*
+//SYSTERM  DD SYSOUT=*
+//SYSIN    DD DUMMY
+//SYSTSPRT DD SYSOUT=*
+//SYSTSIN  DD *
+ADDUSER HTTPD PASSWORD(CHANGEME) DFLTGRP(STARTED)
+/*
+```
+
+A command changes the table on disk only. Item 3 puts the change in effect.
+`LISTUSER` and `LISTP` show what RAKF has loaded, so use them after that. These
+two need APF authorization: a system on which they are not in the table of
+authorized TSO commands ends them with `ABEND S047` (the documentation of RAKF
+says how to add them).
+
+1. **The user of the started task.** With RAKF 2.0.0 or later, add it with
+   `ADDUSER`, as in the job above. `SYSTSPRT` shows:
+
+   ```
+   ADDUSER HTTPD PASSWORD(CHANGEME) DFLTGRP(STARTED)
+   ADDUSER: User HTTPD    successfully defined
+   ADDUSER: Run RAKFUSER to activate the changes
+   ```
+
+   Choose a password of your own instead of `CHANGEME`. HTTPD never uses it —
+   it logs on without one — but a userid with a password is an account anyone
+   can try to log in to.
+
+   **The group needs `READ` on `FACILITY SVC244`.** With RAKF 2 the task already
+   runs under the user `HTTPD` when HTTPD asks for its APF authorization with
+   SVC 244, unless `HTTPD.LINKLIB` is on the APF list. The group `STARTED` has
+   the permit in the profiles of MVS/CE 4.1.2 and TK5 Update 6; if yours do not
+   give it, run `PERMIT SVC244 CLASS(FACILITY) ID(STARTED) ACCESS(READ)`. With
+   the user in the group `USER` and no APF entry, HTTPD 4.5.1 on MVS/CE 4.1.2
+   ends with `HTTPD012E`. Set `STCGRP=STARTED` in the procedure or in the start
+   command (step 7). To move a user that is in another group, delete it with
+   `DELUSER HTTPD` and add it again.
+
+   **RAKF 1.2.x has no `ADDUSER`** (a TSO step answers `IKJ56500I COMMAND
+   ADDUSER NOT FOUND`). Add **one line** to `SYS1.SECURE.CNTL(USERS)`. The
+   member is a table with fixed columns, not RACF command syntax:
 
    | Columns | Holds | For HTTPD |
    |---|---|---|
    | 1-8 | userid | the `STCUSER` of step 7 (`HTTPD`) |
    | 10-17 | group | the `STCGRP` of step 7 (`USER`) |
-   | 19-26 | password | MVS/CE (RAKF 2.0.0): blank. TK5 (RAKF 1.2.x): **required** |
+   | 19-26 | password | **required** |
    | 28 | Operations | `N` |
    | 30 | Special | `N`, or blank |
-
-   MVS/CE:
-
-   ```
-   123456789012345678901234567890
-   HTTPD    USER              N
-   ```
-
-   TK5 (`CHANGEME` is a placeholder: choose the password before you paste
-   this line):
 
    ```
    123456789012345678901234567890
    HTTPD    USER     CHANGEME N
    ```
 
-   (The first line of each block is a ruler for the columns, not part of the
-   member.) On TK5 a line without a password is refused when the table is
-   reloaded: `S RAKFUSER` ends with `RAKFUIDS2 INPUT DATA INVALID OR OUT OF
-   SEQ.`, `RAKFUIDSX ** PROGRAM TERMINATED **` and `ABEND U0200`. HTTPD never
-   uses the password — it logs on without one — but a userid with a password is
-   an account anyone can try to log in to, so choose one you would give an
-   account of that group, not `CHANGEME`.
+   (The first line is a ruler for the columns, not part of the member.
+   `CHANGEME` is a placeholder: choose the password before you paste the line.)
+   A line without a password is refused when the table is reloaded:
+   `S RAKFUSER` ends with `RAKFUIDS2 INPUT DATA INVALID OR OUT OF SEQ.`,
+   `RAKFUIDSX ** PROGRAM TERMINATED **` and `ABEND U0200`. After every change,
+   run `S RAKFUSER` and look for `RAKFUIDS4  USER TABLE UPDATED` before the
+   next IPL.
 
    RAKF 1.2.x keeps the passwords in `SYS1.SECURE.CNTL(USERS)` as typed, in
    clear text. That member holds the password of every user on the system, so
    it must not be readable by ordinary users: give READ on
    `SYS1.SECURE.CNTL` only to the people who administer RAKF.
 
-   **Why the line is needed.** RAKF has no table of started tasks: every
+   **Why the user is needed.** RAKF 1.2.x has no table of started tasks: every
    started task runs as `STC`/`STCGROUP`, and on the stock profiles that group
    holds ALTER on data sets. At startup HTTPD replaces that identity by logging
    on `STCUSER` in `STCGRP` through RACINIT, without a password, and writes
-   `HTTPD004I`. Without a `USERS` line the logon fails
+   `HTTPD004I`. Without the user the logon fails
    (`RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM`, then `HTTPD004W RACINIT
    ENVIR=CREATE FAILED … RC=28`). That is not fatal, and that is the danger:
    HTTPD runs on as `STC`/`STCGROUP`, with far more access than intended.
 
-   **Keep `STCGRP` equal to the group on the `USERS` line, and grant access to
-   that group.** What happens when the two differ depends on the RAKF level.
-   On RAKF 1.2.x (TK5) the requested group wins: the logon takes the group
-   HTTPD passes from the procedure without checking that the user is connected
-   to it, so the account runs in the `STCGRP` group even if the `USERS` line
-   names another. On RAKF 2.0.0 (MVS/CE) a requested group the user is not
-   connected to is ignored, and the account gets the groups of its `USERS`
-   lines. With the two equal, both levels give the same account.
+   **Keep `STCGRP` equal to the group of the user, and grant access to that
+   group.** What happens when the two differ depends on the RAKF level. On RAKF
+   1.2.x the requested group wins: the logon takes the group HTTPD passes from
+   the procedure without checking that the user is connected to it, so the
+   account runs in the `STCGRP` group even if the `USERS` line names another.
+   On RAKF 2 a requested group the user is not connected to is ignored, and the
+   account gets the groups of its user. With the two equal, both levels give
+   the same account.
 
-   Leave Operations at `N`: with `Y` the account gets operations authority, that
-   is data set access without a profile.
+   Give the user no Operations authority (`NOOPERATIONS` is the default of
+   `ADDUSER`, `N` in the table): with it the account gets data set access
+   without a profile.
 
    The account needs **READ** on whatever HTTPD itself opens before a client
    identity exists: the Parmlib data set (`DD HTTPPRM`), the document root and
    any other data set it opens. The stock `DATASET *` rule already gives that;
-   if you have narrowed it, give the group on the `USERS` line READ on those
-   data sets. Without READ on the Parmlib data set HTTPD stops at startup
-   (`RAKF0005`, `IEC150I 913-38`, `ABEND S913`).
-
-   It does **not** need `FACILITY SVC244`. HTTPD acquires APF authorisation at
-   start and releases it at `/P HTTPD`, and it restores the STC account it
-   started under immediately before the release — so both SVC 244 calls are made
-   by the same account, rather than requiring the profile on every system.
+   if you have narrowed it, give the group of the user READ on those data sets.
+   Without READ on the Parmlib data set HTTPD stops at startup (`RAKF0005`,
+   `IEC150I 913-38`, `ABEND S913`).
 
 2. Define the profile for every route that carries `RES=class:resource`.
    They are checked against the identity of the client on each request, so the
@@ -1259,7 +1302,7 @@ client can log in.
    `HTTPD426W`, instead of opening the route to everyone who can log in. Leave
    it off while a route still relies on the permissive reading.
    **Do not edit `PROFILES` by hand; RAKF's maintainer recommends the commands.**
-   On MVS/CE (RAKF 2.0.0) define the profile with `RDEFINE` and `PERMIT`.
+   With RAKF 2.0.0 or later define the profile with `RDEFINE` and `PERMIT`.
    `RDEFINE` writes the universal line of a profile, `PERMIT` adds a line for a
    group or a user id. Run `RDEFINE` first. A hand-edited member that is wrong
    aborts the reload, and on RAKF 2.0.0 it can keep JES2 from starting at the
@@ -1305,7 +1348,7 @@ client can log in.
    `PERMIT … ID(TESTER)` grants one more person without a group of their own.
 
    **Who may run them.** The user must be connected to the group `RAKFADM` and
-   have the SPECIAL authority (column 30 of `USERS`, item 1). Without
+   have the SPECIAL authority. Without
    SPECIAL `RDEFINE` answers `RDEFINE: Not authorized, no SPECIAL attribute`;
    without the `RAKFADM` group it answers `RDEFINE: RAKFPROF access denied`.
    Operations authority is not needed.
@@ -1320,10 +1363,14 @@ client can log in.
    FACILITYMVSMF.CONSOLE                               MVSCONS READ
    ```
 
-   On TK5 (RAKF 1.2.x) there are no such commands: a TSO step answers
-   `IKJ56500I COMMAND RDEFINE NOT FOUND`, and editing the member is the only
-   route. Put the same two lines into `SYS1.SECURE.CNTL(PROFILES)` by hand, with
-   the universal entry (blank group) first and the lines in ascending order.
+   `LISTP MVSMF` shows the profile and its permit after the reload, and
+   `RDELETE MVSMF.CONSOLE CLASS(FACILITY)` deletes it.
+
+   On RAKF 1.2.x (TK5 before Update 6) there are no such commands: a TSO step
+   answers `IKJ56500I COMMAND RDEFINE NOT FOUND`, and editing the member is the
+   only route. Put the same two lines into `SYS1.SECURE.CNTL(PROFILES)` by hand,
+   with the universal entry (blank group) first and the lines in ascending
+   order. Then run `S RAKFPROF` and read the console before the next IPL.
 
    Access is READ or nothing, and READ means every operator command, from
    console 0 and without a `UCMAUTH` filter: nothing narrows it per command.
@@ -1348,10 +1395,10 @@ client can log in.
    already active`) on MVS/CE and on TK5. There is no `/F RAKF,RELOAD`: it
    answers `IEE341I RAKF NOT ACTIVE` on both.
 
-   You will see whether the line took when HTTPD starts: `HTTPD004I STC IDENTITY
-   SET TO HTTPD/USER VIA RACINIT` (step 10).
+   You will see whether the user is known when HTTPD starts: `HTTPD004I STC IDENTITY
+   SET TO HTTPD/group VIA RACINIT`, with the group of your `STCGRP` (step 10).
 
-4. On TK5, once HTTPD is running (step 10), check that the placeholder is not
+4. Once HTTPD is running (step 10), check that the placeholder is not
    the password. With mvsMF installed, try to log in as `HTTPD` with the
    password of the example above; the answer must be a refusal:
 
@@ -2875,7 +2922,7 @@ nothing above touches it.
 | SMP reports success, but a module is not where you expected | A ddname says nothing about the dataset behind it. Check the JCL, then look at the library itself |
 | `S806` (module not found) at `/S HTTPD` | `STEPLIB` in the procedure does not name the LINKLIB the APPLY wrote to |
 | `/S HTTPD` rejected — procedure not found | Procedure not copied into a PROCLIB in the started-task concatenation |
-| `HTTPD012E … UNABLE TO DYNAMICALLY OBTAIN APF AUTHORIZATION`, no listener | No RAKF (so no SVC 244) and no APF entry — step 2. This one is fatal, not a warning |
+| `HTTPD012E … UNABLE TO DYNAMICALLY OBTAIN APF AUTHORIZATION`, no listener | No RAKF (so no SVC 244) and no APF entry — step 2. With RAKF 2 also a user `HTTPD` whose group has no READ on `FACILITY SVC244` — step 8. This one is fatal, not a warning |
 | `HTTPD014E`/`015E`/`016E` and the step ends before any banner | A `SYSPRINT`, `SYSTERM` or `SYSIN` DD in the procedure — step 7 |
 | `HTTPD037E HTTPD IS ALREADY ACTIVE ON PORT n` | An older instance still holds the port: still running, or still ending (up to about 50 s after `/P HTTPD` with clients connected). Wait for `$HASP395 HTTPD ENDED` — steps 5 and 10 |
 | `HTTPD030I EADDRINUSE, WAITING …`, repeating | The old instance is gone and the TCP/IP stack has not released the port yet. The new one retries every `BIND_SLEEP` s, `BIND_TRIES` times, and comes up by itself — [Restarting](#restarting) |

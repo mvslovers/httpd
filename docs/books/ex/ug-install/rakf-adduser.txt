@@ -1,0 +1,3 @@
+ADDUSER HTTPD PASSWORD(CHANGEME) DFLTGRP(STARTED)
+ADDUSER: User HTTPD    successfully defined
+ADDUSER: Run RAKFUSER to activate the changes
