@@ -1407,8 +1407,8 @@ statement of UFSD names. On TK5 Update 6, after the conversion for UFSD 2.0,
 that is #cmd("HTTPD.WEBROOT.UFS2") and not #cmd("HTTPD.WEBROOT.UFS"). Start
 UFSD, then HTTPD.
 
-*What can go wrong.* #cmd("UFSD124E") at the mount: the block size is not
-4096. #cmd("UFSD044E"): the data set holds no file system of format 2, for
+*What can go wrong.* #cmd("UFSD124E") at the mount: the block size is not 4096.
+#cmd("UFSD044E"): the data set holds no file system of format 2, for
 example because the file was sent in text mode. #cmd("UFSD041E"): the disk is
 one of format 1. A #cmd("404") on every request: the
 mount point is not the document root, for example #cmd("/WWW") against

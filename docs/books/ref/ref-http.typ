@@ -591,8 +591,8 @@ the server to errors, such as the 404 in the next screen, are sent chunked.
 The server reads static files from the UFS only. It does not read them from a
 data set. If the server has no UFS (#cmd("UFS=0"), or #cmd("HTTPD044W") at the
 start), it finds no file, and every request for a static path gets a 404. If it
-has a UFS and UFSD gives no session, every request for a static path gets a
-503. A static file is served for a GET, and a HEAD gets the
+has a UFS and UFSD gives no session, every request for a static path gets a 503.
+A static file is served for a GET, and a HEAD gets the
 headers of the GET (@ref-http-methods). POST, PUT and DELETE get a 501.
 
 === The path <ref-http-path>

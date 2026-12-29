@@ -471,8 +471,8 @@ rest of this range reports the start of the listener.
       cannot be made, or another return code of UFSD. The server does not read
       a file under an identity it does not know.],
       a: [The server does not use the session while its identity is not known.
-      The request gets no file, and a request for a static file is answered with
-      404. Every later request tries again. The message is written once after
+      The request gets no file, and a request for a static file is answered with 404.
+      Every later request tries again. The message is written once after
       the start. The server goes on.],
       o: [Check that UFSD of the release the server was built against is
       running, and that the server runs authorized (#cmd("HTTPD002I")).]),
