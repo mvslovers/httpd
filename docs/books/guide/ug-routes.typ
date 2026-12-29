@@ -61,8 +61,8 @@ route gets this variable.
 HTTPLUA and HTTPREXX, the server modules for Lua and REXX, read the name of
 their script from this variable. Give them extension routes, for example
 #cmd("MOD=HTTPLUA *.lua"). HTTPLUA 1.0.0 runs the file that the variable names
-and no other. On a prefix pattern or a plain path it answers with the status
-404. No published level of HTTPREXX runs under HTTPD 4.7.0
+and no other. On a prefix pattern or a plain path it answers with the
+status 404. No published level of HTTPREXX runs under HTTPD 4.7.0
 (@ug-upgrade-before). A Lua script has to be in another code page than a static
 text file (@ug-static-xlate). A Lua script uses data sets with the rights of the
 server, not of the user who is logged on (@ug-security-lua). Let only people you
