@@ -32,6 +32,17 @@ kind = "application"
 # (mvslovers/cc370#1052).  All are drop-ins, and 1.6.6 is what the release is
 # built and tested with.
 #
+# libc370 2.30.4, the newest 2.30.x.  Since 2.30.3 __patmat() matches without
+# recursion and in bounded time, and no longer reads behind the end of the
+# string (mvslovers/libc370#949).  HTTPD matches the request path with it:
+# http_find_route() (httpfcgi.c) against every wildcard route, and
+# http_send_file() (httpget.c) against *.html, for Cache-Control: no-store.
+# 2.30.0 stops wtof() and its relatives converting floating point and 64-bit
+# integers (mvslovers/libc370#902); HTTPD's messages use neither.  2.30.1 ends
+# an S328 at start-up on a stack area that is not zero (#933).  The changes to
+# tmpnam() (2.30.2) and to the argument checks of remove(), rename(), idcams()
+# and __listc() (2.30.3) do not reach HTTPD, which calls none of them.
+#
 # libc370 2.29.2: racf_login() hands back no ACEE that ASXBSENV points at, and
 # does not release it (mvslovers/libc370#778); the result is NULL with racf_rc
 # 8, for a user of NULL as well.  HTTPD logs users on in cred_login() and
@@ -116,7 +127,7 @@ kind = "application"
 # that way, so the server's streams lock as before.
 mbt = "3.2"
 cc370 = "1.6.6"
-libc370 = "2.29.2"
+libc370 = "2.30.4"
 
 [build]
 # include/ is on the include path by convention; this adds the credentials

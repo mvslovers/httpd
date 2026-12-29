@@ -28,6 +28,7 @@ mvslovers/mbt#163.*
 
 | | Issue | Kind | Waiting on |
 |---|---|---|---|
+| — | ~~#595~~ | ~~build — raise the libc370 pin to 2.30.3 or later: `__patmat()`, which matches request paths against wildcard routes~~ | **Done** — `[toolchain]` names libc370 2.30.4; wildcard routes resolve to their modules as before and static `*.html` pages keep `Cache-Control: no-store`; milestone 4.7.0 |
 | — | ~~#588~~ | ~~build — raise the cc370 pin to 1.6.6: `ld370` up to 1.6.5 can leave a section out of a load module with RC 0 (cc370#1052)~~ | **Done** — `[toolchain]` and the example in the User's Guide name 1.6.6; every load module of the build passes cc370's `text_check.py`; milestone 4.7.0 |
 | — | ~~#555~~ | ~~install — SMP addresses `HTTPD.LINKLIB` by the DD name `LINKLIB`, which the SMP procedures use for `SYS1.LINKLIB`~~ | **Done** — SMP installs the load library through the DD name `HTPLINK`, and `[smp.predecessor]` names the old one for the upgrade (PR #574); the predecessor table goes once `delete` names no release up to 4.6.0 any more (`internals/releasing.md`); milestone 4.7.0 |
 | — | ~~#511~~ | ~~install — `mbt run webroot` must write disk format 2 (UFSD 2.0 mounts nothing else)~~ | **Done** — the task in `mbt/init.lua` writes format 2, the `[tools]` pin names ufsd-utils 2.0.0 and the install guide says so (PR #513); milestone 4.7.0 |
