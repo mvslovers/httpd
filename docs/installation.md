@@ -1210,6 +1210,9 @@ ADDUSER HTTPD PASSWORD(CHANGEME) DFLTGRP(STARTED)
 /*
 ```
 
+`SYSTSPRT` repeats each command, a password included. After you have read the
+output of a job that sets a password, purge it.
+
 A command changes the table on disk only. Item 3 puts the change in effect.
 `LISTUSER` and `LISTP` show what RAKF has loaded, so use them after that. These
 two need APF authorization: a system on which they are not in the table of
@@ -1294,7 +1297,9 @@ says how to add them).
    the server another group, change the entry of the user. Keep `STCGRP` equal
    to that group, so that the message tells the truth
    ([httpd#612](https://github.com/mvslovers/httpd/issues/612): the message
-   shows the requested group, not the one in effect).
+   shows the requested group, not the one in effect). RAKF also counts the other
+   groups that the user is connected to. If you change the group to confine the
+   server, look at those too.
 
    Give the user no Operations authority (`NOOPERATIONS` is the default of
    `ADDUSER`, `N` in the table): with it the account gets data set access

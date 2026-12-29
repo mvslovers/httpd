@@ -1079,6 +1079,9 @@ LISTUSER HTTPD
 /*
 ```)
 
+#cmd("SYSTSPRT") repeats each command, a password included. After you have read
+the output of a job that sets a password, purge it.
+
 A command changes the table on disk only. #cmd("S RAKFUSER") loads the users,
 #cmd("S RAKFPROF") the profiles. #cmd("LISTUSER") and #cmd("LISTP") show what
 RAKF has loaded, so use them after the reload. These two need APF
@@ -1182,7 +1185,8 @@ Whatever the level of RAKF:
   RAKF. The group that #cmd("STCGRP") names does not change that: it only
   changes what #cmd("HTTPD004I") shows. To give the server another group,
   change the entry of the user. Keep the two equal, so that the message tells
-  the truth.
+  the truth. RAKF also counts the other groups that the user is connected to. If
+  you change the group to confine the server, look at those too.
 
 #note[*A defect* (httpd\#612): #cmd("HTTPD004I") shows the group that the server
 asked for, not the group that it runs in. Read the group of the user with

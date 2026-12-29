@@ -512,7 +512,8 @@ it releases the authorization (@ref-stc-apf). SVC 244 is gated by the profile
 SVC244 in the class FACILITY, and the task took the authorization out under the
 old account. The server therefore gives it back under the same account. With
 RAKF 2 that account is the user that has the name of the procedure, so its group
-needs READ on the profile, unless the library is APF authorized.
+needs READ on the profile, unless every library of the #cmd("STEPLIB") is on the
+APF list.
 
 The user id of #cmd("STCUSER") needs READ authority on the Parmlib member and on
 the document root. A server module that sets no ACEE of its own uses the
@@ -600,10 +601,9 @@ such a class,
 with no message: the probe writes #cmd("HTTPD425W") or, with
 #cmd("RES_NOPROFILE=DENY"), #cmd("HTTPD426W"), and without the keyword the route
 is open. A resource name with a typing error gives the return code 4 on all
-these levels when no profile covers the misspelled name. A measurement with the RAKF
-of MVS/CE 3.0.0 with RAKF 2.0.0 and with that of TK5 before Update 6 (RAKF 1.2.x) gave
-the return code 0
-on both for a batch user, the operator #cmd("IBMUSER"), for the classes
+these levels when no profile covers the misspelled name. A measurement on
+MVS/CE 3.0.0 (RAKF 2.0.0) and on TK5 before Update 6 (RAKF 1.2.x) gave the
+return code 0 for a batch user, the operator #cmd("IBMUSER"), for the classes
 #cmd("TAPEVOL"), #cmd("DASDVOL") and #cmd("TERMINAL") without a profile. The
 start probe, which runs with the identity of the server, stays silent for these
 classes, so its answer is not 4. HTTPD allows a request on the return code 0, so
