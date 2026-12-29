@@ -16,12 +16,12 @@ start-up banner is not the one of the published package
 (@ug-install-start).
 
 The captures of the upload, the submit, the allocation job, the install job,
-the SMP lists, the start and the accept job were taken on 2026-12-26 on a
+the SMP lists and the accept job were taken on 2026-12-26 on a
 throwaway TK5 Update 6 container (SMP 4, #cmd("HMASMP LVL 04.48")). UFSD had
-been upgraded there to 2.0.0-rc1, the release candidate of UFSD 2.0. The
-#cmd("HTTPD.LINKLIB") that Update 6 comes with was renamed first, so the
-system had no load library of HTTPD. Its #cmd("HTTPD.SAMPLIB") was still
-there. The package was a test build of the 4.7.0 source by mbt 3.2.0 on a
+been upgraded there to 2.0.0-rc1, the release candidate of UFSD 2.0, because
+2.0.0 was not published yet. The #cmd("HTTPD.LINKLIB") that Update 6 comes with
+was renamed first, so the system had no load library of HTTPD. Its
+#cmd("HTTPD.SAMPLIB") was still there. The package was a test build of the 4.7.0 source by mbt 3.2.0 on a
 workstation, with the FMID #cmd("THTP470") deleting #cmd("THTP460"). It was not the package
 that the CI builds for the release, which did not exist yet. In that run every
 step of the install job and of the accept job ended with return code 0000, the
@@ -34,6 +34,10 @@ of #cmd("ADDUSER HTTPD") and #cmd("LISTUSER HTTPD") come from MVS/CE 4.1.2. Of t
 captures of @ug-install-tk5u6, the SMP list comes from the run above. The
 others come from a throwaway TK5 Update 6 container on 2026-12-25, with a test
 package built from the development source of 4.6.0.
+
+The start in @ug-install-start comes from a later build of the 4.7.0 source with
+UFSD 2.0.0, on a TK5 Update 6 container that SMP had upgraded from the published
+4.6.0.
 
 The file names in your package carry the number of your release. The steps do
 not change from one release to the next.
@@ -258,13 +262,14 @@ warning, and every request for a file gets a 404 ("The HTTPPRM Keywords" in
 the _HTTPD Reference_).
 
 If you want static files, UFSD must run before HTTPD, as a started task of its
-own. HTTPD 4.7.0 needs UFSD of the 2.0 line. UFSD 1.x does not work with it,
-and the other way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD
-4.6.0 or earlier gets none from a UFSD 2.0. The build for UFSD 1.5.x
-is HTTPD 4.6.0. The _UFSD User's Guide_ installs UFSD.
+own. HTTPD 4.7.0 needs UFSD 2.0.0 or later, of the 2.x line. A release
+candidate of 2.0.0 is below that minimum. UFSD 1.x does not work with it, and
+the other way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD
+4.6.0 or earlier gets none from a UFSD 2.0. The build for UFSD 1.5.x is HTTPD
+4.6.0. The _UFSD User's Guide_ installs UFSD.
 
-The SYSMOD does not carry the UFSD line, because a prerequisite (#cmd("REQ")) of
-SMP4 means one exact level: the line is yours to check. A UFSD 2.0 mounts disks
+The SYSMOD does not carry this minimum, because a prerequisite (#cmd("REQ")) of
+SMP4 means one exact level: the level is yours to check. A UFSD 2.0 mounts disks
 of format 2 only, and so the document root disk must be of that format
 (@ug-install-webroot).
 

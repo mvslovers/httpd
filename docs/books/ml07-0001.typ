@@ -25,9 +25,9 @@
     older builds: they show 4.4.0 and #raw("4.5.0-DEV"). The other console and
     client sessions may come from builds of 4.5.0, 4.5.1 and 4.6.0 and of the
     4.7.0 development source.
-    The sessions in the chapters on installing and upgrading HTTPD come from
-    test packages of 4.7.0 as well, with UFSD 2.0.0-rc1, the release candidate
-    of UFSD 2.0: the first installation on a TK5 Update 6 system that had no
+    The sessions in the chapters on installing and upgrading HTTPD, the starts
+    apart, come from test packages of 4.7.0 as well, with UFSD 2.0.0-rc1, the
+    release candidate of UFSD 2.0: the first installation on a TK5 Update 6 system that had no
     HTTPD of SMP, and the upgrade from the published 4.6.0 to 4.7.0 on another
     TK5 Update 6 system. Of the section on TK5 Update 6, the list of the SYSMOD
     comes from the first of these runs. The others come from a TK5 Update 6
@@ -46,14 +46,14 @@
 
     The start captures that show the group #raw("STARTED"), also the one in the
     chapter on installing, were recorded with a build of the 4.7.0 source on
-    LIBC/370 2.30.4 and the sample procedure of 4.7.0, on a TK5 Update 6
-    throwaway container. The procedure had the Parmlib of that system,
+    LIBC/370 2.30.5 and the sample procedure of 4.7.0, with UFSD 2.0.0, on a TK5
+    Update 6 throwaway container. The procedure had the Parmlib of that system,
     #raw("SYS2.SYSINLIB"), and the library of mvsMF added. The start without a
-    user table comes from the same build on a TK5 Update 5 container. The start
-    after the upgrade, in the chapter on upgrading, comes from a package of the
-    same build on a TK5 Update 6 system that SMP had upgraded from the published
-    4.6.0, between the install job and the accept job. UFSD stayed at 1.5.2 on
-    that system.
+    user table comes from the same build, with UFSD 2.0.0, on a TK5 Update 5
+    container. The start after the upgrade, in the chapter on upgrading, comes
+    from a package of the same build on a TK5 Update 6 system that SMP had
+    upgraded from the published 4.6.0, between the install job and the accept
+    job.
 
     Comments on this book may be addressed to the issue tracker of the
     mvslovers/httpd repository on GitHub.
