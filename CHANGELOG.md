@@ -86,6 +86,14 @@ including the 4.5.1 that TK5 Update 6 ships.
   matches them, they need the login of that route and pass its `RES=` check.
   A form login still returns to the address that you asked for.
 
+### Routes with several wildcards answer in bounded time
+
+A long request path could take very long to match against a route with several
+`*` in its pattern, and the request got no answer in that time. The time is now
+limited. Routes with one `*`, such as `/zosmf/*`, were not affected. You do not
+have to change your configuration. A path that ends where such a pattern has a
+`*` with more characters behind it could match by mistake; it no longer does.
+
 ### Other changes
 
 - A session token that HTTPD refuses no longer counts as use of its session.
