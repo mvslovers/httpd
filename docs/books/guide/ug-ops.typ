@@ -63,8 +63,9 @@ appears only in some cases.
       the two ways.],
     [#cmd("HTTPD003W"), #cmd("HTTPD004I"), #cmd("HTTPD004W")], [The security
       identity of the task. #cmd("HTTPD004I") says that the task took the user
-      ID and the group of the procedure parameters #cmd("STCUSER") and
-      #cmd("STCGRP"). The two warnings say that the identity was not changed
+      ID of the procedure parameter #cmd("STCUSER"). The group that it shows is
+      the one of #cmd("STCGRP"), which the server asked for
+      (@ug-security-stc). The two warnings say that the identity was not changed
       and the task keeps the one it was started with (@ug-security).],
     [#cmd("RAKF0004")], [From HTTPD 4.5.1, one line after #cmd("HTTPD004I"):
       #cmd("INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB"). It is RAKF

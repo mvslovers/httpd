@@ -44,6 +44,13 @@
     that had installed 4.6.0 first and on one that had been upgraded to it, and
     so was the removal job for 4.7.0. The chapters name what they measured.
 
+    The start captures that show the group #raw("STARTED"), also the one in the
+    chapter on installing, were recorded again with a build of the 4.7.0 source
+    and the sample procedure of 4.7.0, on a TK5 Update 6 throwaway container.
+    The procedure had the Parmlib of that system, #raw("SYS2.SYSINLIB"), and
+    the library of mvsMF added. The start without a user table was recorded
+    again on a TK5 Update 5 container.
+
     Comments on this book may be addressed to the issue tracker of the
     mvslovers/httpd repository on GitHub.
 

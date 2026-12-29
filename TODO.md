@@ -13,8 +13,8 @@ is to hold nothing worth going stale.
 
 *Last reconciled against the tracker: 2026-12-27, against `origin/main` dda9371. 4.6.0 is
 released (tag `v4.6.0`; its FMID `THTP460` is spent), and `main` is 4.7.0-dev (#561). Open in
-4.7.0 and not ranked here yet: #579, #595 and #603. Open in 4.8.0: #176, #271, #322, #323, #350, #392,
-#393, #413, #524, #530, #582, #587 and #600. #370 is closed.
+4.7.0 and not ranked here yet: #579 and #595. Open in 4.8.0: #176, #271, #322, #323, #350, #392,
+#393, #413, #524, #530, #582, #587, #600, #606 and #612. #370 is closed.
 The ranked order is unchanged.
 The notes of the earlier reconciles, back to 2026-08-24, are in the history of this file
 (`git log -p TODO.md`). Two standing facts they carried: libc370 2.5.0's stdio lock skip leaves

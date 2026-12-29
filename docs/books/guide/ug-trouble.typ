@@ -254,7 +254,7 @@ When the start works, #cmd("HTTPD002I") tells how the step was authorized.
 
 Both forms are a good start. They differ for the modules that the server runs
 (@ug-trouble-s0c4). If you expected the first form and got the second, check
-the APF list for the libraries of the STEPLIB.
+the APF list: every library of the #cmd("STEPLIB") has to be in it.
 
 == The Start Goes On, but Not as Intended <ug-trouble-warn>
 

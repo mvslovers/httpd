@@ -22,7 +22,7 @@ Installation, upgrade and removal step by step are in [docs/installation.md](doc
 HTTPD is installed with SMP from the release archive; [docs/installation.md](docs/installation.md) walks through it. What you need on the system:
 
 - MVS 3.8j on Hercules with SMP 4 usable (TK4-, TK5, MVS/CE).
-- RAKF, or an APF list entry for the load library. HTTPD does not start without one of the two.
+- RAKF, or an APF list entry for every library in the `STEPLIB` of the procedure. HTTPD does not start without one of the two.
 - [UFSD](https://github.com/mvslovers/ufsd), only if you want to serve static files.
 - A server module, only if you want the REST API that the shipped configuration routes to (see [Server Modules](#server-modules)).
 

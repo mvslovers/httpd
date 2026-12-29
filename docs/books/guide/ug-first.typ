@@ -36,9 +36,10 @@ The lines have this meaning:
   [#cmd("HTTPD002I")], [How the started task got its authorization: by the
     library it was fetched from, or by an SVC (the case in the capture).],
   [#cmd("HTTPD004I")], [The started task has given up the default identity
-    that RAKF gives to every started task. It runs under the user ID and the
-    group from the #cmd("STCUSER") and #cmd("STCGRP") values of the procedure
-    (here #cmd("HTTPD") and #cmd("USER")).],
+    that RAKF gives to every started task. It runs under the user ID of
+    #cmd("STCUSER") (here #cmd("HTTPD")), in the group of the entry of that
+    user. The group in the message is the one of #cmd("STCGRP") (here
+    #cmd("STARTED")), which the server asked for (@ug-security-stc).],
   [#cmd("RAKF0004")], [A line from RAKF, not from HTTPD. The server logs on
     once with a user ID that cannot exist, to test the security product, and
     RAKF refuses it. A line #cmd("HTTPD042W") in its place is not a good start

@@ -188,10 +188,11 @@ the start ends with the return code 8.]
     ..r("HTTPD001I HTTPD {version} READY - NO DOCUMENT ROOT",
       [The same message for a server whose document root is empty.]),
     ..r("HTTPD002I AUTHORIZED BY LIBRARY (MODULE KEY 0)",
-      [The program was authorized when it started: the load library is APF
-      authorized. HTTPD infers this from the state of the program before its
-      own authorization call. The message is written only if the setup
-      worked.]),
+      [The program was authorized when it started: every library of the
+      #cmd("STEPLIB") is APF authorized, or the module is in an authorized
+      library of the link list. HTTPD infers this from the state of the program
+      before its own authorization call. The message is written only if the
+      setup worked.]),
     ..r("HTTPD002I AUTHORIZED BY SVC (MODULE KEY 8)",
       [The program was not authorized when it started. The authorization call
       of the C runtime made it so. The message is written only if the setup
@@ -202,11 +203,12 @@ the start ends with the return code 8.]
       a: [The identity is not changed. The start goes on with the identity that
       the task inherited.]),
     ..r("HTTPD004I STC IDENTITY SET TO {user}/{group} VIA RACINIT",
-      [The started task has the identity that is shown. The default is
-      #cmd("HTTPD")/#cmd("USER"). The environment variables
-      #cmd("HTTPD_STC_USER") and #cmd("HTTPD_STC_GROUP") change it. The
-      #cmd("PARM") of the JCL changes it with #cmd("STCUSER=") and
-      #cmd("STCGROUP=").]),
+      [The started task has the user ID that is shown. The group is the one
+      that the server asked for. The server runs in the group of the entry of
+      the user (@ref-stc-id). The shipped procedure passes
+      #cmd("HTTPD")/#cmd("STARTED") with #cmd("STCUSER=") and
+      #cmd("STCGROUP=") in its #cmd("PARM"). Without these keywords the
+      server uses #cmd("HTTPD")/#cmd("USER").]),
     ..r("HTTPD004W RACINIT ENVIR=CREATE FAILED FOR {user}/{group} RC={rc}",
       [The security product refused the identity. #var("rc") is the return
       code of the call. With #cmd("RC=8") on RAKF 1.2.x (TK5 before Update 6),

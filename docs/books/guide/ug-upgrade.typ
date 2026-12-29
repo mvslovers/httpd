@@ -464,6 +464,10 @@ lines are the routes of the member. If the version is not the one you
 installed, look at the #cmd("STEPLIB") (@ug-upgrade-before). The capture is of
 a start between the install job and the accept job.
 
+The old procedure has #cmd("STCGRP=USER"), so #cmd("HTTPD004I") in this capture
+names that group. A new copy of the sample names #cmd("STARTED"). Neither
+decides the group of the server (@ug-upgrade-review).
+
 *A request.* #cmd("HTTPD001I") does not say that the files are there. Send a
 request for a page of the document root, as in @ug-first. A 200 shows that
 HTTPD, UFSD and the converted disk work together. A 503 with
@@ -474,7 +478,8 @@ The stamp in #cmd("HTTPD000I") is shown as #cmd("nnnnnnn"): the package of the
 capture was built before the release was published, so yours differs. The line
 #cmd("RAKF0004 INVALID ATTEMPT TO ACCESS SYSTEM:  USER:HTTPPRB") comes from the
 test of the security system at the start. It is expected on TK5 before Update 6
-(RAKF 1.2.x), TK5 Update 6 (RAKF 2.1.1) and MVS/CE (RAKF 2.0.0), and "Starting HTTPD" in @ug-install explains it. If
+(RAKF 1.2.x), TK5 Update 6 (RAKF 2.1.1) and MVS/CE (measured on MVS/CE 3.0.0
+with RAKF 2.0.0), and "Starting HTTPD" in @ug-install explains it. If
 the line #cmd("HTTPD042W") appears instead, the upgrade did not cause it: look
 at the tables of RAKF (@ug-security-open).
 
@@ -729,9 +734,11 @@ sample #cmd("HTTPD.SAMPLIB(HTTPPRM0)"), and your
 procedure with #cmd("HTTPD.SAMPLIB(HTTPD)"), by eye or with the compare tool
 of your system.
 
-*New in 4.7.0.* The sample members differ from those of 4.6.0 in their comments
-only. Nothing in your member or in your procedure has to change for the start.
-The behaviour of the server changes in these points, and your content, your
+*New in 4.7.0.* The sample procedure has #cmd("STCGRP=STARTED"), where it had
+#cmd("STCGRP=USER") before. Otherwise the sample members differ from those of
+4.6.0 in their comments only. Nothing in your member or in your procedure has to
+change for the start. The server runs in the group of the entry of its user,
+whatever #cmd("STCGRP") says (@ug-install-rakfsetup). The behaviour of the server changes in these points, and your content, your
 routes, your clients and your own modules can be concerned:
 
 - *Who reads a file.* HTTPD 4.7.0 reads each file as the user of the login that
