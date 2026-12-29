@@ -90,9 +90,10 @@ including the 4.5.1 that TK5 Update 6 ships.
 
 A long request path could take very long to match against a route with several
 `*` in its pattern, and the request got no answer in that time. The time is now
-limited. Routes with one `*`, such as `/zosmf/*`, were not affected. You do not
-have to change your configuration. A path that ends where such a pattern has a
-`*` with more characters behind it could match by mistake; it no longer does.
+limited. Routes with one `*` at the end, such as `/zosmf/*`, were not affected.
+You do not have to change your configuration. A path that ends where a route
+pattern has a `*` with more characters behind it could match by mistake; it no
+longer does.
 
 ### Other changes
 
