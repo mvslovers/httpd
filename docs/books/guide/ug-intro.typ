@@ -131,9 +131,10 @@ The installation steps are in @ug-install. In short, a system needs this:
   [UFSD], [Needed for static files. HTTPD links the UFS library into its load
     module, so there is nothing more to install, but the UFSD started task has
     to run and hold a web root image. A site that uses HTTPD only for server
-    modules can set #cmd("UFS=0") (@ug-static-noufsd). HTTPD 4.7.0 needs UFSD of
-    the 2.0 line, and UFSD 1.x does not work with it. The build for UFSD 1.5.x
-    is HTTPD 4.6.0.],
+    modules can set #cmd("UFS=0") (@ug-static-noufsd). HTTPD 4.7.0 needs UFSD
+    2.0.0 or later, of the 2.x line. A release candidate of 2.0.0 is below that
+    minimum, and UFSD 1.x does not work with it. The build for UFSD 1.5.x is
+    HTTPD 4.6.0.],
   [mvsMF], [Needed only for the routes of the sample Parmlib member that name
     it. Without such a route HTTPD serves files only.],
 )

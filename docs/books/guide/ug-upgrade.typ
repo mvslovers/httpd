@@ -55,8 +55,9 @@ Do the tasks in this order:
   )
 ]
 
-The captures in this chapter come from one upgrade from 4.6.0 to 4.7.0 on a
-throwaway TK5 Update 6 container on 2026-12-26. HTTPD 4.6.0 had been installed
+The captures in this chapter, except the start in @ug-upgrade-verify, come from
+one upgrade from 4.6.0 to 4.7.0 on a throwaway TK5 Update 6 container on
+2026-12-26. HTTPD 4.6.0 had been installed
 there by SMP from its published package. UFSD had been upgraded to
 2.0.0-rc1, the release candidate, because 2.0.0 was not published yet. Every
 step of the install job of HTTPD ended with return code 0000 except the APPLY,
@@ -70,6 +71,9 @@ workstation, with only the version set to 4.7.0 (FMID #cmd("THTP470") deleting
 because that one did not exist yet. The build stamp in the start-up banner is
 not the one of the published package (@ug-upgrade-verify). The file names in
 your package carry the number of your release.
+
+The start comes from a later upgrade of the same kind, with a later build of the
+4.7.0 source and with UFSD 2.0.0.
 
 == Release by Release <ug-upgrade-hops>
 
