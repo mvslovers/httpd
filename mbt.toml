@@ -300,6 +300,14 @@ host = false                 # httpd.h -> crent370 internals -> MVS-only (test-m
 rent = false          # mbtcheck.h keeps file-static counters
 host = false                 # httpd.h + EBCDIC-sorted table -> MVS-only (test-mvs)
 
+# http_find_route(): the route a request path resolves to, and with it AUTH= and
+# RES=.  Runs the server's function with the __patmat() of the linked libc370;
+# the host tests only stand in for it (test/routepat.h).  httpfcgi (HTTPFCGI)
+# and httpacgi (HTTPACGI) resolve from the [internal] autocall archive.
+[test.TSTFRTE]
+rent = false          # mbtcheck.h keeps file-static counters
+host = false                 # httpd.h -> MVS-only (test-mvs)
+
 # http_reset() / httprese() between two requests of a keep-alive connection
 # (issue #307): no response state of the previous request may survive it,
 # or a module abend on the next request loses its status line.  httprese
