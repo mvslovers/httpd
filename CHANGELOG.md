@@ -2,6 +2,11 @@
 
 Changes that matter to someone who installs or runs HTTPD.
 
+## 4.8.0
+
+Not released yet. Nothing that affects an installation or a running server has
+changed since 4.7.0.
+
 ## 4.7.0
 
 HTTPD (httpd) 4.7.0 moves the server to UFSD (ufsd) 2.0 and closes two gaps in

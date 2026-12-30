@@ -11,10 +11,10 @@ stops. `CLAUDE.md` forbids a task list in itself because a copy of a tracker is
 wrong the first time someone closes something, and the only defence that works
 is to hold nothing worth going stale.
 
-*Last reconciled against the tracker: 2026-12-30, against `origin/main` 9f6976c. 4.6.0 is
-released (tag `v4.6.0`; its FMID `THTP460` is spent). 4.7.0 is being prepared (#627, no row of
-its own); its FMID `THTP470` deletes `THTP460`. Open in 4.8.0: #176, #271, #322, #323, #350, #392,
-#393, #413, #524, #530, #582, #587, #600, #606, #609, #612, #624 and #626. #370 is closed.
+*Last reconciled against the tracker: 2026-12-30, against `origin/main` 3d8df05. 4.7.0 is
+released (tag `v4.7.0`; its FMID `THTP470` is spent), and `main` is 4.8.0-dev (#631; it is the
+change that carries this edit and has no row). Open in 4.8.0: #176, #271, #322, #323, #350, #392,
+#393, #413, #524, #530, #582, #587, #600, #606, #609, #612, #624, #626 and #632. #370 is closed.
 The ranked order is unchanged.
 The notes of the earlier reconciles, back to 2026-08-24, are in the history of this file
 (`git log -p TODO.md`). Two standing facts they carried: libc370 2.5.0's stdio lock skip leaves
