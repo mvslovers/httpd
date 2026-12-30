@@ -158,7 +158,7 @@ replace them. If you use HTTPLUA, have its build for UFSD 2.0 ready before you
 stop the servers, and replace HTTPLUA together with HTTPD. That build comes
 with HTTPLUA 1.0.0. No published level of HTTPREXX runs under HTTPD 4.7.0: the
 pre-release 1.0.0-dev is built for UFSD 1.x. If you use HTTPREXX, do not start
-the upgrade: stay on HTTPD 4.6.0 with UFSD 1.5.x until HTTPREXX 1.1.0 is out.
+the upgrade: stay on HTTPD 4.6.0 with UFSD 1.5.x until HTTPREXX 1.0.0 is out.
 Some of your Lua scripts may need a change for HTTPLUA 1.0.0 (@ug-upgrade-lua).
 
 *The downloads.* Check the files that you downloaded

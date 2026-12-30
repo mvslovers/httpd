@@ -194,7 +194,7 @@ answers with the status 404.
 
 No published level of HTTPREXX (httprexx), the server module for REXX, runs
 under HTTPD 4.7.0: the pre-release 1.0.0-dev is built for UFSD 1.x. If you use
-HTTPREXX, stay on HTTPD 4.6.0 with UFSD 1.5.x until HTTPREXX 1.1.0 is out.
+HTTPREXX, stay on HTTPD 4.6.0 with UFSD 1.5.x until HTTPREXX 1.0.0 is out.
 
 == The Login Mode of a Route <ref-route-auth>
 
