@@ -10,7 +10,7 @@ HTTPD is an HTTP web server for MVS 3.8j, originally by Mike Rayborn (v3.3.x). V
 
 The server's primary role is hosting CGI modules (especially mvsMF) that provide REST APIs for MVS. It also serves static files from the UFS filesystem via UFSD.
 
-**Current version:** 4.7.0-dev (on `main`; `[project] version` in `mbt.toml`)
+**Current version:** 4.7.0 (on `main`; `[project] version` in `mbt.toml`)
 **Maintenance branch:** `v3.3.x` (from commit dd07c1b, for fixes to Mike Rayborn's version)
 
 ## Read when relevant
@@ -291,7 +291,7 @@ repo (`tests/test.sh` and friends) — integration, not a substitute for the abo
 ## SMP FMID
 
 `[smp] prefix = "THTP"` in mbt.toml: mbt 3 derives the FMID and the predecessor
-it deletes from the version (4.7.0-dev → `THTP470`, deleting `THTP460`). Check
+it deletes from the version (4.7.0 → `THTP470`, deleting `THTP460`). Check
 that with every version bump: after a patch release the derived value misses the
 release that owns the modules, and `delete` has to be written out, as 4.6.0 did
 for `THTP451`. Rules,
