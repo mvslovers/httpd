@@ -2,7 +2,7 @@
 
 Changes that matter to someone who installs or runs HTTPD.
 
-## 4.7.0 (not yet released)
+## 4.7.0
 
 HTTPD (httpd) 4.7.0 moves the server to UFSD (ufsd) 2.0 and closes two gaps in
 the checks of module routes. Read "Before you upgrade" first. The FMID is
