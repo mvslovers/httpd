@@ -4,7 +4,15 @@ Changes that matter to someone who installs or runs HTTPD.
 
 ## 4.7.1
 
-Not released yet. HTTPD (httpd) 4.7.1 fixes one fault of 4.7.0.
+HTTPD (httpd) 4.7.1 fixes one fault of 4.7.0. The FMID is `THTP471`, and it
+deletes `THTP470` and `THTP460`.
+
+### Upgrading
+
+- **From 4.7.0:** install 4.7.1 over it.
+- **From 4.6.0:** install 4.7.1 directly; 4.7.0 is not needed in between.
+  Everything under "Before you upgrade" of 4.7.0 applies to you, UFSD 2.0 and
+  the converted disks above all.
 
 ### Fixed
 
