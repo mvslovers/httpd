@@ -2,7 +2,7 @@ schema = 3
 
 [project]
 name = "httpd"
-version = "4.8.0-dev"
+version = "4.7.1"
 kind = "application"
 
 [toolchain]
@@ -911,6 +911,12 @@ extra = ["build/webroot/httpd-webroot.img"]
 # needs an explicit fmid = "THTP421" with delete = ["THTP420"], and that id
 # LISTed free on the stands first like any other.
 prefix = "THTP"  # FMID follows from the version
+# 4.7.1 is a patch release, so both are explicit (prefix is not evaluated
+# then).  delete names two levels so that a system on 4.6.0 can install 4.7.1
+# without 4.7.0 in between.  The next minor removes both lines again; its
+# delete has to be written out and name THTP471, which the derivation misses.
+fmid = "THTP471"
+delete = ["THTP470", "THTP460"]
 
 # Empty despite the [dependencies] entry on ufsd, which is a *build* time one:
 # libufs is linked statically, so nothing of ufsd has to be installed for the
@@ -932,10 +938,11 @@ target = "HTTPD.LINKLIB"        # where the load modules end up
 # override would act on the system library (issue #555).
 target_dd = "HTPLINK"
 
-# The library that the level in `delete` was installed through. The DELETE of
+# The library that a level in `delete` was installed through. The DELETE of
 # the 4.6.0 modules goes by the DD name SMP has recorded for them, LINKLIB, so
 # the install and accept jobs override it with HTTPD's own library; without
-# this it reaches SYS1.LINKLIB. The table is for the move of the DD name only:
+# this it reaches SYS1.LINKLIB. 4.7.0 was installed through HTPLINK and needs
+# no override. The table is for the move of the DD name only:
 # it stays while `delete` names a release installed through LINKLIB (4.6.0 or
 # older) and goes once the list names none.
 [smp.predecessor]

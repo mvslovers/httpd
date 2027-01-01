@@ -12,8 +12,9 @@ wrong the first time someone closes something, and the only defence that works
 is to hold nothing worth going stale.
 
 *Last reconciled against the tracker: 2026-12-30, against `origin/main` 3d8df05. 4.7.0 is
-released (tag `v4.7.0`; its FMID `THTP470` is spent), and `main` is 4.8.0-dev (#631; it is the
-change that carries this edit and has no row). Open in 4.8.0: #176, #271, #322, #323, #350, #392,
+released (tag `v4.7.0`; its FMID `THTP470` is spent). `main` is at 4.7.1 for the patch release of
+#634 (`THTP471`; #640 is the change that carries this edit and has no row) and goes back to
+4.8.0-dev after the tag, with a `delete` that names `THTP471`. Open in 4.8.0: #176, #271, #322, #323, #350, #392,
 #393, #413, #524, #530, #582, #587, #600, #606, #609, #612, #624, #626 and #632. #370 is closed.
 The ranked order is unchanged.
 The notes of the earlier reconciles, back to 2026-08-24, are in the history of this file
