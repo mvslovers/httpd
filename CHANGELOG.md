@@ -2,10 +2,32 @@
 
 Changes that matter to someone who installs or runs HTTPD.
 
-## 4.8.0
+## 4.7.1
 
-Not released yet. Nothing that affects an installation or a running server has
-changed since 4.7.0.
+Not released yet. HTTPD (httpd) 4.7.1 fixes one fault of 4.7.0.
+
+### Fixed
+
+- **A POST body that arrives in pieces is read whole** (#634). HTTPD read the
+  body of a request with a `Content-Type` header once, took what had arrived by
+  then for the whole body and called the module with it. On a slow connection a
+  request could succeed although the server had seen only a part of it. If the
+  headers arrived alone, the connection was closed without an answer. HTTPD now
+  waits until as many bytes are there as `Content-Length` announces.
+
+### What a client can notice
+
+- A body that stays incomplete is answered with `408 Request Timeout`, and no
+  module is called. HTTPD waits `CLIENT_TIMEOUT` seconds (default 10) for the
+  next byte, and at most three times that for the whole body. A client that
+  announces more bytes in `Content-Length` than it sends gets this answer; until
+  now the module ran with what had arrived. Raise `CLIENT_TIMEOUT` if a client
+  needs longer than this to send up to 3999 bytes.
+- A client that closes the connection before the body is complete gets no
+  answer, and no module is called.
+
+Nothing changes for a request without a `Content-Type`, with a chunked body, or
+with a body of 4000 bytes or more.
 
 ## 4.7.0
 
