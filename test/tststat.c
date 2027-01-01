@@ -32,7 +32,7 @@ static int is(int code, const char *want)
 ** are what httpresp()'s WTO on the unknown path is for.
 */
 static const int emitted[] = {
-    200, 302, 303, 400, 401, 403, 404, 405, 413, 414, 500, 501, 503, 505
+    200, 302, 303, 400, 401, 403, 404, 405, 408, 413, 414, 500, 501, 503, 505
 };
 
 int main(void)
