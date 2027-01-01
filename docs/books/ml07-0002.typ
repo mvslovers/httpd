@@ -12,8 +12,9 @@
     #text(font: head-font, weight: "bold", size: 11pt)[First Edition (October 2026)]
 
     This edition applies to Version 4 Release 7 of HTTPD, the HTTP server for
-    MVS 3.8j (httpd 4.7.0), and to all subsequent releases and modifications
-    until otherwise indicated in new editions.
+    MVS 3.8j (httpd 4.7.1), and to all subsequent releases and modifications
+    until otherwise indicated in new editions. No session in it was captured with
+    4.7.1.
 
     The console sessions in it that show the version of the server were
     captured on TK5 systems, throwaway containers, from a test package of 4.7.0

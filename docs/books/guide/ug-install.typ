@@ -9,6 +9,13 @@ by SMP Release 4, the SMP that comes with MVS 3.8j, not SMP/E. SMP keeps a
 record of what was installed. So there is a defined way to replace it with the
 next release (@ug-upgrade) and a defined way to take it out (@ug-remove).
 
+#idx("THTP471")
+This chapter installs HTTPD 4.7.1. Its FMID is #cmd("THTP471"), and it deletes
+#cmd("THTP470") and #cmd("THTP460"). The captures and the control statements in
+this chapter are those of 4.7.0: where they name #cmd("THTP470"), your release
+names #cmd("THTP471"), and where its SYSMOD deletes #cmd("THTP460") only, yours
+deletes #cmd("THTP470") as well. No session was captured with 4.7.1.
+
 The captures in this chapter come from a first install of release 4.7.0 on a
 TK5 system, with exceptions that the text names. The package was built from the
 source of 4.7.0 before the release was published, so the build stamp in the
@@ -79,8 +86,8 @@ what comes back and what can go wrong:
 If SMP installed an older HTTPD on this system, do not use this chapter. Use
 @ug-upgrade. TK5 Update 6 also has an HTTPD, but SMP did not install it: that is
 a first installation, and this chapter is the right one (@ug-install-tk5u6).
-The FMID of this release, #cmd("THTP470"), deletes #cmd("THTP460")
-(@ug-upgrade-hops).
+The FMID of this release, #cmd("THTP471"), deletes #cmd("THTP470") and
+#cmd("THTP460") (@ug-upgrade-hops).
 
 == Downloading and Checking the Files <ug-install-download>
 
@@ -125,24 +132,24 @@ have no lines of their own: the checksum of the archive covers them.
 == What Is in the Package <ug-install-files>
 
 #idx("package", "contents")
-The package is the archive #cmd("httpd-4.7.0-dist.zip") (or
-#cmd("httpd-4.7.0-dist.tar.gz")). It has seven files. In their names, 4.7.0 is
+The package is the archive #cmd("httpd-4.7.1-dist.zip") (or
+#cmd("httpd-4.7.1-dist.tar.gz")). It has seven files. In their names, 4.7.1 is
 the release. The webroot image has no version in its name.
 
 #tab(caption: [The files of the installation package])[
   #table(columns: (2.7in, 1fr),
     [File], [What it is],
     [#cmd("README.md")], [The installation guide as a text file.],
-    [#cmd("httpd-4.7.0-load.xmit")], [The five load modules, in a form that
+    [#cmd("httpd-4.7.1-load.xmit")], [The five load modules, in a form that
       TSO RECEIVE reads. A little over 800,000 bytes.],
-    [#cmd("httpd-4.7.0-samplib.xmit")], [The sample library: the procedure of
+    [#cmd("httpd-4.7.1-samplib.xmit")], [The sample library: the procedure of
       the started task, a Parmlib member and the job that allocates the
       webroot disk. About 22,000 bytes.],
-    [#cmd("httpd-4.7.0-alloc.jcl")], [Allocates the two libraries that SMP
+    [#cmd("httpd-4.7.1-alloc.jcl")], [Allocates the two libraries that SMP
       installs into. Run it once, on a system that has no HTTPD.],
-    [#cmd("httpd-4.7.0-inst.jcl")], [The install job: TSO RECEIVE of both
+    [#cmd("httpd-4.7.1-inst.jcl")], [The install job: TSO RECEIVE of both
       XMIT files, then SMP RECEIVE and APPLY. It ends after the APPLY.],
-    [#cmd("httpd-4.7.0-accept.jcl")], [The accept job: SMP ACCEPT, then it
+    [#cmd("httpd-4.7.1-accept.jcl")], [The accept job: SMP ACCEPT, then it
       scratches the staging library. You submit it when you have tried the
       product (@ug-install-accept).],
     [#cmd("httpd-webroot.img")], [The webroot disk: a 1 MB file system image
@@ -262,7 +269,7 @@ warning, and every request for a file gets a 404 ("The HTTPPRM Keywords" in
 the _HTTPD Reference_).
 
 If you want static files, UFSD must run before HTTPD, as a started task of its
-own. HTTPD 4.7.0 needs UFSD 2.0.0 or later, of the 2.x line. A release
+own. HTTPD 4.7 needs UFSD 2.0.0 or later, of the 2.x line. A release
 candidate of 2.0.0 is below that minimum. UFSD 1.x does not work with it, and
 the other way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD
 4.6.0 or earlier gets none from a UFSD 2.0. The build for UFSD 1.5.x is HTTPD
@@ -472,7 +479,7 @@ So this is not an upgrade, and @ug-upgrade does not apply. You install the
 release that you want directly, without the releases in between.
 
 #idx("UFSD", "upgrade")
-*Upgrade UFSD to 2.0 first.* HTTPD 4.7.0 works with UFSD 2.0 only, and Update 6
+*Upgrade UFSD to 2.0 first.* HTTPD 4.7 works with UFSD 2.0 only, and Update 6
 comes with UFSD 1.5.2. Before the first step here, follow "TK5 Update 6" in
 "Upgrading to UFSD 2.0.0" of the _UFSD User's Guide_. It stops HTTPD and
 converts the webroot disk.
@@ -578,7 +585,7 @@ another SMP job for HTTPD.
 
 #idx("allocation")
 Goal: the two libraries that SMP installs into exist and are cataloged. Run
-the allocation job #cmd("httpd-4.7.0-alloc.jcl") once, on a system that has no
+the allocation job #cmd("httpd-4.7.1-alloc.jcl") once, on a system that has no
 HTTPD from SMP yet. It allocates a program library with undefined records
 (#cmd("RECFM=U"), #cmd("BLKSIZE=15040")) for each of #cmd("HTTPD.LINKLIB") and
 #cmd("HTTPD.AHTTPLOD"). Each has 5 cylinders as primary space, 2 as secondary
@@ -677,7 +684,7 @@ abend that follows reads like a full volume.
 
 #idx("install job")
 Goal: the install job runs with the names of your two XMIT data sets. Open
-#cmd("httpd-4.7.0-inst.jcl"). The only lines that you have to change are the
+#cmd("httpd-4.7.1-inst.jcl"). The only lines that you have to change are the
 two #cmd("RECEIVE") statements, in the steps #cmd("RECV1") and
 #cmd("RECV2"). They name the data sets that you sent. The capture is the
 difference between the shipped job and the edited one:
@@ -1536,7 +1543,7 @@ and not accepted (@ug-install-result).
 
 *Accepting is the step without a way back.* Before it, SMP can still take the
 function out with #cmd("RESTORE") (@ug-remove). After it, it cannot. That is
-why the accept is a job of its own, #cmd("httpd-4.7.0-accept.jcl"), and not the
+why the accept is a job of its own, #cmd("httpd-4.7.1-accept.jcl"), and not the
 end of the install job: the decision is yours, and it comes after you have seen
 the server run. Nothing in the job needs editing. It names the same data sets
 as the install job.

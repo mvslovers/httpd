@@ -428,6 +428,14 @@ server had received. A client that reuses a connection after more than the
 keep-alive time finds it closed. That is not a fault of the server. Send the
 next request on a new connection.
 
+#idx("408 Request Timeout")
+*The client gets 408 Request Timeout.* The body of a POST did not arrive in time:
+no new byte for #cmd("CLIENT_TIMEOUT") seconds, or not all of it after three
+times that. The module of the route did not run. Either the
+#cmd("Content-Length") of the client is larger than the body that it sends, or
+the client is slow. For a slow client, raise #cmd("CLIENT_TIMEOUT")
+(@ug-config). HTTPD writes no console message. This applies from HTTPD 4.7.1.
+
 *The client waits for the data and the connection ends.* When the client does
 not take data, the server tries again every 0.1 second. After 100 tries
 without progress, that is 10 seconds, it gives up on the client and writes
@@ -462,6 +470,8 @@ and Limits" in the _HTTPD Reference_ has the full list.
     [404], [There is no file for the path (@ug-trouble-404).],
     [405], [The method is not one that the server knows
       (@ug-trouble-method).],
+    [408], [The body of a POST did not arrive in time
+      (@ug-trouble-conn).],
     [413], [The body of a POST is larger than 3999 bytes, and the route has no
       program. A module route gets such a body unread.],
     [414], [The request line is longer than 3998 characters.],
@@ -1148,11 +1158,12 @@ phases in "The Display Modules" (target #cmd("TRACE")).
     [accept to #cmd("run")], [The request waited for a worker. All workers
       were busy (@ug-trouble-workers).],
     [#cmd("run") to #cmd("req")], [The server waited for the client to send the
-      request line and the headers. #cmd("polls") counts the waits of half a
-      second.],
+      request line and the headers. #cmd("polls") counts these waits, half a
+      second each.],
     [#cmd("req") to #cmd("parse")], [The server parsed the request. For a POST
       it also read the body, so a client that sends its body slowly shows up
-      here.],
+      here. From HTTPD 4.7.1 #cmd("polls") counts the waits for the body too,
+      0.05 second each.],
     [#cmd("parse") to #cmd("cred")], [The server resolved the credential of the
       request.],
     [#cmd("cred") to #cmd("route")], [The server checked the policy of the

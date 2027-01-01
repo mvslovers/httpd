@@ -131,7 +131,11 @@ an error of #cmd("socket") (#cmd("HTTPD028E")) and of #cmd("listen")
       on a connection that has served a request before uses
       #cmd("KEEPALIVE_TIMEOUT") instead. A value of 0 or less, and a text that
       is not a number, are ignored without a message. HTTPD limits a larger
-      value to 255. When the time is up, HTTPD closes the connection.],
+      value to 255. When the time is up, HTTPD closes the connection. From
+      HTTPD 4.7.1 the value also limits the body of a POST that HTTPD reads:
+      that many seconds without a new byte, and three times as many for the
+      whole body. HTTPD then answers #cmd("408 Request Timeout")
+      (@ref-http-body).],
     [#cmd("KEEPALIVE_TIMEOUT")], [5], [The seconds that HTTPD waits for the
       lines of the next request on a connection that stays open. HTTPD limits
       the value to 1 to 255.],

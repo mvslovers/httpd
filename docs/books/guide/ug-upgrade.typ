@@ -3,9 +3,11 @@
 = Upgrading HTTPD <ug-upgrade>
 
 #idx("upgrade")
-This chapter moves a system that runs HTTPD 4.6.0 to HTTPD 4.7.0. The upgrade
-of HTTPD comes together with an upgrade of UFSD: HTTPD 4.7.0 works with
-UFSD 2.0 only (@ug-install-ufsd). A system at an older release goes to 4.6.0
+This chapter moves a system that runs HTTPD 4.7.0 or 4.6.0 to HTTPD 4.7.1. From
+4.7.0 only HTTPD changes (@ug-upgrade-471). From 4.6.0 the upgrade of HTTPD
+comes together with an upgrade of UFSD: HTTPD 4.7 works with UFSD 2.0 only
+(@ug-install-ufsd). The 4.6.0 system goes to 4.7.1 directly, without 4.7.0 in
+between. A system at an older release goes to 4.6.0
 first (@ug-upgrade-hops). A system that still runs HTTPD 3.x has a section of
 its own (@ug-upgrade-3x). A system without HTTPD needs @ug-install, and so does
 TK5 Update 6, whose HTTPD SMP does not know (@ug-install-tk5u6). A system that
@@ -27,7 +29,7 @@ new release, it deletes the load modules of the old one from
   accept job does the same in #cmd("HTTPD.AHTTPLOD"), and it records the new
   level as accepted (@ug-upgrade-accept).
 - It does not touch the document root disk. UFSD 2.0 does not mount the disk
-  that HTTPD 4.6.0 served: you convert it, as a step of the upgrade of UFSD
+  that HTTPD 4.6.0 served: from 4.6.0 you convert it, as a step of the upgrade of UFSD
   (@ug-upgrade-ufsd).
 - It does not touch your procedure, your Parmlib member or your RAKF
   definitions. SMP never writes to #cmd("PARMLIB") or to a procedure library.
@@ -38,9 +40,9 @@ new release, it deletes the load modules of the old one from
   level is refused already (#cmd("HMA2452"), @ug-remove-applied), and after the
   accept job nothing in SMP takes the new level out.
 
-Do the tasks in this order:
+From 4.6.0, do the tasks in this order:
 
-#tab(caption: [The tasks of the upgrade])[
+#tab(caption: [The tasks of the upgrade from 4.6.0])[
   #table(columns: (0.5in, 1fr),
     [Task], [What you do],
     [1], [Check the level and the server modules, and keep what the upgrade
@@ -55,7 +57,8 @@ Do the tasks in this order:
   )
 ]
 
-The captures in this chapter, except the start in @ug-upgrade-verify, come from
+No session in this chapter was captured with 4.7.1. The captures in this chapter,
+except the start in @ug-upgrade-verify, come from
 one upgrade from 4.6.0 to 4.7.0 on a throwaway TK5 Update 6 container on
 2026-12-26. HTTPD 4.6.0 had been installed
 there by SMP from its published package. UFSD had been upgraded to
@@ -79,6 +82,7 @@ The start comes from a later upgrade of the same kind, with a later build of the
 
 #idx("FMID")
 #idx("THTP470")
+#idx("THTP471")
 Go from release to release. Do not skip one that the next release does not
 delete. The reason is in the way SMP
 decides who owns a module.
@@ -89,7 +93,8 @@ from the version number. A patch release has no derived id, so the project file
 of 4.5.1 named both: #cmd("THTP451"), deleting #cmd("THTP450"). The project file
 of 4.6.0 named the two ids that it deletes, #cmd("THTP451") and
 #cmd("THTP450"), because the derived value would name #cmd("THTP450") only. The
-derived value is right for 4.7.0: it deletes #cmd("THTP460"). A
+derived value is right for 4.7.0: it deletes #cmd("THTP460"). The project file
+of 4.7.1 names #cmd("THTP471"), deleting #cmd("THTP470") and #cmd("THTP460"). A
 release deletes only what its SYSMOD names.
 
 #tab(caption: [Releases, FMIDs and what each one deletes])[
@@ -103,13 +108,14 @@ release deletes only what its SYSMOD names.
     [4.5.1], [#cmd("THTP451")], [#cmd("THTP450")],
     [4.6.0], [#cmd("THTP460")], [#cmd("THTP451") and #cmd("THTP450")],
     [4.7.0], [#cmd("THTP470")], [#cmd("THTP460")],
+    [4.7.1], [#cmd("THTP471")], [#cmd("THTP470") and #cmd("THTP460")],
   )
 ]
 
-SMP keys the ownership of a module on its name. The SYSMOD of 4.7.0 can take
-over #cmd("HTTPD") from #cmd("THTP460") because it deletes it. It cannot take
-it over from #cmd("THTP451") or from an older FMID. If the system is at 4.5.1
-and you install 4.7.0, the SYSMOD does not own the module, and the install
+SMP keys the ownership of a module on its name. The SYSMOD of 4.7.1 can take
+over #cmd("HTTPD") from #cmd("THTP470") or #cmd("THTP460") because it deletes
+both. It cannot take it over from #cmd("THTP451") or from an older FMID. If the
+system is at 4.5.1 and you install 4.7.1, the SYSMOD does not own the module, and the install
 copies nothing. This rule is SMP's and holds for every pair of releases. It was
 run for 4.4.0 and 4.5.1 on a TK5 system: every step of the install job of 4.5.1
 ended with return code 0000, the #cmd("APPLY") had no #cmd("HMA2380") line, and
@@ -140,7 +146,7 @@ UFSD 2.0. A system at 4.5.0 or 4.5.1 installs the package of 4.6.0, and a
 system at 4.4.0 the package of 4.5.0 first. A system at 4.0.x needs the
 packages of 4.1.0, 4.2.0, 4.3.0, 4.4.0, 4.5.0 and 4.6.0. The hop from 4.0.x to
 4.1.0 is different from the others, and @ug-upgrade-40x describes it. Then go
-on with this chapter.
+on with this chapter, as from 4.6.0.
 
 == Before You Start <ug-upgrade-before>
 
@@ -151,12 +157,13 @@ replaces.
 
 *The server modules.*
 #idx("HTTPLUA")#idx("HTTPREXX")
-HTTPLUA and HTTPREXX, the server modules for Lua and REXX, read their scripts
-through the session that HTTPD gives them. Under HTTPD 4.7.0 they need a build
-for UFSD 2.0. They are not part of the HTTPD package, so the upgrade does not
+This check is for an upgrade from 4.6.0. From 4.7.0 your server modules stay as
+they are. HTTPLUA and HTTPREXX, the server modules for Lua and REXX, read
+their scripts through the session that HTTPD gives them. Under HTTPD 4.7 they
+need a build for UFSD 2.0. They are not part of the HTTPD package, so the upgrade does not
 replace them. If you use HTTPLUA, have its build for UFSD 2.0 ready before you
 stop the servers, and replace HTTPLUA together with HTTPD. That build comes
-with HTTPLUA 1.0.0. No published level of HTTPREXX runs under HTTPD 4.7.0: the
+with HTTPLUA 1.0.0. No published level of HTTPREXX runs under HTTPD 4.7: the
 pre-release 1.0.0-dev is built for UFSD 1.x. If you use HTTPREXX, do not start
 the upgrade: stay on HTTPD 4.6.0 with UFSD 1.5.x until HTTPREXX 1.0.0 is out.
 Some of your Lua scripts may need a change for HTTPLUA 1.0.0 (@ug-upgrade-lua).
@@ -214,9 +221,10 @@ before you submit the job. Your procedure and your Parmlib member belong in
 A way back is yours to build, outside SMP. Copy #cmd("HTTPD.LINKLIB") to a data
 set of another name before the upgrade, with the utility you prefer. In an
 emergency a #cmd("STEPLIB") that names the copy starts the old modules. The
-copy needs an APF entry of its own for that. The old modules work with a
-UFSD 1.5.x only, so this way back needs the way back of UFSD as well (see
-"Going Back" in the _UFSD User's Guide_). This book shows no session of it.
+copy needs an APF entry of its own for that. A copy of 4.7.0 runs with the
+UFSD 2.0 that is there. The modules of 4.6.0 work with a UFSD 1.5.x only, so
+the way back to 4.6.0 needs the way back of UFSD as well (see "Going Back" in
+the _UFSD User's Guide_). This book shows no session of either way back.
 
 *The STEPLIB.* Look at the #cmd("STEPLIB") of your procedure. If it names a
 development library before #cmd("HTTPD.LINKLIB"), that library wins, and the
@@ -225,7 +233,37 @@ The system takes the first library of the concatenation that has the module.
 "The Started Task and the Package" in the _HTTPD Reference_, section "The
 STEPLIB", has the rule.
 
+== Upgrading from 4.7.0 <ug-upgrade-471>
+
+#idx("upgrade", "from 4.7.0")
+Goal: the system runs HTTPD 4.7.1. The upgrade changes the load modules of HTTPD
+and nothing else that you own: UFSD, the document root disk, your procedure, your
+Parmlib member, your RAKF definitions and your server modules stay as they are.
+
++ Check the present level and keep a copy of the load library, as in
+  @ug-upgrade-before. In the control statements name #cmd("THTP470") as the
+  present level and #cmd("THTP471") as the new one.
++ Send the two XMIT files of 4.7.1 (@ug-upgrade-upload).
++ Stop HTTPD. UFSD may keep running.
++ Edit and submit the install job of 4.7.1 (@ug-upgrade-job). In its output,
+  look for five #cmd("HMA2240") lines and five #cmd("HMA2380") lines, as in
+  @ug-upgrade-result. The #cmd("APPLY") of an upgrade ends with return code 0004,
+  because SMP has no backup of a function that it deletes
+  (#cmd("HMA2461")).
++ Start HTTPD and try it. Message #cmd("HTTPD000I") shows 4.7.1.
++ Run the accept job (@ug-upgrade-accept).
+
+*What is different from 4.7.0.* HTTPD now waits for the whole body of a POST
+before it calls a module. A body that stays incomplete gets
+#cmd("408 Request Timeout"). The time limit comes from #cmd("CLIENT_TIMEOUT")
+(@ug-config). The sample library has no change for 4.7.1.
+
 == Upgrading from 4.6.0 <ug-upgrade-hop>
+
+The captures of this section are of an upgrade to 4.7.0. An upgrade to 4.7.1 has
+the same steps. Its new SYSMOD is #cmd("THTP471"), which deletes #cmd("THTP470")
+and #cmd("THTP460"). Name #cmd("THTP471") where the control statements below name
+#cmd("THTP470").
 
 An upgrade has the same tasks as an installation, without the allocation, and
 with the upgrade of UFSD in the middle.
@@ -604,7 +642,7 @@ hop that needs the allocation job. Every hop after it does not.
   which accepts the function as well. Then install 4.6.0 with its install job
   and its accept job, as in @ug-upgrade-job and @ug-upgrade-accept. These hops
   skip the allocation job.
-+ Upgrade to 4.7.0 as in @ug-upgrade-hop.
++ Upgrade to 4.7.1 as in @ug-upgrade-hop.
 
 The install of 4.1.0 leaves the old libraries as they were. After the
 crossing, check these points:
@@ -737,6 +775,10 @@ can contain a thing that your member lacks. Compare your member with the new
 sample #cmd("HTTPD.SAMPLIB(HTTPPRM0)"), and your
 procedure with #cmd("HTTPD.SAMPLIB(HTTPD)"), by eye or with the compare tool
 of your system.
+
+*New in 4.7.1.* HTTPD waits for the whole body of a POST. A client that announces
+more bytes in #cmd("Content-Length") than it sends, and then waits, gets
+#cmd("408 Request Timeout") instead of a run of the module.
 
 *New in 4.7.0.* The sample procedure has #cmd("STCGRP=STARTED"), where it had
 #cmd("STCGRP=USER") before. Otherwise the sample members differ from those of

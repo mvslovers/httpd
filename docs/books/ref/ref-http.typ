@@ -223,9 +223,41 @@ The server reads a body only for a POST. It handles the body this way.
   read the body there either, and does not answer 413, but runs the module
   after the authentication check. The module reads the body from the socket
   itself, as it does for a PUT. The connection closes after the response.
-- Otherwise the server reads the body with one non-blocking read of at most
-  #cmd("Content-Length") bytes. If this read fails, the server closes the
-  connection without a response.
+- Otherwise, if the request has a #cmd("Content-Type") header, the server reads
+  the body until all #cmd("Content-Length") bytes are there. It does not read
+  more than that.
+
+#idx("request body", "time limit")
+#idx("408 Request Timeout")
+#idx("CLIENT_TIMEOUT", "request body")
+A body may arrive in several pieces. For such a body, no module runs, and no
+login step, before the last byte is there. The server reads the body before it
+checks the login, and the request holds a worker while the server waits. These are the limits.
+
+#tab(caption: [A request body that does not arrive])[
+  #table(columns: (2.6in, 1fr),
+    [Event], [What the server does],
+    [No new byte for #cmd("CLIENT_TIMEOUT") seconds.], [Answers
+      #cmd("408 Request Timeout") and closes the connection.],
+    [The body is not complete after three times #cmd("CLIENT_TIMEOUT").],
+    [Answers #cmd("408 Request Timeout") and closes the connection.],
+    [The client closes the connection, or the socket fails.], [Closes the
+      connection without a response.],
+    [The server is stopping.], [Closes the connection without a response.],
+  )
+]
+
+In all four cases no module runs, and a POST to #cmd("/login") logs nobody in.
+With the default of 10, the two limits are 10 and 30 seconds. They count in whole
+seconds, so a limit can end up to one second late. #cmd("KEEPALIVE_TIMEOUT") does
+not apply to the body, also on a connection that has served a request before.
+#cmd("CLIENT_TIMEOUT_MSG") and #cmd("CLIENT_TIMEOUT_DUMP") do not apply either:
+the server writes no console line. A client that announces more bytes in
+#cmd("Content-Length") than it sends, and then waits, gets the 408.
+
+#note[Before HTTPD 4.7.1 the server read the body once and took what had arrived
+for the whole body. A module could run with a part of it. If the headers arrived
+alone, the server closed the connection without a response.]
 
 #idx("Content-Type", "form body")#idx("charset")
 The server translates the body from ASCII to EBCDIC. If the media type in
@@ -240,6 +272,10 @@ Blanks and tabs may stand in front of the semicolon. The server does not
 evaluate the parameters: a #cmd("charset") does not change how it translates
 the body. A longer media type that only starts with the same characters, such
 as #cmd("application/x-www-form-urlencodedx"), is not a form.
+
+#note[*A defect* (httpd#637): a form body of exactly 3999 bytes loses its last
+field. #cmd("POST_STRING") is complete, but that field gets no #cmd("POST_")
+variable.]
 
 #note[Before HTTPD 4.6.0 the whole value of the header was compared. A form
 with a parameter gave #cmd("POST_STRING") and no fields, and so a login at
@@ -309,6 +345,7 @@ the result if the buffer is too small. The server uses it for the value of the
 #idx("401 Unauthorized")
 #idx("403 Forbidden")
 #idx("404 Not Found")
+#idx("408 Request Timeout")
 #idx("500 Internal Server Error")
 #idx("503 Service Unavailable")
 #idx("505 HTTP Version Not Supported")
@@ -343,6 +380,8 @@ one line of #cmd("text/plain").
       #cmd("404 document \"path\" not found"), with the decoded path.],
     [405], [Method Not Allowed], [A method that the server does not know
       (@ref-http-methods).],
+    [408], [Request Timeout], [The body of a POST did not arrive in time
+      (@ref-http-body).],
     [413], [Payload Too Large], [A body of more than 3999 bytes, for a route
       without a program (@ref-http-body).],
     [414], [URI Too Long], [A request line of more than 3998 characters.],
@@ -384,25 +423,25 @@ method that the client sent. A HEAD gets the same status 200 and the header
 #idx("status codes", "phrase table")
 #idx("HTTPD909E")
 A module calls the server to write the status line. The server knows the
-phrases of these 26 codes only.
+phrases of these 27 codes only.
 
 #tab(caption: [The status codes that the server can write])[
   #table(columns: (0.5in, 1.7in, 0.5in, 1.7in),
     [Code], [Phrase], [Code], [Phrase],
-    [200], [OK], [404], [Not Found],
-    [201], [Created], [405], [Method Not Allowed],
-    [202], [Accepted], [409], [Conflict],
-    [204], [No Content], [410], [Gone],
-    [206], [Partial Content], [412], [Precondition Failed],
-    [301], [Moved Permanently], [413], [Payload Too Large],
-    [302], [Moved Temporarily], [414], [URI Too Long],
-    [303], [See Other], [429], [Too Many Requests],
-    [304], [Not Modified], [500], [Internal Server Error],
-    [400], [Bad Request], [501], [Not Implemented],
-    [401], [Unauthorized], [502], [Bad Gateway],
-    [403], [Forbidden], [503], [Service Unavailable],
-    [], [], [505], [HTTP Version Not Supported],
-    [], [], [507], [Insufficient Storage],
+    [200], [OK], [408], [Request Timeout],
+    [201], [Created], [409], [Conflict],
+    [202], [Accepted], [410], [Gone],
+    [204], [No Content], [412], [Precondition Failed],
+    [206], [Partial Content], [413], [Payload Too Large],
+    [301], [Moved Permanently], [414], [URI Too Long],
+    [302], [Moved Temporarily], [429], [Too Many Requests],
+    [303], [See Other], [500], [Internal Server Error],
+    [304], [Not Modified], [501], [Not Implemented],
+    [400], [Bad Request], [502], [Bad Gateway],
+    [401], [Unauthorized], [503], [Service Unavailable],
+    [403], [Forbidden], [505], [HTTP Version Not Supported],
+    [404], [Not Found], [507], [Insufficient Storage],
+    [405], [Method Not Allowed], [], [],
   )
 ]
 
@@ -503,8 +542,11 @@ again for each line. The limit is #cmd("KEEPALIVE_TIMEOUT") seconds for the
 second and each later request of a connection. It is #cmd("CLIENT_TIMEOUT")
 seconds for the first request.
 
-When the time is up, the server closes the connection. It sends no HTTP
-response. If the server has received at least one character of the request and
+The body of a POST has limits of its own, and a response when one ends
+(@ref-http-body).
+
+When the time for a line is up, the server closes the connection. It sends no
+HTTP response. If the server has received at least one character of the request and
 #cmd("CLIENT_TIMEOUT_MSG") is on, it writes a line to the console. If
 #cmd("CLIENT_TIMEOUT_DUMP") is on, a dump of the received text follows. Both
 keywords are on by default. The line has no message ID.
