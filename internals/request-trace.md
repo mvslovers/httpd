@@ -34,9 +34,9 @@ a stalled request to a worker and a phase. Off unless the Parmlib says
 `TM_OPEN` (accept, queue) `TM_RUN` (a worker took it) `TM_LINE1` `TM_REQ`
 `TM_PARSE` `TM_CRED` `TM_ROUTE` `TM_LINK0` `TM_LINK1` `TM_SND1` `TM_SNDL`
 `TM_DONE` `TM_END` `TM_CLOSE`. A mark is set once (`trc_mark`) except `TM_SNDL`,
-which follows the last `send()`. Counters per request: `polls` (0.5 s read
-waits in `http_gets`), `txn` / `txms` (calls and time in `send()`), `txst`
-(pauses when the window is closed: `send_wait`, called from `send_raw_all` for a
+which follows the last `send()`. Counters per request: `polls` (read waits:
+0.5 s each in `http_gets`, 0.05 s each in `read_body` for a POST body), `txn` /
+`txms` (calls and time in `send()`), `txst` (pauses when the window is closed: `send_wait`, called from `send_raw_all` for a
 chunked response and from `http_send_pause` for the body of a static file).
 
 The hypotheses the marks separate: a wait before a worker takes the connection

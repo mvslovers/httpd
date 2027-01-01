@@ -383,8 +383,9 @@ among them, and the request is still running.
       readout for a request that is still running.],
     [#cmd("run") to #cmd("close")], [The milliseconds from the start to each
       phase, or #cmd("-") if the request never got there (the next table).],
-    [#cmd("polls")], [How often the server waited half a second for the next
-      data of the request line or of a header line.],
+    [#cmd("polls")], [How often the server waited for more data from the
+      client: half a second for the request line or a header line and, from
+      HTTPD 4.7.1, 0.05 second for the body of a POST.],
     [#cmd("txn")], [The number of calls of #cmd("send") for the request,
       including calls that sent nothing.],
     [#cmd("txst")], [How often the server paused for a tenth of a second

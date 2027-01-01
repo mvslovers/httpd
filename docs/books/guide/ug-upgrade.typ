@@ -157,9 +157,10 @@ replaces.
 
 *The server modules.*
 #idx("HTTPLUA")#idx("HTTPREXX")
-HTTPLUA and HTTPREXX, the server modules for Lua and REXX, read their scripts
-through the session that HTTPD gives them. Under HTTPD 4.7 they need a build
-for UFSD 2.0. They are not part of the HTTPD package, so the upgrade does not
+This check is for an upgrade from 4.6.0. From 4.7.0 your server modules stay as
+they are. HTTPLUA and HTTPREXX, the server modules for Lua and REXX, read
+their scripts through the session that HTTPD gives them. Under HTTPD 4.7 they
+need a build for UFSD 2.0. They are not part of the HTTPD package, so the upgrade does not
 replace them. If you use HTTPLUA, have its build for UFSD 2.0 ready before you
 stop the servers, and replace HTTPLUA together with HTTPD. That build comes
 with HTTPLUA 1.0.0. No published level of HTTPREXX runs under HTTPD 4.7: the
@@ -220,9 +221,10 @@ before you submit the job. Your procedure and your Parmlib member belong in
 A way back is yours to build, outside SMP. Copy #cmd("HTTPD.LINKLIB") to a data
 set of another name before the upgrade, with the utility you prefer. In an
 emergency a #cmd("STEPLIB") that names the copy starts the old modules. The
-copy needs an APF entry of its own for that. The old modules work with a
-UFSD 1.5.x only, so this way back needs the way back of UFSD as well (see
-"Going Back" in the _UFSD User's Guide_). This book shows no session of it.
+copy needs an APF entry of its own for that. A copy of 4.7.0 runs with the
+UFSD 2.0 that is there. The modules of 4.6.0 work with a UFSD 1.5.x only, so
+the way back to 4.6.0 needs the way back of UFSD as well (see "Going Back" in
+the _UFSD User's Guide_). This book shows no session of either way back.
 
 *The STEPLIB.* Look at the #cmd("STEPLIB") of your procedure. If it names a
 development library before #cmd("HTTPD.LINKLIB"), that library wins, and the

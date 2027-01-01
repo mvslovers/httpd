@@ -230,9 +230,9 @@ The server reads a body only for a POST. It handles the body this way.
 #idx("request body", "time limit")
 #idx("408 Request Timeout")
 #idx("CLIENT_TIMEOUT", "request body")
-A body may arrive in several pieces. No module runs, and no login step, before
-the last byte is there. The server reads the body before it checks the login,
-and the request holds a worker while the server waits. These are the limits.
+A body may arrive in several pieces. For such a body, no module runs, and no
+login step, before the last byte is there. The server reads the body before it
+checks the login, and the request holds a worker while the server waits. These are the limits.
 
 #tab(caption: [A request body that does not arrive])[
   #table(columns: (2.6in, 1fr),
