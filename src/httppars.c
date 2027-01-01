@@ -253,13 +253,13 @@ postdata:
         /* nobody left to answer */
         httpc->keepalive = 0;
         goto failed;
+    default:                    /* BODY_COMPLETE */
+        break;
     }
 
     buf = httpc->buf;
     http_atoe(buf, datalen);
     buf[datalen] = 0;
-
-    // wtof("%s: datalen=%d buf=\"%s\"", __func__, datalen, buf);
 
     /* create "POST_STRING" environment variable */
     if (http_set_env(httpc, "POST_STRING", buf)) goto failed;
@@ -326,7 +326,7 @@ quit:
 static int
 read_body(HTTPC *httpc, int datalen)
 {
-    HTTPD       *httpd      = httpc->httpd;
+    const HTTPD *httpd      = httpc->httpd;
     unsigned    seconds     = httpd->cfg_client_timeout;
     int         got         = 0;
     int         len;
