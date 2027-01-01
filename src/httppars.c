@@ -14,6 +14,21 @@
    would replace them, variable names being compared without case (#535). */
 #define PARAM_RESERVED  "STRING"
 
+/* One recv() asks for no more than this (mvslovers/libc370#154). */
+#define BODY_PIECE      256
+
+/* Pause while the socket has nothing for us, in 0.01 s. */
+#define BODY_PAUSE      5
+
+/* A body may take this many times CLIENT_TIMEOUT from its first wait to its
+   last byte.  Without that limit a client sending one byte at a time holds a
+   worker for hours, and the body is read before the login is checked. */
+#define BODY_TOTAL      3
+
+/* what read_body() reports */
+enum { BODY_COMPLETE, BODY_TIMEOUT, BODY_LOST };
+
+static int read_body(HTTPC *httpc, int datalen);
 static int http_set_post_env(HTTPC *httpc, const UCHAR *name, const UCHAR *value);
 
 /* http_parse() - client state CSTATE_PARSE
@@ -27,7 +42,7 @@ httppars(HTTPC *httpc)
 {
     int     rc      = 0;
     UCHAR   *buf    = httpc->buf;
-    int     len     = CBUFSIZE-1;
+    int     form    = 0;
     int     pos     = 0;
     int     datalen = 0;
     int     nparam  = 0;
@@ -166,6 +181,17 @@ badrequest:
     httpc->state = CSTATE_DONE;
     goto quit;
 
+timedout:
+    /* the announced body did not arrive in time */
+    httpc->keepalive = 0;
+    http_resp(httpc, 408);
+    http_printf(httpc, "Cache-Control: no-store\r\n");
+    http_printf(httpc, "Content-Type: text/plain\r\n");
+    http_printf(httpc, "\r\n");
+    http_printf(httpc, "408 Request Timeout\n");
+    httpc->state = CSTATE_DONE;
+    goto quit;
+
 postdata:
     /* classify the request body (RFC 7230 §3.3.3) before reading it */
     {
@@ -211,32 +237,37 @@ postdata:
 
     /* what type of POST data do we have */
     p = http_get_env(httpc, "HTTP_CONTENT-TYPE");
-    if (!p) goto nodata;
+    if (!p) goto nodata;        /* the body is the module's to read */
 
     // wtof("%s: HTTP_CONTENT-TYPE=\"%s\"", __func__, p);
 
-    /* if not form data then leav it alone */
-    if (!httpform(p)) goto postother;
+    form = httpform(p);
 
-    /* retrieve the form data and decode into "POST_..." variables.  Read at
-       most the declared Content-Length so we never slurp bytes belonging to a
-       pipelined next request (single non-blocking recv -- see S7 scope). */
-    memset(httpc->buf, 0, CBUFSIZE);
+    /* the whole body, or no module is called for it (#634).  Read at most the
+       declared Content-Length so we never slurp bytes belonging to a pipelined
+       next request. */
+    switch (read_body(httpc, datalen)) {
+    case BODY_TIMEOUT:
+        goto timedout;
+    case BODY_LOST:
+        /* nobody left to answer */
+        httpc->keepalive = 0;
+        goto failed;
+    }
+
     buf = httpc->buf;
-    len = datalen;
-    rc = recv(httpc->socket, buf, len, 0);
-    if (rc < 0) goto failed;
-    
-    // wtodumpf(buf, rc, "%s recv()", __func__);
-    
-    http_atoe(buf, rc);
-    buf[rc] = 0;
+    http_atoe(buf, datalen);
+    buf[datalen] = 0;
 
-    // wtof("%s: recv() rc=%d buf=\"%s\"", __func__, rc, buf);
-    
+    // wtof("%s: datalen=%d buf=\"%s\"", __func__, datalen, buf);
+
     /* create "POST_STRING" environment variable */
     if (http_set_env(httpc, "POST_STRING", buf)) goto failed;
 
+    /* if not form data then leave it alone */
+    if (!form) goto nodata;
+
+    /* retrieve the form data and decode into "POST_..." variables */
     /* parse string into "POST_..." variables; append a trailing "&" so the
        loop terminates the last field (position-based, no strcat rescan) */
     {
@@ -260,26 +291,6 @@ postdata:
             if (http_set_post_env(httpc, buf, p)) goto failed;
         }
     }
-    goto nodata;
-
-postother:
-    /* some other POST data to be received -- read at most Content-Length */
-    memset(httpc->buf, 0, CBUFSIZE);
-    buf = httpc->buf;
-    len = datalen;
-    rc = recv(httpc->socket, buf, len, 0);
-    if (rc < 0) goto failed;
-    
-    // wtodumpf(buf, rc, "%s recv()", __func__);
-    
-    http_atoe(buf, rc);
-    buf[rc] = 0;
-
-    // wtof("%s: recv() rc=%d buf=\"%s\"", __func__, rc, buf);
-    
-    /* create "POST_STRING" environment variable */
-    if (http_set_env(httpc, "POST_STRING", buf)) goto failed;
-
 nodata:
     /* if the request had a body we didn't read, disable keep-alive
        to prevent body data from poisoning the next request */
@@ -298,6 +309,69 @@ quit:
     httpc->substate = 0;
     http_exit("httppars(), rc=%d\n", rc);
     return rc;
+}
+
+/* read_body() - read datalen bytes of request body into the client buffer,
+** in as many pieces as they arrive in.
+**
+** The socket is non-blocking, so recv() returns what is there, and EWOULDBLOCK
+** when that is nothing.  We wait CLIENT_TIMEOUT for the next byte (0 = 10 s)
+** and BODY_TOTAL times that for the whole body.  The time is looked at only
+** when there is nothing to read: bytes that have arrived are never refused
+** because this worker was late to fetch them.
+**
+** BODY_LOST: the client closed, the socket failed or the server is stopping.
+** datalen is at most CBUFSIZE-1, so a 0 byte always follows the body.
+*/
+static int
+read_body(HTTPC *httpc, int datalen)
+{
+    HTTPD       *httpd      = httpc->httpd;
+    unsigned    seconds     = httpd->cfg_client_timeout;
+    int         got         = 0;
+    int         len;
+    int         rc;
+    unsigned    ecb;
+    time64_t    now;
+    time64_t    idle_end;   /* no new byte by then: give up */
+    time64_t    body_end;   /* body not complete by then: give up */
+
+    if (seconds == 0) seconds = 10;
+
+    memset(httpc->buf, 0, CBUFSIZE);
+
+    time64(&now);
+    __64_add_u32(&now, seconds, &idle_end);
+    __64_add_u32(&now, seconds * BODY_TOTAL, &body_end);
+
+    while (got < datalen) {
+        len = datalen - got;
+        if (len > BODY_PIECE) len = BODY_PIECE;
+
+        rc = recv(httpc->socket, httpc->buf + got, len, 0);
+        if (rc > 0) {
+            got += rc;
+            time64(&now);
+            __64_add_u32(&now, seconds, &idle_end);
+            continue;
+        }
+        if (rc == 0 || errno != EWOULDBLOCK) return BODY_LOST;
+
+        /* shutdown waits for the workers, so every worker wait has to
+           honor quiesce (#122, #205) */
+        if (httpd->flag & (HTTPD_FLAG_QUIESCE | HTTPD_FLAG_SHUTDOWN))
+            return BODY_LOST;
+
+        time64(&now);
+        if (__64_cmp(&now, &idle_end) == __64_LARGER ||
+            __64_cmp(&now, &body_end) == __64_LARGER) return BODY_TIMEOUT;
+
+        if (HTTP_TRACING(httpc)) httptrc_poll(httpc);
+        ecb = 0;
+        cthread_timed_wait(&ecb, BODY_PAUSE, 0);
+    }
+
+    return BODY_COMPLETE;
 }
 
 

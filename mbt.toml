@@ -520,8 +520,9 @@ rent = false          # mbtcheck.h keeps file-static counters
 mvs = false           # stands in for httpd.h and libufs -> host only
 sources = ["test/tstufsgn.c", "src/httpgive.c"]
 
-# A parameter named STRING leaves QUERY_STRING / POST_STRING alone (issue
-# #535).  Drives httppars() with a query and a form body.  Host only.
+# httppars(): a parameter named STRING leaves QUERY_STRING / POST_STRING alone
+# (issue #535), and a POST body that arrives in pieces is read whole (issue
+# #634).  Drives it with a query and a scripted socket.  Host only.
 [test.TSTQSTR]
 rent = false          # mbtcheck.h keeps file-static counters
 mvs = false           # stands in for httpd.h and the socket -> host only

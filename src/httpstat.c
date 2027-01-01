@@ -29,6 +29,7 @@ httpstat(int code)
     case 403: return "403 Forbidden";
     case 404: return "404 Not Found";
     case 405: return "405 Method Not Allowed";
+    case 408: return "408 Request Timeout";
     case 409: return "409 Conflict";
     case 410: return "410 Gone";
     case 412: return "412 Precondition Failed";
