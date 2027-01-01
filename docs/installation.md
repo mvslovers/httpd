@@ -928,7 +928,9 @@ the function is applied and not accepted, and the staging library
 `HTTPD.HTTPLOAD` is still on the disk.
 
 **What a good run looks like.** Every step `COND CODE 0000`, and in the SMP
-output (these lines are from 4.7.0; yours name `THTP471`):
+output (these lines are from an upgrade from 4.6.0 to 4.7.0; yours name
+`THTP471`, and on an upgrade from 4.7.0 the `HMA2240` line names `HTPLINK`, not
+`LINKLIB`):
 
 ```
 HMA3930    SYSMOD THTP470 SUCCESSFULLY RECEIVED
