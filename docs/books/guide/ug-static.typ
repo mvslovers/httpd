@@ -523,7 +523,7 @@ at most once in 60 seconds, and answers with the status
 #cmd("503 Service Unavailable") and the body
 #cmd("503 file system not available: UFSD not reachable or a different level").
 The usual cause is that UFSD does not run, or that it is of the other line:
-HTTPD 4.7.0 needs UFSD 2.0 (@ug-install-ufsd). The answer does not say which it
+HTTPD 4.7 needs UFSD 2.0 (@ug-install-ufsd). The answer does not say which it
 is.
 
 The same holds after UFSD is stopped or restarted while HTTPD runs. As long as

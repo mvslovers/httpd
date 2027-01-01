@@ -428,6 +428,14 @@ server had received. A client that reuses a connection after more than the
 keep-alive time finds it closed. That is not a fault of the server. Send the
 next request on a new connection.
 
+#idx("408 Request Timeout")
+*The client gets 408 Request Timeout.* The body of a POST did not arrive in time:
+no new byte for #cmd("CLIENT_TIMEOUT") seconds, or not all of it after three
+times that. The module of the route did not run. Either the
+#cmd("Content-Length") of the client is larger than the body that it sends, or
+the client is slow. For a slow client, raise #cmd("CLIENT_TIMEOUT")
+(@ug-config). HTTPD writes no console message. This applies from HTTPD 4.7.1.
+
 *The client waits for the data and the connection ends.* When the client does
 not take data, the server tries again every 0.1 second. After 100 tries
 without progress, that is 10 seconds, it gives up on the client and writes

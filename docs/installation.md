@@ -41,7 +41,7 @@ One placeholder is used throughout:
 
 | | |
 |---|---|
-| `<version>` | the release, e.g. `4.7.0` — it appears in every shipped file name |
+| `<version>` | the release, e.g. `4.7.1` — it appears in every shipped file name |
 
 It is already filled in inside the shipped jobs; you only need it to recognise
 which file is which.
@@ -56,20 +56,38 @@ that.
 comes with HTTPD 4.5.1, but SMP did not install it and does not know it, so the
 upgrade rules below do not apply. Follow [TK5 Update 6](#tk5-update-6).
 
-**Upgrading from 4.6.0 needs nothing uninstalled first.** This release's SYSMOD
-(FMID `THTP470`) carries `DELETE(THTP460)`, so SMP deletes the modules of 4.6.0
-from `HTTPD.LINKLIB` and copies the new ones into it during the same APPLY, and
-ownership of each module moves with them. **The upgrade includes UFSD: HTTPD
-4.7.0 works with UFSD 2.0 only**, and HTTPD 4.6.0 and earlier do not work with
-it ([UFSD is optional](#ufsd-is-optional-and-what-it-costs-you-is-static-files)).
+**Upgrading from 4.7.0 or from 4.6.0 needs nothing uninstalled first.** This
+release is HTTPD 4.7.1. Its SYSMOD (FMID `THTP471`) deletes both `THTP470` and
+`THTP460`, so SMP deletes the modules of either level from `HTTPD.LINKLIB` and
+copies the new ones into it during the same APPLY, and ownership of each module
+moves with them. A 4.6.0 system does not install 4.7.0 first.
+
+**From 4.7.0** UFSD, the webroot disk, your procedure, your Parmlib member and
+your RAKF definitions stay as they are, and so do your server modules. Upload the
+two XMIT files (step 3), stop HTTPD (step 5), skip step 4, submit the install job
+(step 6), start and try the server (step 10), then submit the accept job
+([step 10a](#10a-accept-the-sysmod)).
+
+**What changes for a client with 4.7.1.** HTTPD now waits for the whole body of a
+`POST` that has a `Content-Type` header and a `Content-Length` of 1 to 3999
+bytes; 4.7.0 and earlier read it once and passed on what had arrived. If no new
+byte arrives for `CLIENT_TIMEOUT` seconds (default 10), or the body is not
+complete after three times that, the request is answered with
+`408 Request Timeout` and no module runs. Raise `CLIENT_TIMEOUT` if a client needs
+longer to send its body.
+
+**From 4.6.0 the upgrade includes UFSD: HTTPD 4.7 works with UFSD 2.0 only**, and
+HTTPD 4.6.0 and earlier do not work with it
+([UFSD is optional](#ufsd-is-optional-and-what-it-costs-you-is-static-files)). The
+next paragraphs, down to "Coming from an older release", are for this upgrade.
 
 **Check your server modules before you start.** HTTPLUA and HTTPREXX, the server
 modules for Lua and REXX, read their scripts through the session that HTTPD gives
-them. Under HTTPD 4.7.0 they need a build for UFSD 2.0. They are not part of the
+them. Under HTTPD 4.7 they need a build for UFSD 2.0. They are not part of the
 HTTPD package, so the upgrade does not replace them. If you use HTTPLUA, have its
 build for UFSD 2.0 ready before you stop the servers, and replace HTTPLUA
 together with HTTPD. That build comes with HTTPLUA 1.0.0. No published level of
-HTTPREXX runs under HTTPD 4.7.0: the pre-release 1.0.0-dev is built for UFSD
+HTTPREXX runs under HTTPD 4.7: the pre-release 1.0.0-dev is built for UFSD
 1.x. If you use HTTPREXX, do not start the upgrade: stay on HTTPD 4.6.0 with
 UFSD 1.5.x until HTTPREXX 1.0.0 is out.
 
@@ -97,7 +115,7 @@ The file requests come back with mvsMF 1.6.0, which is built for UFSD 2.0.
 HTTPLUA is such a program too. Replace it together with HTTPD.
 
 **Coming from an older release, go through the releases in turn.** This release
-deletes `THTP460` and nothing else. A SYSMOD that does not own a module cannot
+deletes `THTP470` and `THTP460` and nothing else. A SYSMOD that does not own a module cannot
 replace it: SMP selects none of them, copies nothing, and every step still ends
 `RC 00`. So bring the system to 4.6.0 first, with the packages of the releases
 and with UFSD 1.5.x, and then upgrade as above. A 4.5.0 or 4.5.1 system
@@ -292,7 +310,7 @@ runs, on a connection that stays open too. If every request gets `404`, look for
 (step 9). A server started with `UFS=0` has no file system handle and keeps the
 `404`.
 
-**HTTPD 4.7.0 needs UFSD 2.0.0 or later, of the 2.x line.** A release candidate
+**HTTPD 4.7 needs UFSD 2.0.0 or later, of the 2.x line.** A release candidate
 of 2.0.0 is below that minimum. UFSD 1.x does not work with it, and the other
 way round: this HTTPD gets no session from a UFSD 1.x, and HTTPD 4.6.0 or
 earlier gets none from a UFSD 2.0. The build for UFSD 1.5.x is HTTPD 4.6.0.
@@ -749,7 +767,7 @@ were run on a throwaway TK5 Update 6 system with a package built from the
 development source of 4.6.0. The rename, the allocation job, the install job,
 the start and the accept job were run again with a test package of 4.7.0.
 
-**Upgrade UFSD to 2.0 first.** HTTPD 4.7.0 works with UFSD 2.0 only, and
+**Upgrade UFSD to 2.0 first.** HTTPD 4.7 works with UFSD 2.0 only, and
 Update 6 comes with UFSD 1.5.2. Follow "TK5 Update 6" in the "Upgrading to UFSD
 2.0.0" chapter of the UFSD User's Guide. It stops HTTPD and converts the webroot
 disk.
@@ -910,7 +928,7 @@ the function is applied and not accepted, and the staging library
 `HTTPD.HTTPLOAD` is still on the disk.
 
 **What a good run looks like.** Every step `COND CODE 0000`, and in the SMP
-output:
+output (these lines are from 4.7.0; yours name `THTP471`):
 
 ```
 HMA3930    SYSMOD THTP470 SUCCESSFULLY RECEIVED
@@ -951,8 +969,8 @@ received and applied, not accepted.
 | `HTTPD.AHTTPLOD` | empty on a first installation; on an upgrade it still holds the **previous** release | the new release's modules |
 | `HTTPD.HTTPLOAD` (staging) | there | scratched |
 | `HTTPD.SAMPLIB` | there | there |
-| `LIST CDS SYSMOD(THTP470)` | `STATUS = REC APP` | `STATUS = REC APP ACC` |
-| `LIST ACDS SYSMOD(THTP470)` | not found | `STATUS = REC APP ACC RGN` |
+| `LIST CDS SYSMOD(THTP471)` | `STATUS = REC APP` | `STATUS = REC APP ACC` |
+| `LIST ACDS SYSMOD(THTP471)` | not found | `STATUS = REC APP ACC RGN` |
 | `RESTORE` | works on a first installation, refused on an upgrade | refused |
 | `REJECT` | do not: it removes the SYSMOD from the SMP library of received SYSMODs and the accept job then fails | refused |
 
@@ -1891,13 +1909,13 @@ The job runs four steps:
 
 | Step | What it does |
 |------|--------------|
-| `GUARD` | `LIST CDS SYSMOD(THTP470)`: looks for the function in the target zone. Ends RC 0 when it is there, RC 4 when it is not |
+| `GUARD` | `LIST CDS SYSMOD(THTP471)`: looks for the function in the target zone. Ends RC 0 when it is there, RC 4 when it is not |
 | `NOTAPPL` | runs only when `GUARD` ended above RC 0 and ends RC 8, to make the job fail in a place that says why |
-| `ACCEPT` | `ACCEPT S(THTP470) DIS(WRITE)`: copies the modules into `HTTPD.AHTTPLOD`, and on an upgrade deletes the previous release's from it |
+| `ACCEPT` | `ACCEPT S(THTP471) DIS(WRITE)`: copies the modules into `HTTPD.AHTTPLOD`, and on an upgrade deletes the previous release's from it |
 | `CLEANUP` | scratches `HTTPD.HTTPLOAD`, the staging library, now spent. Runs only when `GUARD` and `ACCEPT` both ended RC 0 |
 
 **The gate is the SMP inventory, not the return code of the install job.** `GUARD`
-asks SMP whether `THTP470` is applied. That is why it works after an upgrade,
+asks SMP whether `THTP471` is applied. That is why it works after an upgrade,
 where the install job's `APPLY` ends `COND CODE 0004` (see
 [step 6](#6-install)), and why it stops where it should: when the function is not
 applied (the `APPLYCHK` failed, the install job never ran, or a `RESTORE` took
@@ -1914,8 +1932,8 @@ before them. `CLEANUP` prints `IDC0550I ENTRY (A) HTTPD.HTTPLOAD DELETED`. If th
 cause and submit the job again.
 
 Then check the result the way the install job's was checked: `LIST CDS
-SYSMOD(THTP470)` now says `STATUS = REC APP ACC`, and `LIST ACDS
-SYSMOD(THTP470)` finds the function, `STATUS = REC APP ACC RGN`, with the five
+SYSMOD(THTP471)` now says `STATUS = REC APP ACC`, and `LIST ACDS
+SYSMOD(THTP471)` finds the function, `STATUS = REC APP ACC RGN`, with the five
 modules.
 
 **Submitting the accept job a second time ends in a JCL error, and that is
@@ -1926,10 +1944,10 @@ ERROR`, and `ACCEPT` and `CLEANUP` are flushed. Nothing was accepted again,
 nothing changed. The accept job runs once per release.
 
 > **Which package this was measured with.** The package that the CI builds for
-> this release did not exist when this was measured. The accept job, its `GUARD`,
+> 4.7.0 did not exist when this was measured. The accept job, its `GUARD`,
 > the second run and the two states in the table of step 6 were measured on
 > throwaway TK5 containers (SMP4 `HMASMP LVL 04.48`) with a test package built
-> by mbt 3.2.0 from the source of this release. On an upgrade HTTPD was started
+> by mbt 3.2.0 from the source of 4.7.0. On an upgrade HTTPD was started
 > between the two jobs and came up; requests to it in the state "applied, not
 > accepted" were not measured.
 
@@ -1981,7 +1999,7 @@ What this release put on the system:
 
 | | |
 |---|---|
-| FMID | `THTP470` |
+| FMID | `THTP471` |
 | Load modules | `HTTPD`, `HTTPDSRV`, `HTTPDM`, `HTTPDMTT`, `ABEND0C1` |
 | Target library | `HTTPD.LINKLIB`, known to SMP by the DD name `HTPLINK` (`LINKLIB` up to 4.6.0) |
 | Distribution library | `HTTPD.AHTTPLOD` |
@@ -1996,7 +2014,7 @@ What this release put on the system:
 > **Did you install a development build of `main`?** Its FMID is the one of the
 > release that `main` is heading for. A build of 4.5.0-dev carried `THTP450`,
 > which the job in step 2 names as well as the `THTP451` of 4.5.1, the
-> `THTP460` of 4.6.0 and the `THTP470` of this release; a
+> `THTP460` of 4.6.0, the `THTP470` of 4.7.0 and the `THTP471` of this release; a
 > development build of a later release carries an id that the job does not
 > name. Read
 > [the section on development builds](#you-installed-a-development-build-with-a-later-fmid)
@@ -2023,6 +2041,26 @@ follows the job.
 //             REGION=4096K
 //UCLIN   EXEC SMPAPP
 //SMPCNTL  DD  *
+ UCLIN CDS .
+  DEL SYSMOD(THTP471) MOD(HTTPD) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
+  DEL SYSMOD(THTP471) MOD(HTTPDSRV) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
+  DEL SYSMOD(THTP471) MOD(HTTPDM) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
+  DEL SYSMOD(THTP471) MOD(HTTPDMTT) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
+  DEL SYSMOD(THTP471) MOD(ABEND0C1) .
+ ENDUCL .
+ RESETRC .
  UCLIN CDS .
   DEL SYSMOD(THTP470) MOD(HTTPD) .
  ENDUCL .
@@ -2144,6 +2182,10 @@ follows the job.
  ENDUCL .
  RESETRC .
  UCLIN CDS .
+  DEL SYSMOD(THTP471) .
+ ENDUCL .
+ RESETRC .
+ UCLIN CDS .
   DEL SYSMOD(THTP470) .
  ENDUCL .
  RESETRC .
@@ -2177,6 +2219,26 @@ follows the job.
  RESETRC .
  UCLIN CDS .
   DEL SYSMOD(THTP400) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP471) MOD(HTTPD) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP471) MOD(HTTPDSRV) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP471) MOD(HTTPDM) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP471) MOD(HTTPDMTT) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
+  DEL SYSMOD(THTP471) MOD(ABEND0C1) .
  ENDUCL .
  RESETRC .
  UCLIN ACDS .
@@ -2280,6 +2342,10 @@ follows the job.
  ENDUCL .
  RESETRC .
  UCLIN ACDS .
+  DEL SYSMOD(THTP471) .
+ ENDUCL .
+ RESETRC .
+ UCLIN ACDS .
   DEL SYSMOD(THTP470) .
  ENDUCL .
  RESETRC .
@@ -2319,6 +2385,7 @@ follows the job.
 //LIST    EXEC SMPAPP
 //SMPCNTL  DD  *
  RESETRC .
+ LIST CDS  SYSMOD(THTP471) .
  LIST CDS  SYSMOD(THTP470) .
  LIST CDS  SYSMOD(THTP460) .
  LIST CDS  SYSMOD(THTP451) .
@@ -2328,6 +2395,7 @@ follows the job.
  LIST CDS  SYSMOD(THTP420) .
  LIST CDS  SYSMOD(THTP410) .
  LIST CDS  SYSMOD(THTP400) .
+ LIST ACDS SYSMOD(THTP471) .
  LIST ACDS SYSMOD(THTP470) .
  LIST ACDS SYSMOD(THTP460) .
  LIST ACDS SYSMOD(THTP451) .
@@ -2341,8 +2409,8 @@ follows the job.
 //
 ```
 
-**Why every `DEL` has a block of its own.** The job holds 73 `DEL` statements,
-39 against the CDS and 34 against the ACDS. Each one stands in its own
+**Why every `DEL` has a block of its own.** The job holds 85 `DEL` statements,
+45 against the CDS and 40 against the ACDS. Each one stands in its own
 `UCLIN`/`ENDUCL` pair, and a `RESETRC .` follows every `ENDUCL .`. Three
 facts of SMP 4 make that necessary (measured on TK5 with SMP 4,
 `HMASMP LVL 04.48`):
@@ -2369,7 +2437,9 @@ that a system does not hold, so its `UCLIN` step ends RC 08 and the `LIST` step
 RC 04 on the systems measured. Neither number says whether the removal worked; the
 stanzas of the `LIST` in step 3 do.
 
-The 73-statement job as printed was run on two TK5 systems with SMP 4
+**What was measured.** The job printed here, for 4.7.1, was not run. It is the
+73-statement job of 4.7.0 with the blocks and the `LIST` lines for `THTP471`
+added. The 73-statement job was run on two TK5 systems with SMP 4
 (`HMASMP LVL 04.48`), with a test package of 4.7.0. On both, the `UCLIN` step
 ended RC 08, there was no `HMA2293`, the `LIST` step ended RC 04, and all 18
 statements answered `NOT FOUND`.
@@ -2457,7 +2527,8 @@ the SYSMOD of 4.5.1 holds `DELETE(THTP450)`, so `THTP450` is a tombstone there
 too, in the CDS and in the ACDS, and likewise `THTP440` on a first install of
 4.5.0. A first install of 4.6.0 carries two, `THTP451` and `THTP450`, both with
 `DELBY = THTP460`, and a first install of 4.7.0 carries `THTP460` with
-`DELBY = THTP470`. `LIST` answers **RC 00** for those, not RC 04, so the
+`DELBY = THTP470`. A first install of 4.7.1 carries two, `THTP470` and `THTP460`,
+both with `DELBY = THTP471`. `LIST` answers **RC 00** for those, not RC 04, so the
 "RC 04 + empty list = free" rule above reads them as occupied — which is
 correct, the ids are spent and can never be reused.
 
@@ -2465,7 +2536,7 @@ correct, the ids are spent and can never be reused.
 4.4.0 → 4.5.0 → 4.5.1 → 4.6.0 → 4.7.0 carries eight, one for each id from
 `THTP400` to `THTP460`. A job that names only the release you are removing and its immediate
 predecessor leaves the older ones standing for good. That is why the job above
-names **every id HTTPD has ever spent** — `THTP470`, `THTP460`, `THTP451`, `THTP450`,
+names **every id HTTPD has ever spent** — `THTP471`, `THTP470`, `THTP460`, `THTP451`, `THTP450`,
 `THTP440`, `THTP430`, `THTP420`, `THTP410`, `THTP400` — rather than the ones this
 system happens to have seen.
 
@@ -2519,6 +2590,8 @@ Everything below was measured on throwaway TK5 containers with a test package of
 The answer to a `REJECT` after a `RESTORE` (`HMA2462`) comes from runs with the
 4.5.1 package. The `RESTORE` job below was run with 4.7.0 on a first
 installation on MVS/CE as well.
+
+**For 4.7.1 the id is `THTP471`**: name it where the jobs below name `THTP470`.
 
 **`RESTORE` works on a first installation.** With the install job's `APPLY`
 behind you and the accept job not run:
@@ -2621,7 +2694,7 @@ id is `THTP440`, on systems that held the development build `THTP450`.
   build under `THTP451`, a 4.6.0-dev build under `THTP460` and a 4.7.0-dev build
   under `THTP470`, which were not run.
 - For a development build of a later release, read `THTP450` below as the id of
-  that build and `THTP440` as `THTP470`. This reading was not measured.
+  that build and `THTP440` as `THTP471`. This reading was not measured.
 
 **What the job of step 2 does on such a system.** Measured with SMP 4
 (`HMASMP LVL 04.48`) on two systems. The TK5 system held 4.3.0 and 4.4.0,
@@ -2716,12 +2789,12 @@ HTTPD     LASTUPD         = THTP450  TYPE=ADD
           LMOD            = HTTPD
 ```
 
-`FMID = THTP470` is this release, and `FMID = THTP460`, `THTP451` or `THTP450`
+`FMID = THTP471` is this release, and `FMID = THTP470`, `THTP460`, `THTP451` or `THTP450`
 an earlier one or a development build that carries its id. The job of step 2 as
-printed names all four. An id later than `THTP470` means that you are in the
+printed names all five. An id later than `THTP471` means that you are in the
 right section. `THTP400`, `THTP410`, `THTP420`, `THTP430` and `THTP440` are releases
 that the job of step 2 removes, and this section is not yours either. Measured is
-`THTP450` as a development build; an id later than `THTP470` was not run.
+`THTP450` as a development build; an id later than `THTP471` was not run.
 
 Run the steps above with three changes to the job of step 2, in both zones:
 
@@ -2839,7 +2912,7 @@ were installed from the SMP package and not deployed with `mbt deploy`.
 ## 12a. Upgrading from 4.0.x
 
 > **Do this with the 4.1.0 package, not this release's.** This release deletes
-> `THTP460` only, so on a 4.0.x system — where the modules belong to `THTP400` —
+> `THTP470` and `THTP460` only, so on a 4.0.x system — where the modules belong to `THTP400` —
 > its install selects nothing and copies nothing while every step ends `RC 00`.
 > Download 4.1.0 from the releases page, follow the steps below with it, and
 > confirm the 4.1.0 banner. Then upgrade to 4.2.0, 4.3.0, 4.4.0, 4.5.0, 4.6.0 and
@@ -2944,6 +3017,7 @@ nothing above touches it.
 
 | Symptom | Likely cause |
 |---------|--------------|
+| A `POST` is answered `408 Request Timeout` | The body did not arrive in time: no new byte for `CLIENT_TIMEOUT` seconds, or not complete after three times that. Either `Content-Length` announces more bytes than the client sends, or the client is slow; for a slow client raise `CLIENT_TIMEOUT`. From HTTPD 4.7.1 |
 | Allocation job ends `CC 0008`, step `CHECK` RC 8, `ALLOC` not run | The libraries exist, so `CHECK` stopped the job before anything was allocated (see step 4). Either it was already run, or you are upgrading from 4.1.0 or later, where the libraries are already there and the APPLY replaces their contents. Skip step 4 — do not force it. If this is a TK5 or hand-filled system and HTTPD was never installed from SMP, the library is one SMP does not own: [rename it first](#a-library-that-smp-does-not-own) |
 | Allocation job ends `COND CODE 0000` with `IEF287I … NOT CATLGD 2` | The allocation job of a release before this one, run on a name that was already catalogued: it left an uncatalogued copy on the volume. Scratch it as [described here](#a-library-that-smp-does-not-own) |
 | Allocation job holds, console `IEF238D … REPLY DEVICE NAME OR 'CANCEL'` | `TGTVOL` or `DLBVOL` names a volume that is not mounted. Reply `CANCEL`, correct the volume in the `EXEC ALLOC` statement and submit again — step 4 |
@@ -2951,7 +3025,7 @@ nothing above touches it.
 | `RECV1`/`RECV2` fails, target exists | A previous release's `HTTPD.HTTPLOAD`/`HTTPD.SAMPLIB`, or something else allocated it. RECEIVE refuses to merge; scratch it and re-run |
 | `APPLY` RC 00, no `HMA2380` at all, library unchanged | The modules still belong to an FMID that this SYSMOD does not delete. Usually a release was skipped: see "Coming from an older release" above. `LIST CDS MOD(HTTPD)` names the owner in `FMID`/`RMID`. `NOT SEL` in the element summary is no sign either way, because a good upgrade prints it too. If the owner is the previous release, the SYSMOD's `++VER` is missing its `DELETE` — a packaging fault, not an operator one; report it |
 | `APPLY` ends `COND CODE 0004`, `HMA2461 … NOT FOUND ON SMPSCDS` | Normal on an upgrade: the deleted level has no backup entry. The install job ends there, and the accept job's `GUARD` asks the SMP inventory, not this return code |
-| Accept job ends `CC 0008`, `GUARD` RC 4, `NOTAPPL` RC 8, `ACCEPT` and `CLEANUP` not run | `THTP470` is not applied: the install job did not get as far as the `APPLY`, it never ran, or a `RESTORE` took the function out. Nothing was accepted and nothing scratched. Run the install job first ([step 10a](#10a-accept-the-sysmod)) |
+| Accept job ends `CC 0008`, `GUARD` RC 4, `NOTAPPL` RC 8, `ACCEPT` and `CLEANUP` not run | `THTP471` is not applied: the install job did not get as far as the `APPLY`, it never ran, or a `RESTORE` took the function out. Nothing was accepted and nothing scratched. Run the install job first ([step 10a](#10a-accept-the-sysmod)) |
 | Accept job ends `JOB FAILED - JCL ERROR`, `IEF212I … HTTPLOAD - DATA SET NOT FOUND` | The accept job was run before, and the staging library is gone. The function is accepted already; there is nothing to repeat |
 | Accept job: `GUARD` RC 0, `ACCEPT` RC 12, `HMA4012 … NOT FOUND ON SMPPTS LIBRARY` | A `REJECT` removed the SYSMOD between the two jobs. See [Applied, not accepted](#applied-not-accepted-before-the-accept-job) |
 | `APPLYCHK` ends non-zero, `APPLY` skipped | Read the SMP output — the check exists to stop before anything is written. A missing DD is the usual cause |
@@ -2968,7 +3042,7 @@ nothing above touches it.
 | `HTTPD042W SECURITY SYSTEM ACCEPTS ANY USERID, ALL LOGINS REFUSED`, and every login gets `401` | RAKF 1.2.x has no valid user table, for example because the load of `SYS1.SECURE.CNTL(USERS)` was rejected at the IPL (`RAKFUIDS2`, `RAKFUIDSX`). The console shows `RAKF0001` and `RAKF0002` before the message, and from 4.6.0 `HTTPD004W … RC=8`. Correct the table, IPL, then restart HTTPD: a running server does not test again. Paths that need no login are still served meanwhile |
 | `S RAKFUSER` ends `RAKFUIDS2 INPUT DATA INVALID OR OUT OF SEQ.`, `ABEND U0200` (TK5) | A `USERS` line has no password in columns 19-26, or a field sits in the wrong column — step 8 |
 | `HTTPD044W UNABLE TO INITIALIZE FILE SYSTEM` | HTTPD could not create the control block of its file system (a failed storage request). It does **not** mean that UFSD is down: without UFSD there is no message at the start — step 2. Static files fail with `404`; a module that does not use the file system is not affected |
-| `HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE` | A file request got no session from UFSD: it does not run, or it is of the other line (HTTPD 4.7.0 needs UFSD 2.0). The request got `503`. At most one line is written per 60 seconds, and nothing needs a restart of HTTPD once UFSD runs — step 2 |
+| `HTTPD043W UFSD NOT REACHABLE OR A DIFFERENT LEVEL, FILES UNAVAILABLE` | A file request got no session from UFSD: it does not run, or it is of the other line (HTTPD 4.7 needs UFSD 2.0). The request got `503`. At most one line is written per 60 seconds, and nothing needs a restart of HTTPD once UFSD runs — step 2 |
 | `HTTPD045E UFS READ ERROR RC=n, RESPONSE ABORTED: path, s SUPPRESSED` | UFSD could not read a file it had opened; `RC=52` is an I/O error. `path` is the page, or the included file when the error was inside a server-side include. At most one line is written per 60 seconds; `s` counts the errors held back in between. Look at UFSD's own messages and at the volume behind the webroot. The client gets no error status, because `200` was already sent: the body stops short and the connection is closed. A client on HTTP/1.0 that was sent an HTML page cannot tell that from the end of the file, so this line is the only sign. See [messages.md](https://github.com/mvslovers/httpd/blob/main/docs/messages.md) |
 | `HTTPD065W CLIENT a.b.c.d ABANDONED, NO SEND PROGRESS FOR 10 SEC, n BYTES SENT, s SUPPRESSED` | A client took no data at all for 10 seconds while HTTPD was sending it a response (a chunked HTTP/1.1 response, or the body of a static file), so the response was cut off and the connection closed. Not a fault of the server: usually a client that stopped reading or a peer that went away. If many different addresses appear together, look at TCP/IP on the MVS side. At most one line is written per 60 seconds; `s` counts the clients abandoned in between and not reported. See *Abandoned clients and the flood guard* in [messages.md](https://github.com/mvslovers/httpd/blob/main/docs/messages.md) |
 | One request out of many takes 25 to 150 seconds under sustained load, the rest answer in about a second, and no console message appears | A known issue in this release, independent of `RESIDENT=`: single requests were seen to stall for 25 to 150 seconds in soak runs of 20,000 to 30,000 requests, with the median at 0.2 s and the 95th percentile near 1 s. The cause is not known and it has not been reproduced on demand. A request that a client abandoned at 60 s and sent again was answered the second time. Nothing to configure; use a client timeout and a retry. Tracked in [#350](https://github.com/mvslovers/httpd/issues/350) |

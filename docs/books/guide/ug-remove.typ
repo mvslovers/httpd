@@ -36,11 +36,14 @@ of a release is #cmd("THTP") and the three digits of its version. HTTPD 4.5.0 is
 #cmd("THTP450"), and it deletes #cmd("THTP440"). HTTPD 4.5.1 is
 #cmd("THTP451"), and it deletes #cmd("THTP450"). HTTPD 4.6.0 is
 #cmd("THTP460"), and it deletes #cmd("THTP451") and #cmd("THTP450"). HTTPD 4.7.0
-is #cmd("THTP470"), and it deletes #cmd("THTP460")\; the rule
+is #cmd("THTP470"), and it deletes #cmd("THTP460"). HTTPD 4.7.1 is
+#cmd("THTP471"), and it deletes #cmd("THTP470") and #cmd("THTP460")\; the rule
 is in the _HTTPD Reference_, in "The Started Task and the Package", section
 "The FMID". The job in this chapter is the 4.4.0 job. @ug-remove-45 tells what
 changes for 4.5.0, @ug-remove-451 what changes for 4.5.1, @ug-remove-46 what
-changes for 4.6.0 and @ug-remove-47 what changes for 4.7.0, each with what that form of the job did when it was run. If
+changes for 4.6.0, @ug-remove-47 what changes for 4.7.0 and @ug-remove-471 what
+changes for 4.7.1. Each says what that form of the job did when it was run, or
+that it was not run. If
 you installed a development build of HTTPD, read @ug-remove-dev too.
 
 The sessions of @ug-remove-restore were measured on 2026-12-26 on throwaway TK5
@@ -499,6 +502,27 @@ all 15 statements for the modules and load modules.
 The 4.7.0 form was not run on a system whose modules belong to 4.6.0 or to an
 earlier release.
 
+== What Changes for HTTPD 4.7.1 <ug-remove-471>
+
+#idx("THTP471")
+HTTPD 4.7.1 has the FMID #cmd("THTP471") and deletes #cmd("THTP470") and
+#cmd("THTP460"). The job of @ug-remove-47 is the 4.7.0 job. For 4.7.1, make these
+changes in both zones.
+
+- Add one block for #cmd("THTP471") to each zone, with the four lines of the
+  block for #cmd("THTP470"), and put it ahead of the block
+  #cmd("DEL SYSMOD(THTP470) .").
+- Add five #cmd("DEL SYSMOD(THTP471) MOD(...)") blocks, ahead of the five blocks
+  that name #cmd("THTP470"), and keep the other #cmd("MOD") blocks.
+- Add #cmd("LIST CDS SYSMOD(THTP471) .") and
+  #cmd("LIST ACDS SYSMOD(THTP471) .") to the #cmd("LIST") step, each ahead of the
+  #cmd("THTP470") statement of its zone.
+
+The job has 85 #cmd("DEL") statements then, 45 against the CDS and 40 against
+the ACDS, and the #cmd("LIST") step has twenty statements. The README of the
+installation package prints the job in full. The 4.7.1 form of the job was not
+run.
+
 == RESTORE and REJECT <ug-remove-restore>
 
 #idx("RESTORE")
@@ -506,7 +530,9 @@ earlier release.
 Once the accept job has run, SMP refuses both commands. This was measured on
 a TK5 system after the accept job of the 4.7.0 package. The job names no
 #cmd("HTTPLOAD") statement, because the accept job scratched that library, and
-a statement that names it ends the job in a JCL error before SMP starts.
+a statement that names it ends the job in a JCL error before SMP starts. For
+4.7.1, name #cmd("THTP471") where the jobs of this section name
+#cmd("THTP470").
 
 #screen(```
 //HTTPDRST JOB (SYS),'HTTPD RESTORE',
@@ -600,8 +626,8 @@ A development build of the source tree is packaged under the FMID of the
 release that the tree is heading for. A build of 4.5.0-dev carries
 #cmd("THTP450"), a build of 4.5.1-dev #cmd("THTP451"), a build of 4.6.0-dev
 #cmd("THTP460") and a build of 4.7.0-dev #cmd("THTP470"). The job of
-@ug-remove-47 names all four, so run the job that the README of the
-installation package prints. A development build under #cmd("THTP451"),
+@ug-remove-471 names all four, and #cmd("THTP471") as well, so run the job that
+the README of the installation package prints. A development build under #cmd("THTP451"),
 #cmd("THTP460") or #cmd("THTP470") is covered by the same blocks as the release
 of that id, and that was not run.
 
@@ -613,7 +639,7 @@ for you.
 was released. They used the job of @ug-remove-uclin on systems that held the
 development build #cmd("THTP450"). For a development build of a later release,
 read #cmd("THTP450") below as the id of that build and #cmd("THTP440") as
-#cmd("THTP470"). This reading was not measured.
+#cmd("THTP471"). This reading was not measured.
 
 *What the job does on such a system.* The sessions of this section were
 measured with SMP 4 (#cmd("HMASMP LVL 04.48")) on two systems. The TK5 system
@@ -666,14 +692,14 @@ page headers.
 
 #screen(raw(read("../ex/ug-remove/dev-list-mod.txt")))
 
-#cmd("FMID = THTP470") is the release 4.7.0, and #cmd("FMID = THTP460"),
-#cmd("THTP451") or #cmd("THTP450") is an earlier release or a development build
-that carries its id. The job of @ug-remove-47 names all four. An id later than
-#cmd("THTP470") means that you are in the right section. #cmd("THTP400"),
+#cmd("FMID = THTP471") is the release 4.7.1, and #cmd("FMID = THTP470"),
+#cmd("THTP460"), #cmd("THTP451") or #cmd("THTP450") is an earlier release or a
+development build that carries its id. The job of @ug-remove-471 names all five.
+An id later than #cmd("THTP471") means that you are in the right section. #cmd("THTP400"),
 #cmd("THTP410"),
 #cmd("THTP420"), #cmd("THTP430") and #cmd("THTP440") are releases that the job
 removes, and this section is not yours either. Only #cmd("THTP450") has been
-measured as a development build, and an id later than #cmd("THTP470") was not
+measured as a development build, and an id later than #cmd("THTP471") was not
 run. A package that was built with a throwaway id of its own is the same case
 with another name, and that was not measured. Read your id wherever this
 section says #cmd("THTP450").

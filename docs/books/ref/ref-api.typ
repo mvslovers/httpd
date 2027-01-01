@@ -327,14 +327,14 @@ on for every route (@ref-http-path). A method other than GET, HEAD, PUT, POST an
 The body of a request is treated by the method.
 
 #deflist(width: 1.35in,
-  [POST], [HTTPD reads the body with one #cmd("recv") if the header #cmd("Content-Length") is present and the length is between 1 and 3999. It converts the body to EBCDIC with #cmd("http_atoe") and stores it in #cmd("POST_STRING"). If the media type in the header #cmd("Content-Type") is #cmd("application/x-www-form-urlencoded"), in any case and with or without parameters such as #cmd("charset"), it also splits the body into the fields #cmd("POST_name") and decodes the values. A body of 4000 bytes or more is not read. On a route without a program the status is 413 and the connection is closed. On a route with a program, the module runs after the authentication check, the body is still on the socket, and the connection closes after the response. A request without a body, or with a chunked body, has no #cmd("POST_STRING"). A request with a body and no #cmd("Content-Type") is not read either.],
+  [POST], [HTTPD reads the body if the header #cmd("Content-Length") is present with a length between 1 and 3999 and the request has a #cmd("Content-Type") header. It waits until all bytes are there. If they do not arrive, the module does not run (@ref-http-body). HTTPD converts the body to EBCDIC with #cmd("http_atoe") and stores it in #cmd("POST_STRING"). If the media type in the header #cmd("Content-Type") is #cmd("application/x-www-form-urlencoded"), in any case and with or without parameters such as #cmd("charset"), it also splits the body into the fields #cmd("POST_name") and decodes the values. A body of 4000 bytes or more is not read. On a route without a program the status is 413 and the connection is closed. On a route with a program, the module runs after the authentication check, the body is still on the socket, and the connection closes after the response. A request without a body, or with a chunked body, has no #cmd("POST_STRING"). A request with a body and no #cmd("Content-Type") is not read either.],
   [PUT], [HTTPD does not read the body. The module reads it from the socket in #cmd("httpc->socket").],
   [DELETE, GET, HEAD], [HTTPD does not read a body.],
 )
 
 Every request that has a #cmd("Content-Length") or a #cmd("Transfer-Encoding")
-header ends the connection after the response. HTTPD turns keep-alive off
-because it cannot be sure that it has read the whole body.
+header ends the connection after the response. HTTPD turns keep-alive off for
+it, also when it has read the whole body.
 
 == The Function Vector <ref-api-vector>
 
@@ -492,7 +492,7 @@ A response has four parts, in this order:
 + The body, with #cmd("http_printf") or #cmd("http_send").
 
 #deflist(width: 1.35in,
-  [#cmd("http_resp")], [Sets #cmd("httpc->resp") to the code and sends the status line. The line has the version of the request, HTTP/1.1 or HTTP/1.0. The function also sends the headers #cmd("Date"), #cmd("Server: HTTPD Server"), #cmd("X-Powered-By: MVSLOVERS") and #cmd("Connection"), which is #cmd("keep-alive") or #cmd("close"). It does not end the headers. It returns 0, or a value other than 0 if the send fails. The codes that HTTPD knows are 200, 201, 202, 204, 206, 301, 302, 303, 304, 400, 401, 403, 404, 405, 409, 410, 412, 413, 414, 429, 500, 501, 502, 503, 505 and 507. For any other code it writes the console message #cmd("HTTPD909E") and sends 500.],
+  [#cmd("http_resp")], [Sets #cmd("httpc->resp") to the code and sends the status line. The line has the version of the request, HTTP/1.1 or HTTP/1.0. The function also sends the headers #cmd("Date"), #cmd("Server: HTTPD Server"), #cmd("X-Powered-By: MVSLOVERS") and #cmd("Connection"), which is #cmd("keep-alive") or #cmd("close"). It does not end the headers. It returns 0, or a value other than 0 if the send fails. The codes that HTTPD knows are 200, 201, 202, 204, 206, 301, 302, 303, 304, 400, 401, 403, 404, 405, 408, 409, 410, 412, 413, 414, 429, 500, 501, 502, 503, 505 and 507. For any other code it writes the console message #cmd("HTTPD909E") and sends 500.],
   [#cmd("http_printf"), #cmd("http_printv")], [Format the text in a buffer of 5120 bytes, convert it to ASCII and send it. Text that is longer than 5119 bytes is cut. They return 0 on success and -1 on failure. They do not return a count of bytes. They return -1 at once if the state of the client is #cmd("CSTATE_DONE") or later. The two functions are the same: #cmd("http_printv") takes a #cmd("va_list").],
   [#cmd("http_send"), raw bytes], [Sends the bytes of the buffer as they are. The caller provides ASCII or binary data. The function does not look at the data. If the response is not chunked, it returns the number of bytes sent, which can be less than #cmd("len"). It returns 0 if the socket is not ready and -1 if the connection is dead. In the second case it sets the state to #cmd("CSTATE_DONE"). If the response is chunked, it sends the buffer as one chunk and returns #cmd("len"), or -1 after a failure. A failure turns chunking and keep-alive off. A call with #cmd("len") 0 or less returns 0.],
   [#cmd("http_server_name")], [Returns the string #cmd("HTTPD Server"). The argument is not used.],

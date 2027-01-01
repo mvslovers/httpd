@@ -258,7 +258,7 @@ may reuse a connection.
   #table(columns: (1.65in, 0.6in, 1fr),
     [Keyword], [Default], [Meaning],
     [#cmd("CLIENT_TIMEOUT")], [10], [Seconds that HTTPD waits for the next line
-      of a request. The largest value is 255.],
+      of a request, or the next byte of a POST body. The largest value is 255.],
     [#cmd("KEEPALIVE_TIMEOUT")], [5], [Seconds that HTTPD waits for the next
       request on a connection that has already carried a request.],
     [#cmd("KEEPALIVE_MAX")], [100], [How many requests a connection carries
@@ -271,6 +271,12 @@ may reuse a connection.
 request. A new connection waits for its first request line as long as
 #cmd("CLIENT_TIMEOUT"). #cmd("KEEPALIVE_TIMEOUT") applies from the second
 request on.
+
+#idx("request body", "time limit")#idx("408 Request Timeout")
+The body of a POST that HTTPD reads itself has a second limit: all of it has to
+be there within three times #cmd("CLIENT_TIMEOUT"). A request that misses one of
+the two limits is answered with #cmd("408 Request Timeout"), and no module runs.
+This applies from HTTPD 4.7.1. A worker waits as long as the request does.
 
 === The Request Count of a Connection
 

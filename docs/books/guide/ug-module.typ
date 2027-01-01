@@ -178,8 +178,12 @@ parameter #cmd("name") and for the body.
 
 HTTPD reads the body of a POST only under conditions. The header
 #cmd("Content-Length") must be present with a length from 1 to 3999, and there
-must be a #cmd("Content-Type") header. Then the whole body is in
-#cmd("POST_STRING"), raw and not decoded. If the type is
+must be a #cmd("Content-Type") header. HTTPD then waits until the whole body is
+there, also when it arrives in pieces, and puts it in #cmd("POST_STRING"), raw
+and not decoded. If the body does not arrive in time, the client gets
+#cmd("408 Request Timeout") and your module does not run ("The request body" in
+the _HTTPD Reference_). Before HTTPD 4.7.1, a module could run with a part of the
+body. If the type is
 #cmd("application/x-www-form-urlencoded"), with or without a parameter such as
 #cmd("; charset=UTF-8"), the server also splits the body into
 the #cmd("POST_name") variables and decodes their values. A body of 4000 bytes
@@ -190,6 +194,9 @@ program, such a body gets the status 413. A chunked body, or a body without a
 #cmd("Content-Type"), gives no #cmd("POST_STRING"). The server does not read the
 body of a PUT: the module reads it from the socket in #cmd("httpc->socket").
 A request with more than 256 parameters gets the status 400.
+
+#note[*A defect* (httpd#637): in a form body of exactly 3999 bytes, the last
+field gets no #cmd("POST_name") variable. #cmd("POST_STRING") is complete.]
 
 HELLO shows the difference between the variables. The first POST is a form, as
 #cmd("curl -d") sends it. #cmd("POST_STRING") holds the raw text, with the
