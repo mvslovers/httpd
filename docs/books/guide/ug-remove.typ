@@ -88,13 +88,14 @@ took 4.5.0 as its first install holds #cmd("THTP440") as a mark as well, with
 #cmd("DELBY = THTP451"), and for #cmd("THTP451") and #cmd("THTP450") on a system
 that took 4.6.0 as its first install, with #cmd("DELBY = THTP460"), and for
 #cmd("THTP460") on a system that took 4.7.0 as its first install, with
-#cmd("DELBY = THTP470"). The job in
+#cmd("DELBY = THTP470"), and for #cmd("THTP470") and #cmd("THTP460") on a system
+that took 4.7.1 as its first install, with #cmd("DELBY = THTP471"). The job in
 this chapter therefore names every FMID that HTTPD has ever spent, from
 #cmd("THTP400") to #cmd("THTP440") (to #cmd("THTP450") in the form of
 @ug-remove-45, to #cmd("THTP451") in the form of @ug-remove-451, to
 #cmd("THTP460") in the form of @ug-remove-46, to #cmd("THTP470") in the form of
-@ug-remove-47). You need not know which releases
-your system has seen.
+@ug-remove-47, to #cmd("THTP471") in the form of @ug-remove-471). You need not
+know which releases your system has seen.
 
 == Step 1: Stop the Server <ug-remove-stop>
 
@@ -354,7 +355,7 @@ statements ended with #cmd("HMA2550"), and there was no #cmd("HMA2293"). The
 the CDS and in the ACDS. After the scratch of the two libraries, the install of
 a package build of 4.5.0 (@ug-install) ran without an error.
 
-The next three sections are for HTTPD 4.5.1, 4.6.0 and 4.7.0.
+The next four sections are for HTTPD 4.5.1, 4.6.0, 4.7.0 and 4.7.1.
 
 == What Changes for HTTPD 4.5.1 <ug-remove-451>
 
@@ -412,8 +413,8 @@ mark again.
 #cmd("MOD") block names, and whether the #cmd("DEL MOD") and
 #cmd("DEL SYSMOD") statements remove them cleanly is not known.
 
-The next two sections are for HTTPD 4.6.0 and 4.7.0. The sections after them
-are about
+The next three sections are for HTTPD 4.6.0, 4.7.0 and 4.7.1. The sections
+after them are about
 #cmd("RESTORE") and #cmd("REJECT"), and about the case where a system holds an
 FMID that the job does not name, because a development build put it there.
 

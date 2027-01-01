@@ -244,12 +244,14 @@ Parmlib member, your RAKF definitions and your server modules stay as they are.
   @ug-upgrade-before. In the control statements name #cmd("THTP470") as the
   present level and #cmd("THTP471") as the new one.
 + Send the two XMIT files of 4.7.1 (@ug-upgrade-upload).
-+ Stop HTTPD. UFSD may keep running.
++ Stop HTTPD and wait for #cmd("$HASP395 HTTPD ENDED"). mvsMF ends with HTTPD.
+  UFSD may keep running: of @ug-upgrade-stop, only the part on HTTPD applies.
 + Edit and submit the install job of 4.7.1 (@ug-upgrade-job). In its output,
   look for five #cmd("HMA2240") lines and five #cmd("HMA2380") lines, as in
-  @ug-upgrade-result. The #cmd("APPLY") of an upgrade ends with return code 0004,
-  because SMP has no backup of a function that it deletes
-  (#cmd("HMA2461")).
+  @ug-upgrade-result. From 4.7.0 the #cmd("HMA2240") lines name #cmd("HTPLINK").
+  The capture there comes from 4.6.0 and shows #cmd("LINKLIB"). The
+  #cmd("APPLY") of an upgrade ends with return code 0004, because SMP has no
+  backup of a function that it deletes (#cmd("HMA2461")).
 + Start HTTPD and try it. Message #cmd("HTTPD000I") shows 4.7.1.
 + Run the accept job (@ug-upgrade-accept).
 
